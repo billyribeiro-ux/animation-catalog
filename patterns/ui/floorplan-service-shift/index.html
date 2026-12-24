@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Floorplan Service Shift</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+      }
+      body {
+        margin: 0;
+        overflow: hidden;
+        background: #20372b;
+        color: #f2ead8;
+        font-family: var(--sans);
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+      }
+      .stage::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(115% 120% at 18% 0%, rgba(244, 240, 226, 0.07), transparent 55%);
+      }
+      .stage::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: url('/assets/noise.png') repeat;
+        background-size: 300px;
+        opacity: 0.05;
+      }
+      .copy {
+        position: absolute;
+        z-index: 6;
+        left: 46px;
+        top: 0;
+        bottom: 0;
+        width: 316px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 20px;
+      }
+      .kicker {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin: 0;
+        font: 600 12px/1 var(--wide);
+        letter-spacing: 0.26em;
+        text-transform: uppercase;
+        color: #a8bf9f;
+      }
+      .kicker::before {
+        content: '';
+        width: 30px;
+        height: 2px;
+        background: #cfa13e;
+      }
+      h1 {
+        margin: 0;
+        font: 800 68px/0.93 var(--wide);
+        font-stretch: 110%;
+        text-transform: uppercase;
+        letter-spacing: 0.005em;
+        color: #f2ead8;
+      }
+      h1 span {
+        display: block;
+        color: #cfa13e;
+      }
+      .lede {
+        margin: 0;
+        font: 400 15px/1.6 var(--sans);
+        color: #c4d2bc;
+        max-width: 30ch;
+      }
+      .shift-btn {
+        align-self: flex-start;
+        margin-top: 4px;
+        padding: 15px 22px;
+        border: 0;
+        border-radius: 10px;
+        background: #cfa13e;
+        color: #2a2416;
+        font: 700 13px/1 var(--wide);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        cursor: pointer;
+      }
+      .shift-btn:disabled {
+        opacity: 0.55;
+        cursor: default;
+      }
+      .status {
+        margin: 0;
+        min-height: 34px;
+        font: 500 11px/1.7 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #93ab8c;
+      }
+      .plan {
+        position: absolute;
+        z-index: 2;
+        left: 408px;
+        right: 52px;
+        top: 46px;
+        bottom: 46px;
+        border: 1.5px solid rgba(242, 234, 216, 0.4);
+        border-radius: 18px;
+      }
+      .plan-title {
+        position: absolute;
+        left: 26px;
+        top: 18px;
+        font: 600 12px/1 var(--wide);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #a8bf9f;
+      }
+      .table {
+        position: absolute;
+        width: 96px;
+        height: 96px;
+        margin: -48px 0 0 -48px;
+        border: 2px solid var(--hue, rgba(242, 234, 216, 0.65));
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        color: #f2ead8;
+        font: 600 17px/1 var(--wide);
+        letter-spacing: 0.06em;
+      }
+      .lamp {
+        position: absolute;
+        width: 16px;
+        height: 16px;
+        margin: -8px 0 0 -8px;
+        border-radius: 50%;
+        background: var(--hue, #cfa13e);
+        box-shadow: 0 0 14px 3px rgba(242, 234, 216, 0.22);
+      }
+      .pad {
+        position: absolute;
+        width: 150px;
+        height: 42px;
+        margin: -21px 0 0 -75px;
+        border: 1.5px dashed rgba(242, 234, 216, 0.28);
+        border-radius: 10px;
+      }
+      .waiter {
+        position: absolute;
+        z-index: 3;
+        width: 150px;
+        height: 42px;
+        margin: -21px 0 0 -75px;
+        border-radius: 10px;
+        background: #cfa13e;
+        color: #2a2416;
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        padding: 0 13px;
+        box-sizing: border-box;
+        font: 700 14px/1 var(--wide);
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+      }
+      .waiter .dot {
+        width: 11px;
+        height: 11px;
+        border-radius: 50%;
+        background: var(--hue);
+        box-shadow: inset 0 0 0 1.5px rgba(42, 36, 22, 0.35);
+        flex-shrink: 0;
+      }
+      .waiter em {
+        margin-left: auto;
+        font: 600 11px/1 var(--sans);
+        font-style: normal;
+        letter-spacing: 0.06em;
+        opacity: 0.72;
+        white-space: nowrap;
+      }
+      .pass {
+        position: absolute;
+        top: 38px;
+        right: 16px;
+        width: 127px;
+      }
+      .pass-label {
+        margin-bottom: 8px;
+        text-align: center;
+        font: 600 9px/1 var(--wide);
+        letter-spacing: 0.26em;
+        text-transform: uppercase;
+        color: #a8bf9f;
+      }
+      .pass .slotbar {
+        height: 12px;
+        border-radius: 3px;
+        background: #182b21;
+        border: 1px solid rgba(242, 234, 216, 0.45);
+      }
+      .tray {
+        position: relative;
+        margin-top: 10px;
+        height: 196px;
+        border: 1.5px dashed rgba(242, 234, 216, 0.22);
+        border-radius: 6px;
+        background: #20372b;
+      }
+      .chit {
+        position: absolute;
+        left: 5px;
+        right: 5px;
+        top: 10px;
+        background: #f2ead8;
+        color: #26301f;
+        border-radius: 4px;
+        padding: 12px 12px 14px;
+        box-sizing: border-box;
+        font: 500 9.5px/1.8 ui-monospace, SFMono-Regular, Menlo, monospace;
+        box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35);
+      }
+      .chit h3 {
+        margin: 0 0 6px;
+        padding-bottom: 7px;
+        border-bottom: 1px dashed #b9ad92;
+        font: 700 10px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.02em;
+      }
+      .chit div {
+        white-space: nowrap;
+      }
+      /* View Transitions: class groups for waiters and lamps, named tray and chit */
+      .waiter {
+        view-transition-class: waiter;
+      }
+      .wt-ava {
+        view-transition-name: wt-ava;
+      }
+      .wt-noor {
+        view-transition-name: wt-noor;
+      }
+      .wt-theo {
+        view-transition-name: wt-theo;
+      }
+      .wt-mia {
+        view-transition-name: wt-mia;
+      }
+      .lamp {
+        view-transition-class: lamp;
+      }
+      .tray {
+        view-transition-name: tray;
+      }
+      .chit {
+        view-transition-name: chit;
+      }
+      ::view-transition-old(.lamp),
+      ::view-transition-new(.lamp) {
+        animation-duration: 1.15s;
+        animation-timing-function: ease-in-out;
+      }
+      ::view-transition-group(.waiter) {
+        z-index: 8;
+      }
+      ::view-transition-group(tray),
+      ::view-transition-group(chit) {
+        animation: none;
+      }
+      ::view-transition-new(chit) {
+        animation: chit-print 850ms steps(8, end) 550ms both;
+      }
+      @keyframes chit-print {
+        from {
+          clip-path: inset(0 0 100% 0);
+          transform: translateY(-9px);
+        }
+        to {
+          clip-path: inset(0 0 0 0);
+          transform: translateY(0);
+        }
+      }
+      .chit.printing {
+        animation: chit-print 850ms steps(8, end) both;
+      }
+      .no-vt .lamp {
+        transition: background-color 1.15s ease;
+      }
+      @media (max-width: 900px) {
+        .copy {
+          left: 20px;
+          width: 44%;
+          gap: 12px;
+        }
+        h1 {
+          font-size: 40px;
+        }
+        .lede {
+          display: none;
+        }
+        .plan {
+          left: 48%;
+          right: 12px;
+          top: 12px;
+          bottom: 12px;
+        }
+        .waiter,
+        .pad {
+          width: 92px;
+          height: 30px;
+          margin: -15px 0 0 -46px;
+          padding: 0 8px;
+          font-size: 9px;
+        }
+        .waiter em {
+          display: none;
+        }
+        .table {
+          width: 56px;
+          height: 56px;
+          margin: -28px 0 0 -28px;
+          font-size: 12px;
+        }
+        .lamp {
+          width: 10px;
+          height: 10px;
+          margin: -5px 0 0 -5px;
+        }
+        .tray {
+          height: 150px;
+        }
+        .chit {
+          font-size: 8px;
+          line-height: 1.7;
+        }
+      }
+      @media (max-width: 700px) {
+        .pass {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage" aria-hidden="true"></div>
+    <div class="copy">
+      <p class="kicker">Bistro Loriot · Floor</p>
+      <h1>Shift<br /><span>Change</span></h1>
+      <p class="lede">
+        Four servers, eight tables. One tap reseats the team — each chip flies its own arc to the
+        new station while the lamps crossfade and the pass prints the running order.
+      </p>
+      <button class="shift-btn" type="button">Run shift change</button>
+      <p class="status">Opening seating · 4 servers · 8 tables</p>
+    </div>
+    <div class="plan">
+      <p class="plan-title">Floor plan — ground floor</p>
+    </div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,20 @@
+// Wave 16: one row was dropped by its sweep; the spare row picked into the scratch list 166 takes its place.
+import fs from 'node:fs';
+const V = '/Users/billyribeiro/clones/animation-catalog-work/catalog-curate3/vet/w12';
+const list = `${V}/w16-final.txt`;
+const scratch = `${V}/w166-final.txt`;
+const drops = `${V}/w16-drops.txt`;
+const idOf = (line) => line.split('`')[1];
+const lines = fs.readFileSync(list, 'utf8').split('\n').filter(Boolean);
+const dropped = new Set(fs.readFileSync(drops, 'utf8').split('\n').map((l) => l.split('|')[0].trim()).filter(Boolean));
+const fresh = fs.readFileSync(scratch, 'utf8').split('\n').filter(Boolean);
+const before = lines.length;
+const firstAt = lines.findIndex((l) => dropped.has(idOf(l)));
+if (firstAt < 0) throw new Error('no dropped line in the list');
+const kept = lines.filter((l) => !dropped.has(idOf(l)));
+kept.splice(firstAt, 0, ...fresh);
+if (new Set(kept.map(idOf)).size !== kept.length) throw new Error('an id is in the list twice');
+fs.copyFileSync(list, `${V}/backup-w16-final-before-topup.txt`);
+fs.writeFileSync(list, `${kept.join('\n')}\n`);
+fs.unlinkSync(scratch);
+console.log(`w16-final: ${before} -> ${kept.length} rows; dropped ${[...dropped].join(', ')}; added ${fresh.map(idOf).join(', ')}`);

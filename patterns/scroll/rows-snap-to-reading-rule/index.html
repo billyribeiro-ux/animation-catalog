@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Rows Snap to the Reading Rule</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --coal: #191b1f;
+        --panel: #24262c;
+        --cream: #f0e9d8;
+        --dim: rgba(240, 233, 216, 0.55);
+        --acid: #d9f24d;
+      }
+      * { box-sizing: border-box; }
+      html, body { background: var(--coal); }
+      body { margin: 0; color: var(--cream); font: 400 15px / 1.5 var(--sans); }
+
+      .mast { height: 30vh; padding: 4vh 6vw 0; }
+      .kicker {
+        margin: 0 0 2.2vh;
+        font: 600 11.5px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: var(--acid);
+      }
+      h1 {
+        margin: 0;
+        white-space: nowrap;
+        font: 300 clamp(30px, 4vw, 52px) / 0.98 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.03em;
+      }
+      h1 em { font: italic 400 0.85em / 1 var(--serif); color: var(--acid); }
+      .mast .sub {
+        margin: 1.6vh 0 0;
+        max-width: 560px;
+        font: 400 15px / 1.6 var(--sans);
+        color: var(--dim);
+      }
+
+      /* The fixed hairline reading rule, held in the upper third of the page. */
+      .rule {
+        position: fixed;
+        left: 4vw;
+        right: 4vw;
+        top: 30vh;
+        height: 2px;
+        background: var(--acid);
+        z-index: 3;
+      }
+      .rule::before, .rule::after {
+        content: '';
+        position: absolute;
+        top: -5px;
+        width: 2px;
+        height: 12px;
+        background: var(--acid);
+      }
+      .rule::before { left: 0; }
+      .rule::after { right: 0; }
+      .counter {
+        position: fixed;
+        right: 4vw;
+        top: calc(30vh - 86px);
+        z-index: 4;
+        padding: 9px 14px;
+        border-radius: 4px;
+        background: var(--acid);
+        color: #17181c;
+        font: 700 12px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        font-variant-numeric: tabular-nums;
+      }
+
+      /* One 22vh step from row to row, so the neighbours of the seated row stay in frame as
+         ghosts above and below the rule. Each row rides on its panel band; the band's own
+         opacity (--band-o) is independent of the text ghosting. */
+      .index { list-style: none; margin: 0; padding: 28vh 0 0; position: relative; z-index: 2; }
+      .row {
+        position: relative;
+        height: 22vh;
+        padding: 0 6vw;
+        display: grid;
+        grid-template-columns: 12ch 1fr auto;
+        align-content: center;
+        gap: 3vw;
+        will-change: transform;
+      }
+      .row::before {
+        content: '';
+        position: absolute;
+        inset: 24px 0;
+        background: var(--panel);
+        opacity: var(--band-o, 1);
+        z-index: -1;
+      }
+      .row .no {
+        font: 300 clamp(20px, 2.2vw, 30px) / 1 var(--wide);
+        letter-spacing: 0.08em;
+        color: var(--dim);
+        font-variant-numeric: tabular-nums;
+        transition: color 0.2s ease;
+      }
+      .row.is-seated .no { color: var(--acid); }
+      .row h2 {
+        margin: 0;
+        font: 350 clamp(30px, 3.4vw, 46px) / 1.05 var(--wide);
+        font-stretch: 104%;
+        letter-spacing: -0.02em;
+        will-change: transform;
+        /* the title's font size follows the seating ramp; never re-wrap it mid-ramp */
+        white-space: nowrap;
+      }
+      .row .meta {
+        font: 400 13px / 1.5 var(--sans);
+        color: var(--dim);
+        text-align: right;
+        letter-spacing: 0.06em;
+      }
+      .char { display: inline-block; }
+
+      .colophon {
+        padding: 7vh 6vw 50vh;
+        border-top: 1px solid rgba(240, 233, 216, 0.1);
+      }
+      .colophon h2 {
+        margin: 0;
+        font: 300 clamp(26px, 3vw, 40px) / 1 var(--wide);
+        letter-spacing: -0.01em;
+      }
+      .colophon p {
+        margin: 1.6vh 0 0;
+        max-width: 62ch;
+        font: 400 13.5px / 1.6 var(--sans);
+        color: var(--dim);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="rule" aria-hidden="true"></div>
+    <div class="counter" aria-hidden="true">Seated <b data-count>00</b> / 11</div>
+
+    <header class="mast">
+      <p class="kicker">Index — works on paper</p>
+      <h1>Eleven works, read <em>on one line</em></h1>
+      <p class="sub">
+        Scroll the index past the yellow reading rule. Each row bows toward the line as it
+        nears, snaps onto it with a small spring, holds its number lit while it is seated, and
+        lets go as the next row arrives.
+      </p>
+    </header>
+
+    <ol class="index">
+      <li class="row"><span class="no">01</span><h2 class="title">Meridian line</h2><span class="meta">2024 · etching · ed. 18</span></li>
+      <li class="row"><span class="no">02</span><h2 class="title">Salt paper fold</h2><span class="meta">2024 · cyanotype · ed. 9</span></li>
+      <li class="row"><span class="no">03</span><h2 class="title">The ninth harbour</h2><span class="meta">2023 · woodcut · ed. 24</span></li>
+      <li class="row"><span class="no">04</span><h2 class="title">Greenwich footnotes</h2><span class="meta">2023 · drypoint · ed. 12</span></li>
+      <li class="row"><span class="no">05</span><h2 class="title">A cabinet of winds</h2><span class="meta">2022 · lithograph · ed. 30</span></li>
+      <li class="row"><span class="no">06</span><h2 class="title">Tidal alphabet</h2><span class="meta">2022 · screenprint · ed. 15</span></li>
+      <li class="row"><span class="no">07</span><h2 class="title">The long meadow</h2><span class="meta">2021 · etching · ed. 20</span></li>
+      <li class="row"><span class="no">08</span><h2 class="title">Fathom and field</h2><span class="meta">2021 · aquatint · ed. 11</span></li>
+      <li class="row"><span class="no">09</span><h2 class="title">Night ledger</h2><span class="meta">2020 · wood engraving · ed. 26</span></li>
+      <li class="row"><span class="no">10</span><h2 class="title">The quiet division</h2><span class="meta">2020 · mezzotint · ed. 8</span></li>
+      <li class="row"><span class="no">11</span><h2 class="title">Harbour light</h2><span class="meta">2019 · linocut · ed. 22</span></li>
+    </ol>
+
+    <footer class="colophon">
+      <h2>Colophon</h2>
+      <p>
+        Set in Mona Sans and Lora. The reading rule holds the upper third of the viewport; the
+        counter beside it names the row actually seated on the rule. The catalogue closes with
+        the eleventh work.
+      </p>
+    </footer>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

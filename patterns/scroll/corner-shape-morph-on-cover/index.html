@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Corners on the Cover Range</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --paper: #f1e7d3;
+        --ink: #171512;
+        --green-deep: #123527;
+        --r-squircle: 30px; /* SQUIRCLE_RADIUS — corners while a plate enters */
+        --r-round: 200px;   /* ROUND_RADIUS — corners at the centre hold */
+        --r-scoop: 74px;    /* SCOOP_RADIUS — corners on the way out */
+        --scale-in: 0.92;   /* SCALE_IN */
+        --scale-out: 1.04;  /* SCALE_OUT */
+      }
+      * { box-sizing: border-box; }
+      html, body { background: var(--paper); }
+      body { margin: 0; color: var(--ink); font: 400 15px / 1.5 var(--sans); }
+
+      .masthead { height: 42vh; padding: 8vh 6vw 0; }
+      .kicker {
+        margin: 0 0 2vh;
+        font: 600 11.5px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: var(--green-deep);
+      }
+      h1 {
+        margin: 0;
+        max-width: 15ch;
+        font: 300 clamp(46px, 7vw, 88px) / 0.96 var(--wide);
+        font-stretch: 112%;
+        letter-spacing: -0.035em;
+      }
+      h1 em { font: italic 400 0.85em / 1 var(--serif); }
+      .lede {
+        margin: 2.4vh 0 0 auto;
+        max-width: 52ch;
+        font: 400 clamp(15px, 1.35vw, 18px) / 1.55 var(--sans);
+        color: rgba(23, 21, 18, 0.72);
+      }
+      /* Wide frames: the lede stands beside the headline, so the plates can run centred
+         below the copy and no plate ever crosses it. */
+      @media (min-width: 760px) {
+        .masthead {
+          display: grid;
+          grid-template-columns: minmax(0, 1fr) minmax(0, 46ch);
+          column-gap: 4vw;
+          align-items: end;
+        }
+        .kicker { grid-column: 1 / -1; }
+        h1 { max-width: none; font-size: clamp(44px, 6.2vw, 80px); }
+        .lede { margin: 0; max-width: none; }
+      }
+
+      .run { display: grid; gap: 8vh; padding-top: 2vh; }
+      .plate {
+        position: relative;
+        width: min(52vw, 660px);
+        height: 60vh;
+        margin: 0 auto;
+        overflow: hidden;
+        background: var(--green-deep);
+        /* One pure-CSS scroll-driven animation, timed over the plate's whole cover range:
+           entering, centre, leaving. */
+        animation: plate-morph linear both;
+        animation-timeline: view();
+        animation-range: cover 0% cover 100%;
+      }
+      .plate img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+        filter: sepia(0.6) hue-rotate(88deg) saturate(1.5) brightness(0.82) contrast(1.06);
+      }
+      .plate figcaption {
+        position: absolute;
+        left: 50%;
+        bottom: 18px;
+        transform: translateX(-50%);
+        white-space: nowrap;
+        padding: 10px 14px;
+        background: rgba(10, 34, 24, 0.8);
+        color: #e9e2cd;
+        font: 400 12.5px / 1.5 var(--sans);
+        letter-spacing: 0.04em;
+      }
+      .plate figcaption b {
+        display: block;
+        margin-bottom: 3px;
+        font: 700 11px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #dce8cf;
+      }
+
+      @keyframes plate-morph {
+        0%, 36% {
+          corner-shape: squircle;
+          border-radius: var(--r-squircle);
+          scale: var(--scale-in);
+        }
+        44%, 56% {
+          corner-shape: round;
+          border-radius: var(--r-round);
+          scale: 1;
+        }
+        72%, 100% {
+          corner-shape: scoop;
+          border-radius: var(--r-scoop);
+          scale: var(--scale-out);
+        }
+      }
+
+      .colophon {
+        height: 56vh;
+        background: #e7dbc0;
+        border-top: 1px solid rgba(23, 21, 18, 0.18);
+        padding: 8vh 6vw 0;
+      }
+      .wordmark {
+        margin: 0;
+        font: 200 clamp(44px, 8.2vw, 104px) / 1 var(--wide);
+        font-stretch: 118%;
+        letter-spacing: 0.02em;
+        text-transform: uppercase;
+      }
+      .cols {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 4vw;
+        margin-top: 6vh;
+        font: 400 13px / 1.6 var(--sans);
+        color: rgba(23, 21, 18, 0.75);
+      }
+      .cols h2 {
+        margin: 0 0 8px;
+        font: 600 10.5px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="masthead">
+      <p class="kicker">Greenhouse Press — winter plates</p>
+      <h1>The plates turn <em>as they pass</em></h1>
+      <p class="lede">
+        A pure-CSS scroll-driven animation on the view() cover range: each card's corner shape
+        is keyed to its own passage across the viewport — squared-off entering, round at the
+        centre, scooped on the way out. No script, only scroll.
+      </p>
+    </header>
+
+    <main class="run">
+      <figure class="plate">
+        <img src="/assets/abstract-05.jpg" alt="Layered hills, printed deep green" />
+        <figcaption><b>01 · Fern hollow</b>Etching on Somerset, 40 × 50 cm</figcaption>
+      </figure>
+      <figure class="plate">
+        <img src="/assets/abstract-07.jpg" alt="Overlapping printed forms, deep green" />
+        <figcaption><b>02 · Understory</b>Screenprint on kitakata, 40 × 50 cm</figcaption>
+      </figure>
+      <figure class="plate">
+        <img src="/assets/abstract-02.jpg" alt="Concentric printed rings, deep green" />
+        <figcaption><b>03 · Ring study</b>Lithograph on velin, 40 × 50 cm</figcaption>
+      </figure>
+    </main>
+
+    <footer class="colophon">
+      <p class="wordmark">Greenhouse Press</p>
+      <div class="cols">
+        <div>
+          <h2>Plates</h2>
+          <p>Three editions pulled through the winter, archived as each plate leaves the top of the page.</p>
+        </div>
+        <div>
+          <h2>Shop</h2>
+          <p>Open Thursdays to Saturdays, 11–6. Numbered copies held for a week at the counter.</p>
+        </div>
+        <div>
+          <h2>Type &amp; paper</h2>
+          <p>Set in Mona Sans and Lora on warm stock. Screens pulled with sunflower-base ink.</p>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

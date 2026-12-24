@@ -1,0 +1,20 @@
+// Probe: screenshot the arm page idle, after pointer to center, after pointer to (30%,70%).
+import { createRequire } from 'node:module';
+const req = createRequire('/Users/billyribeiro/clones/animation-catalog/tools/lib.mjs');
+const { chromium } = req('playwright');
+const url = 'http://127.0.0.1:4174/patterns/gl/skinned-spine-arm-reach/';
+const out = '/Users/billyribeiro/clones/animation-catalog-work/catalog-5000/scratch/skinned-spine-arm-reach/';
+const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
+const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+page.on('pageerror', (e) => console.log('PAGEERROR:', e.message));
+await page.goto(url, { waitUntil: 'load' });
+await page.waitForTimeout(1500);
+await page.screenshot({ path: out + 'idle.png' });
+await page.mouse.move(640, 360, { steps: 12 });
+await page.waitForTimeout(1300);
+await page.screenshot({ path: out + 'center.png' });
+await page.mouse.move(384, 504, { steps: 12 });
+await page.waitForTimeout(1300);
+await page.screenshot({ path: out + 'downleft.png' });
+await browser.close();
+console.log('probe2 done');

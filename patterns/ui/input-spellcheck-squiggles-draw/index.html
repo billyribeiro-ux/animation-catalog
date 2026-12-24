@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spellcheck Squiggles</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <style>
+      html,
+      body {
+        background: #f3f1ec;
+      }
+      body {
+        color: #1d1913;
+        font-family: var(--sans);
+        -webkit-font-smoothing: antialiased;
+      }
+      .page {
+        max-width: 1160px;
+        margin: 0 auto;
+        padding: 0 clamp(20px, 4vw, 56px) 44px;
+      }
+      .appbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        height: 56px;
+        margin-bottom: 26px;
+        border-bottom: 1px solid rgba(29, 25, 19, 0.1);
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font: 600 15px / 1 var(--sans);
+        letter-spacing: -0.01em;
+      }
+      .brand i {
+        width: 27px;
+        height: 27px;
+        border-radius: 8px;
+        background: #1d1913;
+        color: #f3f1ec;
+        font: 700 13px / 27px var(--sans);
+        text-align: center;
+        font-style: normal;
+      }
+      .who {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #7d7768;
+      }
+      .who .avatar {
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        background: #d93a1f;
+        color: #fff;
+        font: 700 12px / 30px var(--sans);
+        text-align: center;
+        letter-spacing: 0.02em;
+      }
+      .kicker {
+        display: flex;
+        justify-content: space-between;
+        margin: 0 0 12px;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #8b8477;
+      }
+      h1 {
+        margin: 0 0 14px;
+        font: 600 clamp(34px, 4.4vw + 2px, 59px) / 1.04 var(--sans);
+        letter-spacing: -0.035em;
+      }
+      h1 em {
+        font: italic 500 0.94em / 1 var(--serif);
+        color: #d93a1f;
+        letter-spacing: -0.02em;
+      }
+      .lede {
+        margin: 0 0 32px;
+        max-width: 62ch;
+        font: 400 clamp(15px, 1.3vw, 17.5px) / 1.55 var(--sans);
+        color: #5f594c;
+      }
+      .card {
+        width: min(860px, 100%);
+        margin: 0 auto;
+        background: #ffffff;
+        border: 1px solid rgba(29, 25, 19, 0.12);
+        border-radius: 16px;
+        box-shadow: 0 26px 60px rgba(29, 25, 19, 0.09), 0 2px 8px rgba(29, 25, 19, 0.05);
+        overflow: hidden;
+      }
+      .card-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 14px 22px;
+        border-bottom: 1px solid rgba(29, 25, 19, 0.08);
+        font: 600 14px / 1 var(--sans);
+      }
+      .card-head .dots {
+        display: flex;
+        gap: 7px;
+      }
+      .card-head .dots i {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: rgba(29, 25, 19, 0.16);
+      }
+      .rows {
+        border-bottom: 1px solid rgba(29, 25, 19, 0.08);
+      }
+      .rows > div {
+        display: flex;
+        align-items: baseline;
+        gap: 16px;
+        padding: 13px 22px;
+        font: 500 15px / 1.3 var(--sans);
+      }
+      .rows > div + div {
+        border-top: 1px solid rgba(29, 25, 19, 0.08);
+      }
+      .rows label {
+        flex: none;
+        width: 66px;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #8b8477;
+      }
+      .rows .value {
+        color: #1d1913;
+      }
+      .compose-text {
+        position: relative;
+        height: 218px;
+      }
+      .compose-text:focus-within {
+        box-shadow: inset 0 0 0 2px rgba(217, 58, 31, 0.45);
+      }
+      .compose-mirror,
+      .compose-input {
+        position: absolute;
+        inset: 0;
+        margin: 0;
+        border: 0;
+        padding: 24px 26px;
+        font: 400 42px / 1.35 var(--sans);
+        letter-spacing: 0;
+      }
+      .compose-mirror {
+        overflow: hidden;
+        white-space: pre-wrap;
+        overflow-wrap: break-word;
+        color: #1d1913;
+        pointer-events: none;
+      }
+      .compose-input {
+        z-index: 2;
+        width: 100%;
+        height: 100%;
+        resize: none;
+        outline: none;
+        background: transparent;
+        color: transparent;
+        caret-color: transparent;
+        overflow: auto;
+      }
+      .compose-input::placeholder {
+        color: #8b8477;
+        opacity: 1;
+      }
+      .flagged {
+        position: relative;
+        color: #d93a1f;
+      }
+      .sq {
+        position: absolute;
+        left: 1px;
+        right: 0;
+        bottom: -10px;
+        height: 11px;
+        background: url('data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2216%22%20height%3D%2211%22%20viewBox%3D%220%200%2016%2011%22%3E%3Cpath%20d%3D%22M0%205.5%20Q4%202%208%205.5%20T16%205.5%22%20fill%3D%22none%22%20stroke%3D%22%23d93a1f%22%20stroke-width%3D%225%22%20stroke-linecap%3D%22round%22%2F%3E%3C%2Fsvg%3E')
+          repeat-x left center / 16px 11px;
+      }
+      .ct {
+        display: inline-block;
+        width: 4px;
+        height: 1.35em;
+        border-radius: 2px;
+        background: #1d1913;
+        vertical-align: bottom;
+        margin-left: 2px;
+        animation: caret-pulse 1.2s ease-in-out infinite;
+      }
+      .compose-text:not(.focused) .ct {
+        display: none;
+      }
+      @keyframes caret-pulse {
+        0%,
+        100% {
+          opacity: 1;
+        }
+        50% {
+          opacity: 0.4;
+        }
+      }
+      .chip {
+        position: absolute;
+        z-index: 3;
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 16px 10px 14px;
+        background: #ffffff;
+        border: 1px solid rgba(29, 25, 19, 0.16);
+        border-radius: 999px;
+        box-shadow: 0 14px 30px rgba(29, 25, 19, 0.16), 0 3px 8px rgba(29, 25, 19, 0.08);
+        font: 600 18px / 1 var(--sans);
+        color: #1d1913;
+        white-space: nowrap;
+        transform-origin: 14px 100%;
+        transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.3, 1.25), opacity 0.16s ease;
+      }
+      .chip.enter {
+        opacity: 0;
+        transform: translateY(7px) scale(0.9);
+      }
+      .chip i {
+        flex: none;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #d93a1f;
+      }
+      .chip kbd {
+        font: 500 12px / 1 var(--sans);
+        color: #8b8477;
+        border: 1px solid rgba(29, 25, 19, 0.18);
+        border-radius: 6px;
+        padding: 4px 7px;
+      }
+      .card-foot {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 14px 22px;
+      }
+      .sendrow {
+        display: flex;
+        gap: 10px;
+      }
+      .btn-send {
+        border: 0;
+        border-radius: 999px;
+        padding: 11px 27px;
+        background: #d93a1f;
+        color: #ffffff;
+        font: 600 15px / 1 var(--sans);
+        cursor: pointer;
+      }
+      .btn-ghost {
+        border: 1px solid rgba(29, 25, 19, 0.16);
+        border-radius: 999px;
+        padding: 11px 20px;
+        background: none;
+        color: #5f594c;
+        font: 500 15px / 1 var(--sans);
+        cursor: pointer;
+      }
+      .readout {
+        font: 500 16px / 1 var(--sans);
+        color: #7d7768;
+      }
+      .readout b {
+        font-weight: 700;
+        color: #1d1913;
+      }
+      @media (max-width: 700px), (max-height: 500px) {
+        .appbar,
+        .kicker,
+        .lede,
+        .rows {
+          display: none;
+        }
+        .page {
+          padding-top: 18px;
+        }
+        h1 {
+          font-size: 30px;
+          margin-bottom: 16px;
+        }
+        .compose-text {
+          height: 150px;
+        }
+        .compose-mirror,
+        .compose-input {
+          font-size: 30px;
+          line-height: 1.35;
+          padding: 16px 18px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="page">
+      <header class="appbar">
+        <div class="brand"><i>F</i>Fieldnotes Mail</div>
+        <div class="who"><span>Inbox · Dana Whitfield</span><span class="avatar">DW</span></div>
+      </header>
+
+      <div class="kicker"><span>Compose — reply</span><span>Draft autosaved</span></div>
+      <h1>Reply to the <em>invoice</em> thread</h1>
+      <p class="lede">
+        Misspelt words underline themselves while you type — each squiggle draws in as the
+        letters land, and a fix waits one tap beneath it.
+      </p>
+
+      <section class="card">
+        <div class="card-head"><span>New message</span><span class="dots"><i></i><i></i><i></i></span></div>
+        <div class="rows">
+          <div><label>To</label><span class="value">dana@fieldnotes.studio</span></div>
+          <div><label>Subject</label><span class="value">Invoice #0342 — March</span></div>
+        </div>
+        <div class="compose-text">
+          <div class="compose-mirror" aria-hidden="true"></div>
+          <textarea
+            class="compose-input"
+            spellcheck="false"
+            autocomplete="off"
+            autocapitalize="off"
+            aria-label="Message"
+            placeholder="Write your reply…"
+          ></textarea>
+        </div>
+        <div class="card-foot">
+          <div class="sendrow">
+            <button class="btn-send" type="button">Send</button>
+            <button class="btn-ghost" type="button">Discard</button>
+          </div>
+          <p class="readout"><b data-words>0</b> words · <b data-flagged>0</b> underlined</p>
+        </div>
+      </section>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

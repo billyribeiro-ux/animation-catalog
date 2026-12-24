@@ -1,0 +1,15 @@
+import { createRequire } from 'node:module';
+const req = createRequire('/Users/billyribeiro/clones/animation-catalog/tools/lib.mjs');
+const { chromium } = req('playwright');
+const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
+const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+page.on('pageerror', (e) => console.log('PAGEERROR:', e.message));
+await page.goto('http://127.0.0.1:4174/patterns/gl/skinned-spine-arm-reach/', { waitUntil: 'load' });
+await page.waitForTimeout(600);
+await page.evaluate(() => { window.__armDebug = {}; });
+const t0 = Date.now();
+await page.mouse.move(640, 360, { steps: 12 });
+await page.waitForTimeout(Math.max(0, 1061 - (Date.now() - t0)));
+console.log('AT1061:', JSON.stringify(await page.evaluate(() => window.__armDebug)));
+await browser.close();
+console.log('done');

@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>clip frame</title>
+    <style>
+      html, body { margin: 0; padding: 0; background: #14352a; }
+      canvas { display: block; }
+    </style>
+  </head>
+  <body>
+    <canvas id="c" width="1200" height="600"></canvas>
+    <script>
+      // Bakes one frame of the 100 m dash clip. Frame index comes from ?f=N.
+      // The race math here is duplicated EXACTLY in the pattern's main.js so the baked
+      // boards, the finish line and the live telemetry all tell the same story.
+      const W = 1200, H = 600;
+      const FPS = 12, DUR = 10.0, FRAMES = 120;
+      // --- race model (shared with main.js) ---
+      const V = 9.55, T1 = 2.2, T2 = 6.8, TR = 9.4, DUR2 = 10.0;
+      function rawV(t) {
+        if (t <= 0) return 0;
+        if (t < T1) return V * Math.pow(t / T1, 1.7);
+        if (t < T2) return V;
+        if (t < TR) return V * (1 - 0.28 * Math.pow((t - T2) / (TR - T2), 1.5));
+        return V * (1 - 0.28) * Math.exp(-(t - TR) * 1.6);
+      }
+      const STEP = 1 / 240;
+      const table = [0];
+      for (let t = STEP; t <= DUR2 + 1e-9; t += STEP) {
+        table.push(table[table.length - 1] + rawV(t - STEP / 2) * STEP);
+      }
+      function distRaw(t) {
+        const i = Math.min(table.length - 2, Math.max(0, Math.floor(t / STEP)));
+        const f = Math.min(1, Math.max(0, t / STEP - i));
+        return table[i] + (table[i + 1] - table[i]) * f;
+      }
+      // The race distance reads 100 m when the hips cross the line at t = TR; the coast
+      // after it carries the runner past the tape (boards follow the true travel).
+      const K = 100 / distRaw(TR);
+      function speedAt(t) { return rawV(Math.min(t, DUR2)) * K; }
+      // --- clip geometry ---
+      const PXM = 33, RUNNER_X = 504, GY = 550, CYCLE = 0.4752, RAD = Math.PI / 180;
+      // time at which the chest crosses 99.55 m (tape breaks)
+      let T_BREAK = TR;
+      for (let t = 0; t < DUR2; t += 0.001) { if (distRaw(t) * K >= 99.55) { T_BREAK = t; break; } }
+
+      const f = Math.max(0, Math.min(FRAMES - 1, parseInt(new URLSearchParams(location.search).get('f') || '0', 10) || 0));
+      const t = f / FPS;
+      const v = speedAt(t);
+      const dist = distRaw(Math.min(t, DUR2)) * K; // true metres travelled (boards follow this)
+      const S = Math.max(0, Math.min(1, v / 12.7));
+      const phi = (t / CYCLE) % 1;
+
+      const ctx = document.getElementById('c').getContext('2d');
+      // seeded crowd, identical every frame
+      let seed = 7;
+      const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+
+      // One leg's foot target relative to the hip, in the leg's own phase fp (0..1).
+      // Contact (0..0.42): foot sweeps down the track from front strike to toe-off.
+      // Swing (0.42..1): foot folds and swings forward through the air.
+      function footTarget(fp, i) {
+        let fx, fy;
+        if (fp < 0.42) {
+          fx = 58 - 122 * (fp / 0.42);
+          fy = 138;
+        } else {
+          const u = (fp - 0.42) / 0.58;
+          fx = -64 + 122 * u;
+          fy = 138 - 84 * S * Math.pow(Math.max(0, Math.sin(Math.PI * u)), 0.8);
+        }
+        fx += (i === 0 ? -8 : 10) * (1 - S); // a calm standing stance
+        return [fx, fy];
+      }
+
+      // Two equal segments from H toward F; the joint bends toward `sign` (perp side).
+      function joint(H, F, L, forward) {
+        let dx = F[0] - H[0], dy = F[1] - H[1];
+        let d = Math.hypot(dx, dy);
+        const maxD = 2 * L - 1.5;
+        if (d > maxD) { dx *= maxD / d; dy *= maxD / d; d = maxD; }
+        if (d < 30) { d = 30; }
+        const ux = dx / Math.hypot(dx, dy) * d, uy = dy / Math.hypot(dx, dy) * d;
+        const h = Math.sqrt(Math.max(4, L * L - (d / 2) * (d / 2)));
+        const px = forward ? uy / Math.hypot(dx, dy) : -uy / Math.hypot(dx, dy);
+        const py = forward ? -ux / Math.hypot(dx, dy) : ux / Math.hypot(dx, dy);
+        return [
+          H[0] + ux / 2 + px * h,
+          H[1] + uy / 2 + py * h,
+          H[0] + ux,
+          H[1] + uy,
+        ];
+      }
+
+      function draw() {
+        // grandstand
+        ctx.fillStyle = '#14352a';
+        ctx.fillRect(0, 0, W, 150);
+        for (let i = 0; i < 720; i++) {
+          const x = rnd() * W, y = 14 + rnd() * 126;
+          if (x % 97 < 11) continue;
+          const p = rnd();
+          ctx.fillStyle = p < 0.5 ? 'rgba(244,241,234,0.16)' : p < 0.75 ? 'rgba(217,164,80,0.13)' : 'rgba(127,176,138,0.12)';
+          ctx.beginPath();
+          ctx.arc(x, y, 1.2 + rnd() * 1.9, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        // barrier + rail
+        ctx.fillStyle = '#1b4d36';
+        ctx.fillRect(0, 150, W, 40);
+        ctx.fillStyle = 'rgba(244,241,234,0.85)';
+        ctx.fillRect(0, 186, W, 3);
+        // field
+        ctx.fillStyle = '#2f7a4a';
+        ctx.fillRect(0, 190, W, H - 190);
+        // mow stripes, streaming with distance
+        const sh = dist * PXM;
+        for (let x = -(sh % 132) - 132; x < W + 132; x += 132) {
+          ctx.fillStyle = 'rgba(255,255,255,0.045)';
+          ctx.fillRect(x, 190, 66, H - 190);
+        }
+        // lane lines
+        ctx.fillStyle = 'rgba(244,241,234,0.1)';
+        ctx.fillRect(0, 336, W, 2);
+        ctx.fillRect(0, 470, W, 2);
+        // 5 m lane ticks
+        ctx.strokeStyle = 'rgba(244,241,234,0.3)';
+        ctx.lineWidth = 2;
+        const m5a = Math.max(5, Math.ceil((dist - 18) / 5) * 5);
+        for (let m = m5a; m < dist + 22; m += 5) {
+          const x = RUNNER_X + (m - dist) * PXM;
+          if (x < -10 || x > W + 10) continue;
+          ctx.beginPath();
+          ctx.moveTo(x, 300); ctx.lineTo(x, 348);
+          ctx.stroke();
+        }
+        // distance boards every 10 m
+        for (let m = 10; m <= 90; m += 10) {
+          const x = RUNNER_X + (m - dist) * PXM;
+          if (x < -50 || x > W + 50) continue;
+          ctx.strokeStyle = 'rgba(244,241,234,0.5)';
+          ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(x, 264); ctx.lineTo(x, 302); ctx.stroke();
+          ctx.fillStyle = '#f4f2ea';
+          ctx.beginPath(); ctx.roundRect(x - 24, 236, 48, 30, 5); ctx.fill();
+          ctx.fillStyle = '#14352a';
+          ctx.font = '700 14px system-ui, sans-serif';
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText(m + ' m', x, 252);
+        }
+        // start line + tag
+        const x0 = RUNNER_X - dist * PXM;
+        if (x0 > -80 && x0 < W + 80) {
+          ctx.fillStyle = 'rgba(244,241,234,0.8)';
+          ctx.fillRect(x0 - 3, 300, 6, 256);
+          ctx.font = '800 17px system-ui, sans-serif';
+          ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+          ctx.fillStyle = 'rgba(244,241,234,0.85)';
+          ctx.fillText('START', x0 + 12, 585);
+        }
+        // finish gantry + tape
+        const xF = RUNNER_X + (100 - dist) * PXM;
+        if (xF > -220 && xF < W + 220) {
+          ctx.fillStyle = '#f4f2ea';
+          ctx.fillRect(xF - 3, 128, 6, 174);
+          const xF2 = RUNNER_X + (102 - dist) * PXM;
+          ctx.fillRect(xF2 - 2, 300, 4, 132);
+          ctx.beginPath(); ctx.roundRect(xF - 96, 116, 192, 36, 6); ctx.fill();
+          ctx.fillStyle = '#14352a';
+          ctx.font = '800 22px system-ui, sans-serif';
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText('FINISH', xF, 135);
+          ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+          // the tape
+          const TY = 430;
+          ctx.strokeStyle = '#f4f2ea';
+          if (dist < 99.55) {
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.moveTo(xF, TY);
+            ctx.quadraticCurveTo(xF + 33, TY + 7, xF2, TY);
+            ctx.stroke();
+          } else {
+            const tb = t - T_BREAK;
+            const flap = Math.sin(tb * 13) * Math.max(0.25, Math.exp(-tb * 0.9)) * 7;
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(xF, TY);
+            ctx.quadraticCurveTo(xF + 14, TY + 10, xF + 26, TY + 16 + flap);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(xF2, TY);
+            ctx.quadraticCurveTo(xF2 - 14, TY + 10, xF2 - 26, TY + 16 - flap);
+            ctx.stroke();
+          }
+        }
+        // speed streaks (none while the race stands still)
+        if (v > 1) {
+          ctx.lineWidth = 3;
+          ctx.lineCap = 'round';
+          for (let i = 0; i < 9; i++) {
+            const y = 208 + ((i * 67) % 330);
+            const L = 18 + v * 9;
+            const xo = (((i * 173 + sh * 1.12) % 1400) + 1400) % 1400 - 200;
+            ctx.strokeStyle = 'rgba(244,241,234,' + Math.min(0.3, 0.02 + (v - 1) * 0.022).toFixed(3) + ')';
+            ctx.beginPath();
+            ctx.moveTo(xo, y);
+            ctx.lineTo(xo + L, y);
+            ctx.stroke();
+          }
+        }
+        drawRunner();
+      }
+
+      function drawRunner() {
+        const th2 = 2 * Math.PI * phi;
+        const hx = RUNNER_X;
+        const hy = GY - 141 + 9 * S * Math.cos(th2 - 2 * Math.PI * 0.21);
+        const lean = (5 + 14 * S) * RAD;
+        const sx = hx + Math.sin(lean) * 88;
+        const sy = hy - Math.cos(lean) * 88;
+        const headX = sx + Math.sin(lean) * 28;
+        const headY = sy - Math.cos(lean) * 28;
+        const air = Math.max(0, Math.cos(th2 - 2 * Math.PI * 0.21)) * S;
+
+        // shadow under the runner
+        ctx.fillStyle = 'rgba(10,26,18,' + (0.15 + 0.13 * (1 - air)).toFixed(3) + ')';
+        ctx.beginPath();
+        ctx.ellipse(hx + 6, GY + 8, 92 - 20 * air, 9, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.lineCap = 'round';
+        // legs: solve each from the hip to its foot target, knee bending forward
+        const legs = [];
+        for (let i = 0; i < 2; i++) {
+          const fp = (phi + i * 0.5) % 1;
+          const [fxr, fyr] = footTarget(fp, i);
+          const foot = [hx + fxr, Math.min(GY - 3, hy + fyr)];
+          const sol = joint([hx, hy], foot, 76, true);
+          legs.push({ k: [sol[0], sol[1]], f: [sol[2], sol[3]], front: i === 1 });
+        }
+        // arms: hands swing opposite to the same-side leg, elbow bending backward
+        const arms = [];
+        for (let i = 0; i < 2; i++) {
+          const fp = (phi + i * 0.5) % 1;
+          const [fxr] = footTarget(fp, i);
+          const hand = [sx - 0.55 * fxr * S + 10 * S, sy + 54 - 0.18 * fxr * S];
+          const sol = joint([sx, sy], hand, 44, false);
+          arms.push({ e: [sol[0], sol[1]], h: [sol[2], sol[3]], front: i === 1 });
+        }
+        const limb = (a, b, c, w1, w2, col) => {
+          ctx.strokeStyle = col;
+          ctx.lineWidth = w1;
+          ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+          ctx.lineWidth = w2;
+          ctx.beginPath(); ctx.moveTo(b[0], b[1]); ctx.lineTo(c[0], c[1]); ctx.stroke();
+        };
+        const shoe = (p) => {
+          ctx.save();
+          ctx.translate(p[0], p[1]);
+          ctx.fillStyle = '#f6f4ee';
+          ctx.beginPath(); ctx.roundRect(-8, -6, 20, 9, 4); ctx.fill();
+          ctx.fillStyle = '#d93a1f';
+          ctx.fillRect(-8, 1, 20, 2.5);
+          ctx.restore();
+        };
+        // back arm, back leg
+        limb([sx, sy], arms[0].e, arms[0].h, 12, 10, '#a8734f');
+        limb([hx, hy], legs[0].k, legs[0].f, 17, 13, '#a8734f');
+        shoe(legs[0].f);
+        // torso
+        ctx.strokeStyle = '#f6f4ee';
+        ctx.lineWidth = 32;
+        ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(sx, sy); ctx.stroke();
+        // shorts + bib
+        ctx.save();
+        ctx.translate(hx, hy);
+        ctx.rotate(lean);
+        ctx.fillStyle = '#173829';
+        ctx.beginPath(); ctx.roundRect(-18, -12, 36, 34, 12); ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.roundRect(-17, -86, 34, 46, 6); ctx.fill();
+        ctx.fillStyle = '#d93a1f';
+        ctx.fillRect(-17, -86, 34, 6);
+        ctx.fillStyle = '#1d1913';
+        ctx.font = '800 18px system-ui, sans-serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('42', 0, -60);
+        ctx.restore();
+        // head
+        ctx.fillStyle = '#c98e6b';
+        ctx.beginPath(); ctx.arc(headX, headY, 19, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#241a12';
+        ctx.beginPath();
+        ctx.arc(headX, headY, 19.5, Math.PI * 0.72 + lean, Math.PI * 1.86 + lean);
+        ctx.fill();
+        ctx.fillStyle = '#1d1913';
+        ctx.beginPath(); ctx.arc(headX + Math.sin(lean) * 12 + 4, headY - 4, 2.1, 0, Math.PI * 2); ctx.fill();
+        // front leg, front arm
+        limb([hx, hy], legs[1].k, legs[1].f, 17, 13, '#c98e6b');
+        shoe(legs[1].f);
+        limb([sx, sy], arms[1].e, arms[1].h, 12, 10, '#c98e6b');
+      }
+
+      draw();
+    </script>
+  </body>
+</html>

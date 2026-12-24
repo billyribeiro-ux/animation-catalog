@@ -1,0 +1,233 @@
+/* Cross-document view transition.
+ *
+ * Both pages opt in with @view-transition, and the picture, the headline and its kicker carry
+ * the same view-transition-name on each page, so the browser carries them across a real
+ * navigation.
+ * Everything else rides in the root snapshot: the new page rises over the old one while the
+ * old one recedes. No script is involved; where cross-document transitions are unsupported
+ * the link simply loads the next page as usual. */
+@view-transition {
+  navigation: auto;
+}
+@media (prefers-reduced-motion: reduce) {
+  @view-transition {
+    navigation: none;
+  }
+}
+
+:root {
+  --sky: #dfe9f3;
+  --ink: #0b1c2c;
+  --mute: #4f6478;
+  --coral: #ff6a3d;
+}
+html,
+body {
+  min-height: 100%;
+  margin: 0;
+  background: var(--sky);
+  color: var(--ink);
+}
+::selection {
+  background: var(--coral);
+  color: #fff;
+}
+
+/* Masthead ------------------------------------------------------------------------------ */
+.masthead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 26px 5vw 0;
+  font: 500 12px/1 var(--sans);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+.masthead strong {
+  font: 700 17px/1 var(--wide);
+  font-stretch: 118%;
+  letter-spacing: -0.02em;
+  text-transform: none;
+}
+.masthead nav {
+  display: flex;
+  gap: 2.2rem;
+}
+.masthead a {
+  color: var(--mute);
+  text-decoration: none;
+  transition: color 0.3s ease;
+}
+.masthead a:hover {
+  color: var(--ink);
+}
+
+/* Shared elements: the picture and the headline exist on both pages -------------------- */
+.hero {
+  view-transition-name: hero;
+  overflow: hidden;
+  background: #b9cfe3;
+}
+.hero img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.title {
+  view-transition-name: title;
+  margin: 0 0 1.4rem;
+  font: 500 clamp(2.4rem, 5.6vw, 6rem)/1.02 var(--serif);
+  letter-spacing: -0.03em;
+}
+.title em {
+  font-style: italic;
+  color: var(--coral);
+}
+.kicker {
+  /* Shared like the headline, and sized to its text so both pages give it the same box. */
+  view-transition-name: kicker;
+  width: max-content;
+  margin: 0 0 1.2rem;
+  font: 500 12px/1 var(--sans);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--mute);
+}
+.read {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  height: 52px;
+  padding: 0 24px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--sky);
+  font: 500 14px/1 var(--sans);
+  text-decoration: none;
+  transition:
+    background 0.3s ease,
+    color 0.3s ease;
+}
+.read:hover {
+  background: var(--coral);
+  color: #fff;
+}
+.read svg {
+  width: 18px;
+  height: 10px;
+}
+
+/* Front page: the story as a card ------------------------------------------------------- */
+.cover {
+  display: grid;
+  grid-template-columns: 0.95fr 1.05fr;
+  gap: 6vw;
+  align-items: center;
+  min-height: calc(100vh - 70px);
+  padding: 0 5vw 4vh;
+}
+.cover .hero {
+  order: -1;
+  justify-self: start;
+  width: min(100%, 54vh);
+  aspect-ratio: 1;
+  border-radius: 6px;
+}
+.cover .title {
+  max-width: 12ch;
+}
+.teaser {
+  max-width: 38ch;
+  margin: 0 0 2rem;
+  font: 400 1.12rem/1.6 var(--sans);
+  color: #2b4054;
+}
+
+/* Story page: the same picture as a banner, the same headline beneath it --------------- */
+.story {
+  padding: 24px 5vw 4vh;
+}
+.head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 3vw;
+  align-items: center;
+}
+/* The picture stays square and keeps its framing, only smaller: the old and the new snapshot
+   then show the same image, and the browser carries it instead of dissolving one crop into
+   another. The headline keeps the same measure for the same reason. */
+.story .hero {
+  width: 30vh;
+  aspect-ratio: 1;
+  border-radius: 6px;
+}
+.story .title {
+  max-width: 12ch;
+}
+.body {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4vw;
+  max-width: 64rem;
+  margin: 1.8rem 0 2rem;
+  font: 400 1.02rem/1.7 var(--sans);
+  color: #2b4054;
+}
+.body p {
+  margin: 0;
+}
+
+/* The transition: one length and one curve for every part of it ------------------------- */
+::view-transition-group(*),
+::view-transition-old(*),
+::view-transition-new(*) {
+  animation-duration: 1.5s;
+  animation-timing-function: cubic-bezier(0.65, 0, 0.25, 1);
+}
+::view-transition-old(root) {
+  animation-name: recede;
+}
+::view-transition-new(root) {
+  animation-name: arrive;
+  mix-blend-mode: normal; /* the new page is opaque and slides over the old one */
+}
+@keyframes arrive {
+  from {
+    transform: translateY(100%);
+  }
+}
+@keyframes recede {
+  to {
+    transform: translateY(-3%);
+  }
+}
+/* The picture keeps its crop while its frame changes size. */
+::view-transition-old(hero),
+::view-transition-new(hero) {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/* The shared elements finish before the pages do, and neither is ever see-through. The
+   headline and its kicker are one opaque picture each that moves: the old snapshot steps
+   aside at once, because a cross-fade leaves the text half transparent over the page beneath. The picture's two
+   snapshots show the same framing, so their short cross-fade is invisible. */
+::view-transition-group(hero),
+::view-transition-group(title),
+::view-transition-group(kicker) {
+  animation-duration: 0.9s;
+}
+::view-transition-old(hero),
+::view-transition-new(hero) {
+  animation-duration: 0.45s;
+}
+::view-transition-old(title),
+::view-transition-old(kicker) {
+  display: none;
+}
+::view-transition-new(title),
+::view-transition-new(kicker) {
+  animation: none;
+  opacity: 1;
+}

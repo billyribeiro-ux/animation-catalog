@@ -1,0 +1,936 @@
+# Stage 3: replacing 766 older patterns with new ones (wave 60). Generated 2026-12-20 03:56 UTC by tools/checklist3.mjs
+
+Regenerate with `node /Users/billyribeiro/clones/animation-catalog-work/tools/checklist3.mjs`; edit nothing in this file.
+A row is good only when an independent reviewer and the lead both passed its three frames (good3.txt).
+Whole-wave rule: the next wave starts when the current one is done and verified, swapped (retire3.mjs) and committed.
+Per wave: authors, my read at full size, an independent reviewer (reviewids5.mjs), pair sheets (pairrule5.mjs), fixes
+(FIX5-PROMPT.md), then drop3.mjs for what will not make it, retire3.mjs, build, health, commit on main.
+
+Good so far 766 of 766 to replace; old ones retired 766.
+
+The stage is finished: every old pattern of the retire lists is retired and every place is taken by a row that is good on both reads.
+
+## Summary
+
+| category | to replace | good | assigned, not judged | unassigned | dropped | retired so far |
+|---|---|---|---|---|---|---|
+| scroll | 117 | 117 | 0 | 50 | 55 | 117 |
+| text | 134 | 134 | 0 | 62 | 98 | 134 |
+| image | 83 | 83 | 0 | 80 | 52 | 83 |
+| gl | 64 | 64 | 0 | 0 | 25 | 64 |
+| transition | 82 | 82 | 0 | 21 | 48 | 82 |
+| ui | 83 | 83 | 0 | 44 | 29 | 83 |
+| pointer | 119 | 119 | 0 | 45 | 56 | 119 |
+| canvas | 84 | 84 | 0 | 39 | 27 | 84 |
+
+## scroll (117 to replace: 117 good, 0 in work, 50 unassigned, 55 dropped, 117 old ones retired)
+
+- [x] scroll.dollhouse-room-lantern
+- [x] scroll.paternoster-loop-ride
+- [x] scroll.stepwell-symmetric-descent
+- [x] scroll.penrose-stair-impossible-loop
+- [x] scroll.balloon-burner-ascent
+- [x] scroll.tunnel-boring-advance
+- [x] scroll.periscope-surface-sweep
+- [x] scroll.ames-room-forced-scale
+- [x] scroll.coaster-lifthill-pov
+- [x] scroll.nolli-figure-ground-invert
+- [x] scroll.aerial-tramway-mid-pass
+- [x] scroll.oculus-light-disc-travel
+- [x] scroll.dendro-ring-chronology
+- [x] scroll.plan-morph-era-redraw
+- [x] scroll.butterfly-metamorphosis-stages
+- [x] scroll.urban-street-section-live
+- [x] scroll.geologic-core-deep-time
+- [x] scroll.viaduct-to-park-transform
+- [x] scroll.analemma-figure-eight-year
+- [x] scroll.steam-loco-rod-cycle
+- [x] scroll.ship-cutaway-deck-walk
+- [x] scroll.glacier-front-retreat-years
+- [x] scroll.shunting-hump-sort
+- [x] scroll.hypogeum-trapdoor-cage-rise
+- [x] scroll.spiral-viaduct-self-cross
+- [x] scroll.dungeon-fog-clear-crawl
+- [x] scroll.rack-rail-mountain-climb
+- [x] scroll.war-room-block-push
+- [x] scroll.funicular-passing-loop
+- [x] scroll.medieval-t-o-map-illuminate
+- [x] scroll.semaphore-arm-aspect-drop
+- [x] scroll.nautical-chart-position-fix
+- [x] scroll.level-crossing-boom-cycle
+- [x] scroll.isochrone-reach-rings
+- [x] scroll.cadastral-parcel-survey
+- [x] scroll.planimeter-parcel-trace
+- [x] scroll.midnight-line-date-roll
+- [x] scroll.star-fort-bastion-plan
+- [x] scroll.drivetrain-cassette-shift
+- [x] scroll.wine-vintage-crush-to-cask
+- [x] scroll.parking-spiral-descent
+- [x] scroll.sourdough-proof-oven-spring
+- [x] scroll.scale-figures-site-populate
+- [x] scroll.glider-winch-launch
+- [x] scroll.chess-immortal-move-replay
+- [x] scroll.airship-mooring-departure
+- [x] scroll.turbofan-cutaway-spool
+- [x] scroll.ferry-ramp-deck-load
+- [x] scroll.classical-column-anatomy
+- [x] scroll.icebreaker-channel-crack
+- [x] scroll.chip-log-knot-line
+- [x] scroll.catenary-chain-invert-arch
+- [x] scroll.anchor-chain-payout
+- [x] scroll.hyperboloid-lattice-tower
+- [x] scroll.cartogram-travel-time-morph
+- [x] scroll.steamer-trunk-labels
+- [x] scroll.transporter-bridge-gondola
+- [x] scroll.demolition-charge-collapse
+- [x] scroll.sakura-bloom-front-map
+- [x] scroll.port-crane-container-grid
+- [x] scroll.folly-ruin-weathering
+- [x] scroll.atc-strip-rack-handoff
+- [x] scroll.airhall-membrane-inflate
+- [x] scroll.dune-barchan-migration-decades
+- [x] scroll.wayfinder-star-path
+- [x] scroll.underfloor-heating-serpentine
+- [x] scroll.lake-ice-out-thaw-days
+- [x] scroll.snowcat-corduroy-groom
+- [x] scroll.hvac-duct-airflow-build
+- [x] scroll.antler-growth-year-cycle
+- [x] scroll.h-pattern-gate-shift
+- [x] scroll.mars-retrograde-loop-months
+- [x] scroll.punchcard-tabulator-count-wheels
+- [x] scroll.slack-runin-couplers
+- [x] scroll.combine-harvest-header-pass
+- [x] scroll.water-crane-tender-fill
+- [x] scroll.garage-turntable-car-swing
+- [x] scroll.contact-sheet-grease-selects
+- [x] scroll.token-hoop-speed-grab
+- [x] scroll.railgrinder-spark-fan
+- [x] scroll.fire-escape-zigzag-descent
+- [x] scroll.gauge-swap-bogie-cradle
+- [x] scroll.chimney-sweep-flue-climb
+- [x] scroll.maglev-levitation-gap
+- [x] scroll.gravity-brewery-tower-descend
+- [x] scroll.drogue-probe-mate
+- [x] scroll.archive-crane-fetch-box
+- [x] scroll.chromatography-strip-band-separate
+- [x] scroll.sewing-machine-stitch-seam
+- [x] scroll.tidal-causeway-safe-window
+- [x] scroll.ice-harvest-block-ramp
+- [x] scroll.stop-motion-frame-capture
+- [x] scroll.drop-tower-freefall
+- [x] scroll.aqueduct-channel-cutaway
+- [x] scroll.wave-swinger-flyout
+- [x] scroll.daylight-saving-hand-jump
+- [x] scroll.sled-dog-night-run
+- [x] scroll.egg-candling-incubation-days
+- [x] scroll.foghorn-diaphone-echo
+- [x] scroll.flettner-cylinder-thrust
+- [x] scroll.snowplow-streets-clear
+- [x] scroll.sunspot-butterfly-cycle-years
+- [x] scroll.tilting-train-curve-lean
+- [x] scroll.doorframe-pencil-height-years
+- [x] scroll.handcar-pump-track
+- [x] scroll.herbarium-press-mount-weeks
+- [x] scroll.library-due-date-stamps
+- [x] scroll.letter-postmark-sort-journey
+- [x] scroll.interchange-light-weave
+- [x] scroll.hall-of-mirrors-multiply
+- [x] scroll.homing-pigeon-loft-return
+- [x] scroll.beacon-chain-ridge-relay
+- [x] scroll.aileron-barrel-roll
+- [x] scroll.fire-lookout-smoke-spot
+- [x] scroll.compost-bin-layer-decay
+- [x] scroll.crevasse-ladder-crossing
+- [x] scroll.concert-hall-sightline-study
+- [ ] unassigned, in backlog order:
+    scroll.dougong-bracket-eaves-stack, scroll.quarry-bench-stone-cut, scroll.saltern-brine-pond-weeks,
+    scroll.windcatcher-breeze-path, scroll.triple-expansion-crank-phases, scroll.secret-bookcase-passage-reveal,
+    scroll.sawmill-log-carriage-slices, scroll.locomotive-roundhouse-turn, scroll.catapult-deck-stroke,
+    scroll.hay-trolley-ridge-drop, scroll.rally-pace-notes, scroll.dovecote-potence-sweep,
+    scroll.funicular-cable-climb, scroll.volvelle-almanac-wheel-set, scroll.bobsleigh-banked-run,
+    scroll.lifeboat-slipway-launch, scroll.lamplighter-pole-gas-flame, scroll.zen-rake-gravel-furrows,
+    scroll.firebox-coal-breath, scroll.parterre-fountain-jets, scroll.governor-safety-brake,
+    scroll.veteran-crank-start, scroll.auction-lot-hammer-fall, scroll.afterburner-shock-diamonds,
+    scroll.vault-door-bolt-ring, scroll.stand-mixer-planetary-stages, scroll.reaction-ferry-current-cross,
+    scroll.bone-fracture-healing-plates, scroll.run-round-loop-maneuver, scroll.micro-apartment-transform,
+    scroll.crawler-transporter-rollout, scroll.cooper-staves-hoops-drive, scroll.sideways-hull-launch,
+    scroll.air-raid-shelter-candle-lit, scroll.ship-bottle-mast-hinge, scroll.model-railway-layout-loop,
+    scroll.coffee-roast-crack-curve, scroll.drone-package-winch-drop, scroll.velodrome-banked-lap,
+    scroll.sand-mandala-lay-sweep, scroll.rock-cutting-blast-stage, scroll.archaeology-trench-dig-grid,
+    scroll.parquet-herringbone-lay, scroll.ropewalk-strand-lay-twist, scroll.panopticon-plan-radial-watch,
+    scroll.wheelwright-hot-tyre-shrink, scroll.house-relocation-roller-move, scroll.surveyor-theodolite-fix,
+    scroll.obelisk-derrick-raising, scroll.light-clock-train-dilation
+
+## text (134 to replace: 134 good, 0 in work, 62 unassigned, 98 dropped, 134 old ones retired)
+
+- [x] text.sentence-diagram-parse
+- [x] text.glassblow-molten-letter-mold
+- [x] text.spectrogram-voice-spell
+- [x] text.branding-iron-scorch-word
+- [x] text.palimpsest-underghost-reveal
+- [x] text.channel-letters-crane-align
+- [x] text.stenotype-transcript-translate
+- [x] text.glassblow-inflate-gather
+- [x] text.gobo-projection-haze-sweep
+- [x] text.cardstunt-crowd-seat-spell
+- [x] text.foil-block-stamping
+- [x] text.watermark-papermaking-light
+- [x] text.fore-edge-fan-reveal
+- [x] text.guillotine-trim-reveal
+- [x] text.lacquer-lathe-cut-spell
+- [x] text.glass-gild-leaf-settle
+- [x] text.chisel-inscription-lapidary
+- [x] text.sparkler-light-trace-script
+- [x] text.arabic-letter-join
+- [x] text.cyanotype-sun-exposure
+- [x] text.rime-frost-crystallise-word
+- [x] text.hangul-jamo-assemble
+- [x] text.linocut-relief-pull
+- [x] text.rust-bloom-stencil-oxide
+- [x] text.compound-word-weld
+- [x] text.batik-wax-resist-dye
+- [x] text.cut-paste-scissors-literal
+- [x] text.cellular-automaton-emergent-word
+- [x] text.weld-rod-letter-sparks
+- [x] text.rock-candy-pull-slice-word
+- [x] text.dna-gel-sequence-read
+- [x] text.watercalligraphy-stone-evaporate
+- [x] text.devanagari-headstroke-hang
+- [x] text.alphabet-glyph-ancestry
+- [x] text.lichtenberg-arc-growth
+- [x] text.etymology-root-tree
+- [x] text.anamorphosis-cylinder-mirror
+- [x] text.teleprompter-glass-scroll
+- [x] text.papercut-lightbox-depth
+- [x] text.lipogram-letter-vanish
+- [x] text.diacritic-accent-drop
+- [x] text.signshop-vinyl-weed-transfer
+- [x] text.felt-letterboard-snap-set
+- [x] text.iron-gall-ink-corrode
+- [x] text.bus-blind-crank-destination-roll
+- [x] text.adr-dub-loop
+- [x] text.sestina-endword-migrate
+- [x] text.litho-stone-water-roll
+- [x] text.subpixel-lcd-zoom-trip
+- [x] text.packet-stream-reassembly
+- [x] text.hectograph-jelly-purple-copies
+- [x] text.automaton-quill-cam-write
+- [x] text.thermography-powder-raise
+- [x] text.subliminal-frame-insert
+- [x] text.jukebox-titlestrip-select
+- [x] text.micr-check-reader
+- [x] text.acid-etch-resist-bite
+- [x] text.scrabble-rack-word-lay
+- [x] text.fresco-plaster-giornata
+- [x] text.rosetta-script-align
+- [x] text.wax-tablet-stylus-scribe
+- [x] text.blazon-shield-parse
+- [x] text.glyph-construction-draft
+- [x] text.imposition-press-sheet
+- [x] text.rolodex-spindle-flip-rows
+- [x] text.cuecard-flip-rush
+- [x] text.pilish-word-ruler
+- [x] text.ruby-furigana-annotate
+- [x] text.meter-scansion-stamp
+- [x] text.palindrome-letter-swap
+- [x] text.khipu-knot-cord-encode
+- [x] text.rebus-icon-syllable
+- [x] text.tally-stick-split-notch
+- [x] text.crop-circle-overnight-flatten
+- [x] text.cave-painting-ochre-lamp
+- [x] text.gravestone-rub-transfer
+- [x] text.fortune-cookie-crack-slip
+- [x] text.fountain-jet-arc-spell
+- [x] text.chalkdust-eraser-negative-carve
+- [x] text.flock-fiber-stand-poster
+- [x] text.concrete-stamp-wet-imprint
+- [x] text.tiler-grout-float-wipe
+- [x] text.glitter-pour-excess-tip
+- [x] text.florist-wired-blossom-word
+- [x] text.mri-slice-stack-spell
+- [x] text.piping-bag-icing-rope
+- [x] text.shrinkfilm-oven-shrink-letters
+- [x] text.sun-bleach-fade-poster
+- [x] text.moss-creep-timelapse-letters
+- [x] text.pantograph-linkage-scale-trace
+- [x] text.domesday-survey-folio
+- [x] text.bolted-metal-letters-mount
+- [x] text.headline-fit-counter
+- [x] text.fingerpost-arms-swing-point
+- [x] text.shavian-respell-morph
+- [x] text.gps-range-circle-intersect
+- [x] text.cootiecatcher-fold-flip-word
+- [x] text.vowel-tract-morph
+- [x] text.script-revision-pages
+- [x] text.bridge-bidding-cards
+- [x] text.oldstyle-figure-dance
+- [x] text.snowball-line-growth
+- [x] text.ambigram-half-turn-identity
+- [x] text.mesostic-spine-columns
+- [x] text.ligature-merge-substitution
+- [x] text.silent-letter-ghost
+- [x] text.enjambment-carry-word
+- [x] text.jar-label-soak-off
+- [x] text.latte-art-pour-spell
+- [x] text.promptbook-cue-marks
+- [x] text.archery-volley-strike-spell
+- [x] text.word-ladder-doublets
+- [x] text.shipping-forecast-gale
+- [x] text.ocr-scanline-recognize
+- [x] text.markdown-raw-render-morph
+- [x] text.multiviewer-tally-hop
+- [x] text.json-format-assemble
+- [x] text.kwic-concordance-align
+- [x] text.screenplay-format-build
+- [x] text.stylebook-recast-live
+- [x] text.shorthand-stroke-expand
+- [x] text.ipa-vowel-chart-glide
+- [x] text.acronym-collapse-initials
+- [x] text.piglatin-word-transmute
+- [x] text.bacon-cipher-weight-hiding
+- [x] text.live-multi-caret-edit
+- [x] text.column-flow-continued
+- [x] text.prose-to-verse-rebreak
+- [x] text.epg-now-bar-crawl
+- [x] text.translation-alignment-arcs
+- [x] text.emergency-alert-banner
+- [x] text.ime-candidate-commit
+- [x] text.swash-flourish-grow
+- [x] text.catchword-folio-jump
+- [ ] unassigned, in backlog order:
+    text.microfilm-reader-crank, text.photocopier-generation-loss, text.typecase-sort-return,
+    text.flipbook-thumb-riffle, text.flex-nib-pressure-swell, text.spoonerism-onset-swap,
+    text.blacklight-secret-ink-reveal, text.cappuccino-stencil-cocoa-dust, text.flashbulb-freeze-frame,
+    text.field-mown-glyph-aerial, text.quipu-knot-census, text.orbweaver-silk-dew-spell,
+    text.mail-sorting-address-flick, text.soroban-bead-encode, text.galileo-bulb-surface-spell,
+    text.shadowgraph-hand-letter-shapes, text.makeready-sheet-pulls, text.maze-solution-path-spell,
+    text.bingo-cage-tumble-draw, text.hic-sunt-dracones-map, text.chess-notation-live-print, text.tipped-in-plate,
+    text.magstripe-swipe-flux-read, text.blacklight-fluorescent-reveal, text.acrostic-initials-lift-spell,
+    text.moviola-reel-shuttle, text.dymo-emboss-label-wheel, text.broadsheet-frontpage-build,
+    text.pcb-autoroute-copper-spell, text.masthead-condense-scroll, text.injection-mold-fill-eject,
+    text.git-diff-gutter-render, text.chromatography-pigment-rise, text.regex-match-flash-sweep,
+    text.testcard-standby-slate, text.archive-digitize-scan, text.skywriting-vapor-script,
+    text.boustrophedon-ox-turn, text.one-time-pad-slide-reveal, text.bezier-handle-cage-edit,
+    text.soap-film-interference-burst, text.chart-countdown-reorder, text.sql-select-filter-stream,
+    text.acrostic-initial-rail, text.chronogram-date-embed, text.oulipo-n7-substitution,
+    text.interlinear-gloss-align, text.plagiarism-overlap-highlight, text.shelf-spine-pull,
+    text.rice-paddy-season-spell, text.silent-intertitle-iris, text.cascade-precedence-duel, text.undo-history-scrub,
+    text.eye-tracking-fixation-heatmap, text.oronym-space-migrate, text.typoglycemia-interior-shuffle,
+    text.float-image-line-rewrap, text.exquisite-corpse-fold-reveal, text.punctuation-clause-breath,
+    text.formatting-marks-reveal, text.rsvp-speed-read-pivot, text.cricket-scorebook-over-ink
+
+## image (83 to replace: 83 good, 0 in work, 80 unassigned, 52 dropped, 83 old ones retired)
+
+- [x] image.waveform-monitor-luma-trace
+- [x] image.thermochromic-palm-warm-clear
+- [x] image.vectorscope-graticule-register
+- [x] image.wet-plate-collodion-pour-develop
+- [x] image.developer-tray-rock-emerge
+- [x] image.letterpress-impression-bite
+- [x] image.sstv-spectrogram-decode
+- [x] image.wheatpaste-poster-dry-opaque
+- [x] image.wx-satellite-apt-strip
+- [x] image.mezzotint-burnish-velvet-black
+- [x] image.fax-thermal-roll-feed
+- [x] image.carbon-transfer-gelatin-peel
+- [x] image.nipkow-disc-mechanical-scan
+- [x] image.autochrome-starch-grain-resolve
+- [x] image.fiber-bundle-strand-conduit
+- [x] image.dye-transfer-matrix-roll-passes
+- [x] image.raku-crackle-fire-craze
+- [x] image.transparency-key-overlay-decode
+- [x] image.gum-bichromate-brush-coats
+- [x] image.waist-level-ground-glass-flip
+- [x] image.view-camera-bellows-tilt-swing
+- [x] image.spot-varnish-gloss-rake
+- [x] image.ela-error-heatmap-bloom
+- [x] image.bit-plane-lsb-decode
+- [x] image.camera-lucida-ghost-trace
+- [x] image.teacup-ring-stain-layers
+- [x] image.ccd-bucket-brigade-readout
+- [x] image.seam-carving-energy-retarget
+- [x] image.fingerprint-minutiae-scan
+- [x] image.acrylic-face-mount-bubble-chase
+- [x] image.canvas-wrap-stretch-taut
+- [x] image.encaustic-wax-medium-fuse
+- [x] image.basting-thread-unpick-open
+- [x] image.chronophotography-multi-exposure
+- [x] image.sheet-jogger-vibrate-align
+- [x] image.petri-colony-culture-develop
+- [x] image.cctv-quad-monitor-wall
+- [x] image.zone-system-stair-print
+- [x] image.color-checker-patches-calibrate
+- [x] image.siemens-star-resolve-focus
+- [x] image.perspective-control-verticals-straighten
+- [x] image.split-diopter-two-plane-seam
+- [x] image.pounce-bag-prick-dust
+- [x] image.dynamo-crank-charge-glow
+- [x] image.blotting-paper-absorb-lift
+- [x] image.dome-port-over-under-split
+- [x] image.blink-comparator-transient-pop
+- [x] image.photogrammetry-stereo-plot-contours
+- [x] image.privacy-filter-viewing-cone
+- [x] image.marquetry-veneer-inlay-press
+- [x] image.leather-tool-stamp-relief
+- [x] image.portrait-lighting-patterns-cycle
+- [x] image.solvent-clean-varnish-yellow-lift
+- [x] image.chroma-subsampling-420-smear
+- [x] image.buckle-folder-signature-fold
+- [x] image.gamut-clamp-press-proof
+- [x] image.pulfrich-delay-arc-depth
+- [x] image.chromostereopsis-depth-pop
+- [x] image.vacuumform-sheet-drape-mold
+- [x] image.mccollough-grating-aftereffect
+- [x] image.hybrid-frequency-near-far
+- [x] image.nitrate-decompose-restore
+- [x] image.dx-code-contact-read
+- [x] image.identikit-feature-slide-compose
+- [x] image.foucault-knife-edge-shadow-sweep
+- [x] image.pixel-spreadsheet-data-zoom
+- [x] image.barcode-column-luminance-expand
+- [x] image.acrylic-pour-cell-bloom
+- [x] image.cfa-demosaic-raw-interpolate
+- [x] image.hough-vote-line-accumulator
+- [x] image.histogram-equalize-curve-regrade
+- [x] image.panorama-stitch-keypoint-warp
+- [x] image.bruise-bloom-color-heal
+- [x] image.troxler-fixation-dissolve
+- [x] image.snell-window-tir-breach
+- [x] image.eye-accommodation-retina-cutaway
+- [x] image.fraunhofer-slit-spectrum
+- [x] image.peripheral-drift-crawl-settle
+- [x] image.wayang-shadow-screen-backlight
+- [x] image.metameric-swatches-light-split
+- [x] image.benham-disc-phantom-colour
+- [x] image.cd-rom-diffraction-read
+- [x] image.ishihara-plate-hidden-numeral
+- [ ] unassigned, in backlog order:
+    image.glassine-sleeve-slide-out, image.infinity-mirror-recursion-shelf, image.easel-blades-frame-tighten,
+    image.spore-print-gill-drop, image.polarizer-ring-kill-gloss, image.lithophane-backlight-relief,
+    image.eink-electrophoretic-refresh, image.woodblock-relief-brayer-print, image.photoelastic-stress-fringes,
+    image.stereoscope-stereo-fuse-depth, image.moire-beat-scale-crawl, image.airbrush-retouch-skin-even,
+    image.silverpoint-tarnish-develop, image.fisheye-rectilinear-correct, image.frottage-charcoal-rub-plate,
+    image.dvd-screensaver-bounce-trail, image.anamorphic-squeeze-unsqueeze, image.patchbay-rack-re-route,
+    image.reversed-lens-flip-macro, image.solder-iron-joint-flow, image.gyotaku-sumi-rub-print,
+    image.red-filter-sky-darken, image.telephoto-compression-stack-layers, image.bleach-discharge-brush-strip,
+    image.attribute-clash-color-cells, image.aerosol-can-fade-passes, image.kirlian-corona-aura-bloom,
+    image.colorimeter-patch-calibration-sweep, image.carbon-arc-ignite-projector, image.dust-cloth-polish-reveal,
+    image.tempest-rf-screen-rebuild, image.soot-wipe-finger-clear, image.colorblind-vision-simulate-toggle,
+    image.inked-thumb-press-whorl, image.coded-aperture-mask-decode, image.pitch-lap-rouge-polish-clear,
+    image.pitch-chalker-lime-lines, image.eidophor-oil-light-valve, image.porcelain-decal-kiln-vitrify,
+    image.fourier-frequency-ring-synth, image.stereotype-flong-lead-cast, image.error-diffusion-serpentine-spread,
+    image.coptic-stitch-open-flat, image.locket-hinge-portraits-open, image.core-sample-strata-drill,
+    image.snow-crystal-morphology-chart, image.projector-gate-melt-celluloid, image.condensation-bead-lens-crawl,
+    image.progressive-dct-frequency-decode, image.capillary-tide-fiber-rise, image.steam-crease-release-cloth,
+    image.watermark-backlight-translucent, image.knit-unravel-row-yarn, image.tsp-thread-single-line,
+    image.boil-nucleate-roil-clear, image.physarum-vein-growth-map, image.linen-snap-flat-settle,
+    image.autostereogram-divergence-pop, image.retinal-afterimage-complement, image.petzval-swirl-bokeh-rack,
+    image.inferior-mirage-puddle-resolve, image.zero-g-water-blob-drift, image.compositor-node-graph-wire,
+    image.freeze-midflow-lock-thaw, image.lcd-polarizer-swivel-fade, image.foxing-speck-age-bloom,
+    image.vapor-screen-cast-dissolve, image.signal-flag-field-resolve, image.ar-fiducial-detect-project,
+    image.ultrasound-sector-speckle-sweep, image.denim-wear-fade-whisker, image.clone-stamp-heal-patch,
+    image.interferometer-array-synthesis, image.core-memory-planes-flip, image.plasma-cell-discharge-address,
+    image.incandescent-bulb-matrix-sign, image.indexed-palette-lut-step, image.hud-combiner-symbology,
+    image.astro-dark-frame-subtract, image.geiger-survey-hotspot-map
+
+## gl (64 to replace: 64 good, 0 in work, 0 unassigned, 25 dropped, 64 old ones retired)
+
+- [x] gl.damascus-fold-etch-bands
+- [x] gl.hurricane-eye-from-orbit
+- [x] gl.moonbirth-giant-impact
+- [x] gl.loom-shuttle-weft-race
+- [x] gl.piston-crank-valvetrain-cutaway
+- [x] gl.gravitational-lensing-einstein-ring
+- [x] gl.tsunami-bore-runup
+- [x] gl.chocolate-temper-ribbon-marble
+- [x] gl.flyball-governor-throttle-hunt
+- [x] gl.stout-nitro-cascade-settle
+- [x] gl.tourbillon-cage-balance-beat
+- [x] gl.supernova-shock-remnant
+- [x] gl.dragstrip-launch-tree-burnout
+- [x] gl.raku-pull-sawdust-smoke
+- [x] gl.cherenkov-pool-control-rods
+- [x] gl.shou-sugi-ban-char-brush
+- [x] gl.heliostat-field-tower-glare
+- [x] gl.silk-cocoon-reel-filament
+- [x] gl.tig-weld-bead-travel
+- [x] gl.mammatus-cloud-pouches
+- [x] gl.epoxy-river-pour-table
+- [x] gl.gold-leaf-gesso-burnish
+- [x] gl.hydrofoil-takeoff-roostertail
+- [x] gl.bandsaw-bookmatch-open
+- [x] gl.sky-crane-lander-hover-lower
+- [x] gl.microburst-downburst-ring
+- [x] gl.murrine-cane-stretch-slice
+- [x] gl.rotating-boat-lift-falkirk
+- [x] gl.double-rainbow-rain-shaft
+- [x] gl.hamon-quench-oil-smoke
+- [x] gl.bucket-wheel-strip-mine
+- [x] gl.great-red-spot-churn
+- [x] gl.electroform-copper-dendrites
+- [x] gl.cme-plasma-bubble-launch
+- [x] gl.slip-cast-plaster-shell
+- [x] gl.protoplanetary-disk-gap-carve
+- [x] gl.pleat-heat-set-release
+- [x] gl.pitstop-wheel-gun-swap
+- [x] gl.roche-limit-shred-ring
+- [x] gl.granite-plug-feather-split
+- [x] gl.radial-engine-prop-startup
+- [x] gl.float-glass-ribbon-tin-bath
+- [x] gl.pantograph-catenary-spark-run
+- [x] gl.red-giant-engulf-inner-orbits
+- [x] gl.silver-mirror-tollens-bloom
+- [x] gl.hovercraft-skirt-cushion-hover
+- [x] gl.reentry-plasma-sheath
+- [x] gl.candle-dip-wax-layers
+- [x] gl.paddle-steamer-wheel-beat
+- [x] gl.brine-pool-underwater-lake
+- [x] gl.flint-knapping-conchoidal-strike
+- [x] gl.cloisonne-wire-enamel-pack
+- [x] gl.wool-felt-matting-agitate
+- [x] gl.steam-bend-slat-form
+- [x] gl.lahar-mudflow-valley-run
+- [x] gl.jetliner-flap-gear-approach
+- [x] gl.liquefaction-ground-ripple
+- [x] gl.verdigris-patina-front-creep
+- [x] gl.ice-shelf-rift-propagate
+- [x] gl.rolling-mill-hot-scale
+- [x] gl.jetstream-planetary-ribbon
+- [x] gl.orographic-rain-shadow
+- [x] gl.tea-leaf-unfurl-amber-bloom
+- [x] gl.ship-side-launch-roll
+
+## transition (82 to replace: 82 good, 0 in work, 21 unassigned, 48 dropped, 82 old ones retired)
+
+- [x] transition.peppers-ghost-glass-reflection
+- [x] transition.linotype-slug-cast-swap
+- [x] transition.chandelier-crash-debris-reveal
+- [x] transition.revolve-disc-scene-turn
+- [x] transition.chase-quoin-lockup-lift
+- [x] transition.screenprint-squeegee-snap
+- [x] transition.offset-blanket-cylinder-pass
+- [x] transition.cue-light-standby-go-swap
+- [x] transition.gel-scroller-clunk-relight
+- [x] transition.xray-conveyor-ghost-reveal
+- [x] transition.cyc-light-bounce-wash
+- [x] transition.trapdoor-flip-drop-slam
+- [x] transition.bascule-drawbridge-raise-pass
+- [x] transition.gobo-cookie-dapple-relight
+- [x] transition.star-cloth-twinkle-reveal
+- [x] transition.ink-knife-pigment-fold
+- [x] transition.pantone-fan-chip-flood
+- [x] transition.work-light-flare-snap-out
+- [x] transition.flambeau-gas-footlight-flicker
+- [x] transition.fdm-print-layer-stack
+- [x] transition.brownout-sag-flicker-relight
+- [x] transition.engine-turnover-fire-swap
+- [x] transition.die-cut-window-lift
+- [x] transition.costume-rack-crossing-swap
+- [x] transition.spiral-coil-thread-bind
+- [x] transition.costume-steamer-vapor-smooth
+- [x] transition.gyro-precession-gimbal-swing
+- [x] transition.quick-change-cloak-whirl
+- [x] transition.watermark-backlit-reveal
+- [x] transition.model-box-scale-push-in
+- [x] transition.zigzag-illusion-box-slide
+- [x] transition.projected-set-mapping-swap
+- [x] transition.rubylith-film-peel-reveal
+- [x] transition.volvelle-dial-window-swap
+- [x] transition.keyboard-rise-input-dock
+- [x] transition.earthquake-jolt-deck-settle
+- [x] transition.wind-machine-crank-gust
+- [x] transition.waterslide-decal-slide-settle
+- [x] transition.conductor-downbeat-cut
+- [x] transition.tip-in-plate-gutter-paste
+- [x] transition.orchestra-tuning-unison-resolve
+- [x] transition.chorus-kickline-leg-sweep
+- [x] transition.espresso-lever-extract-swap
+- [x] transition.mime-invisible-wall-push
+- [x] transition.marionette-bar-string-lift
+- [x] transition.gilt-frame-drop-hang
+- [x] transition.masquerade-mask-lift-off
+- [x] transition.cooper-barrel-stave-hoop
+- [x] transition.key-cutting-trace-open
+- [x] transition.vanishing-birdcage-collapse
+- [x] transition.glow-tape-path-blackout-walk
+- [x] transition.spike-mark-landing-clunk
+- [x] transition.hanamichi-runway-pass-through
+- [x] transition.snake-shed-slough-ghost
+- [x] transition.projection-screen-spring-drop
+- [x] transition.pumpjack-nod-crude-gush
+- [x] transition.house-seats-fold-down-cover
+- [x] transition.tableau-vivant-freeze-paint
+- [x] transition.chain-escape-coil-collapse
+- [x] transition.animation-disc-lightbox-flip
+- [x] transition.hot-glue-strand-web
+- [x] transition.rostrum-camera-overhead-push
+- [x] transition.cake-server-tier-lift
+- [x] transition.reflex-hammer-tap-kick
+- [x] transition.corset-lace-cinch-swap
+- [x] transition.tape-splice-block-join
+- [x] transition.vacuum-feeder-sheet-lift
+- [x] transition.eink-capsule-redraw-flash
+- [x] transition.saddle-stitch-wire-slam
+- [x] transition.photocopier-lid-copy-exit
+- [x] transition.letraset-rubdown-burnish
+- [x] transition.mutoscope-crank-riffle-swap
+- [x] transition.orchestra-pit-hydraulic-rise
+- [x] transition.sprung-floor-elastic-rebound
+- [x] transition.linear-edit-preroll-record
+- [x] transition.koken-black-clad-swap
+- [x] transition.degauss-wand-rainbow-swim
+- [x] transition.phone-glow-sea-dim-out
+- [x] transition.toy-theatre-cutout-slots
+- [x] transition.tally-light-live-handover
+- [x] transition.servants-bell-board-strike
+- [x] transition.hawk-eye-line-call-overturn
+- [ ] unassigned, in backlog order:
+    transition.magic-lantern-dissolve-slide, transition.marquee-bulb-chase-frame,
+    transition.marking-through-ghost-gray, transition.smpte-bars-program-cut, transition.ratchet-strap-crank-release,
+    transition.relay-baton-handoff-exchange, transition.ribbon-cut-scissor-spring-off,
+    transition.trust-fall-ensemble-catch, transition.understudy-step-in-swap, transition.signal-box-levers-set-route,
+    transition.acoustic-shell-arc-roll-in, transition.uhf-tuner-static-resolve, transition.tonearm-drop-crackle-cut,
+    transition.audition-lineup-mark-step, transition.aerial-ladder-extend-reach, transition.in-the-round-orbit-swap,
+    transition.aerial-survey-ground-scroll, transition.match-cut-shape-carry,
+    transition.sandblast-glass-frost-reveal, transition.billboard-paste-up-smooth,
+    transition.magic-slate-wax-peel-clear
+
+## ui (83 to replace: 83 good, 0 in work, 44 unassigned, 29 dropped, 83 old ones retired)
+
+- [x] ui.cash-register-flag-pop
+- [x] ui.receipt-printer-tear
+- [x] ui.switchboard-cord-patch-jack
+- [x] ui.washer-drum-tumble-cycle
+- [x] ui.lighthouse-fresnel-characteristic-flash
+- [x] ui.auction-paddle-bid-war
+- [x] ui.parking-meter-expired-flag
+- [x] ui.launch-clock-hold-freeze
+- [x] ui.gas-hob-click-ignite
+- [x] ui.ledger-ink-entries
+- [x] ui.paid-rubber-stamp
+- [x] ui.ball-drop-flagpole-descent
+- [x] ui.casino-chip-stack-build
+- [x] ui.chess-clock-plunger-flagfall
+- [x] ui.metronome-weight-tempo-slide
+- [x] ui.pin-tumbler-key-cutaway
+- [x] ui.till-drawer-kick
+- [x] ui.turnstile-ratchet-beep
+- [x] ui.lotto-ball-tumble
+- [x] ui.deadbolt-thumbturn-throw
+- [x] ui.breaker-panel-lever-trip
+- [x] ui.tally-wall-five-bar-gate
+- [x] ui.modem-handshake-lamp-negotiation
+- [x] ui.vintage-thermostat-vial-tilt
+- [x] ui.kettle-boil-auto-off
+- [x] ui.adding-machine-tape-tally
+- [x] ui.wigwag-crossing-swing-alternate
+- [x] ui.doorbell-chime-bar-strike
+- [x] ui.budget-envelope-cash-stuff
+- [x] ui.door-knocker-brass-rap
+- [x] ui.receipt-spike-skewer
+- [x] ui.order-tracking-stamp-rail
+- [x] ui.unbox-tape-slice-flaps
+- [x] ui.pager-vibration-table-walk
+- [x] ui.shop-open-sign-flip
+- [x] ui.walkie-talkie-push-talk-handshake
+- [x] ui.storefront-awning-crank
+- [x] ui.elevator-floor-finger-rise
+- [x] ui.power-antenna-telescope-extend
+- [x] ui.taxi-fare-meter-flags
+- [x] ui.video-call-freeze-stutter-resume
+- [x] ui.garage-door-sectional-rise
+- [x] ui.cat-flap-spring-swing
+- [x] ui.door-closer-hydraulic-latch
+- [x] ui.projector-reel-change-cue
+- [x] ui.gate-thumb-latch-spring
+- [x] ui.espagnolette-window-handle
+- [x] ui.filing-cabinet-folder-slap
+- [x] ui.door-chain-catch-drop
+- [x] ui.combination-dials-align-click
+- [x] ui.fitting-room-drape-swap
+- [x] ui.garment-rail-flick-chain
+- [x] ui.intercom-buzz-door-release
+- [x] ui.fan-key-pushbutton-interlock
+- [x] ui.butcher-paper-string-tie
+- [x] ui.bulb-bayonet-twist-glow
+- [x] ui.outside-tap-wheel-jet
+- [x] ui.bargain-bin-rummage-part
+- [x] ui.embossing-label-tape-squeeze
+- [x] ui.radiator-bleed-key-hiss
+- [x] ui.cistern-flush-refill-siphon
+- [x] ui.baggage-carousel-slats-first-bag
+- [x] ui.handbrake-ratchet-click-warn
+- [x] ui.trading-stamp-album-fill
+- [x] ui.indicator-stalk-relay-tick
+- [x] ui.expense-report-receipts-taped
+- [x] ui.trolley-coin-lock-release
+- [x] ui.card-terminal-contactless-beep
+- [x] ui.tote-board-bulb-odds
+- [x] ui.sump-float-switch-pump-cycle
+- [x] ui.kitchen-timer-windup-ding
+- [x] ui.receipt-flatbed-digitize
+- [x] ui.ev-charger-plug-handshake
+- [x] ui.retractable-bollard-rise
+- [x] ui.streetlight-dusk-flicker-on
+- [x] ui.twin-bell-alarm-shudder
+- [x] ui.newsstand-coin-drawer-paper
+- [x] ui.belisha-beacon-globe-flash
+- [x] ui.andon-station-lamp-stop
+- [x] ui.warehouse-pick-light-march
+- [x] ui.nurse-call-dome-glow
+- [x] ui.forklift-crate-stack-settle
+- [x] ui.geiger-click-rate-climb
+- [ ] unassigned, in backlog order:
+    ui.smoke-signal-puff-cluster, ui.crossing-button-walk-man, ui.dish-slew-signal-lock, ui.gas-pump-wheels-roll,
+    ui.soft-close-drawer-glide, ui.keycard-slot-lamps-wake, ui.foot-switch-pedal-press, ui.ticket-punch-star-clip,
+    ui.red-pencil-correction-circle, ui.postmark-cancellation-roller, ui.sorter-belt-scan-divert,
+    ui.letter-slot-brass-flutter, ui.toll-boom-counterweight-raise, ui.checkbook-carbon-write,
+    ui.appointment-book-pencil, ui.greenbar-feed-lines, ui.boiler-safety-valve-steam-lift,
+    ui.fusebox-blown-toggle-reset, ui.wishing-well-coin-sink, ui.airport-tray-xray-reveal, ui.pager-buzz-lcd-scroll,
+    ui.washer-program-dial-advance, ui.router-led-data-flicker, ui.receipt-crumple-throw, ui.cuckoo-door-hour-strike,
+    ui.contactless-tap-waves, ui.fire-alarm-break-glass, ui.qr-pay-code-assemble, ui.paywall-meter-focus-pull,
+    ui.postage-meter-frank-print, ui.kiln-cones-bend-stage, ui.pedal-bin-linkage-lift, ui.coin-copy-lamp-sweep,
+    ui.coffee-grinder-crank-burr, ui.id-card-laminate-pull, ui.tipping-bucket-rain-tip-count,
+    ui.fridge-door-suction-light, ui.stapler-anvil-fold-drive, ui.windsock-gust-fill-droop,
+    ui.banknote-uv-forgeries-glow, ui.coin-press-crank-flatten, ui.kitchen-roll-spring-recoil,
+    ui.coin-album-sleeve-turn, ui.washing-line-pulley-wind
+
+## pointer (119 to replace: 119 good, 0 in work, 45 unassigned, 56 dropped, 119 old ones retired)
+
+- [x] pointer.sextant-star-sight
+- [x] pointer.pinball-flipper-save
+- [x] pointer.darkroom-enlarger-dodge
+- [x] pointer.yoyo-sleeper-recall
+- [x] pointer.composing-stick-movable-type
+- [x] pointer.lock-pick-pin-set
+- [x] pointer.lever-frame-route-interlock
+- [x] pointer.jenga-pull-topple
+- [x] pointer.ebru-comb-feather-marble
+- [x] pointer.chess-knight-capture
+- [x] pointer.planchette-spirit-glide
+- [x] pointer.labyrinth-tilt-steer
+- [x] pointer.iron-steam-wrinkle-press
+- [x] pointer.fruit-slice-swipe
+- [x] pointer.swan-waterline-split
+- [x] pointer.calipers-vernier-measure
+- [x] pointer.shell-game-reveal
+- [x] pointer.magic-carpet-flutter
+- [x] pointer.profile-gauge-pin-contour
+- [x] pointer.trapeze-timing-catch
+- [x] pointer.spirit-level-bubble-seek
+- [x] pointer.skipping-stone-bounces
+- [x] pointer.curling-sweep-friction-steer
+- [x] pointer.bumper-car-dodgems
+- [x] pointer.cloud-chamber-ion-trails
+- [x] pointer.helicopter-downwash-dust
+- [x] pointer.pipette-drop-titration
+- [x] pointer.mars-rover-rocker-bogie
+- [x] pointer.soldering-iron-fillet-trace
+- [x] pointer.darts-precision-throw
+- [x] pointer.freight-elevator-counterweight
+- [x] pointer.rov-umbilical-dive
+- [x] pointer.penny-farthing-courier
+- [x] pointer.missile-command-flak
+- [x] pointer.engine-order-telegraph-throw
+- [x] pointer.jump-rope-rhythm
+- [x] pointer.ratchet-pawl-bolt-drive
+- [x] pointer.claw-hammer-nail-seating
+- [x] pointer.whetstone-hone-bevel
+- [x] pointer.theremin-antenna-pitch
+- [x] pointer.hamster-wheel-tumble
+- [x] pointer.chalk-line-snap-mark
+- [x] pointer.tightrope-walker-pole
+- [x] pointer.divider-step-off-cartwheel
+- [x] pointer.hula-hoop-momentum
+- [x] pointer.tug-of-war-rope
+- [x] pointer.cup-and-ball-catch
+- [x] pointer.shooting-gallery-tin-ducks
+- [x] pointer.bubble-shooter-match
+- [x] pointer.egg-spoon-dash
+- [x] pointer.whip-crack-wave
+- [x] pointer.mancala-pit-sow
+- [x] pointer.ring-toss-hoopla
+- [x] pointer.shuffleboard-sand-glide
+- [x] pointer.stroboscope-freeze-alias
+- [x] pointer.dolly-track-push-marks
+- [x] pointer.pick-up-sticks-tremble
+- [x] pointer.pogo-stick-bounce
+- [x] pointer.candle-gutter-drip
+- [x] pointer.basket-catch-falling
+- [x] pointer.match-strike-burn-down
+- [x] pointer.dance-pad-beat
+- [x] pointer.pin-the-tail-sway
+- [x] pointer.gallium-spoon-melt
+- [x] pointer.foil-blade-lunge-touch
+- [x] pointer.marbles-taw-flick
+- [x] pointer.nitinol-memory-wire
+- [x] pointer.shuttlecock-feather-stall
+- [x] pointer.bottle-flip-upright
+- [x] pointer.oobleck-shear-crust
+- [x] pointer.butterfly-net-sweep-catch
+- [x] pointer.gumball-spiral-drop
+- [x] pointer.block-tackle-sheave-advantage
+- [x] pointer.reversi-flank-flip
+- [x] pointer.gold-pan-flecks
+- [x] pointer.siphon-prime-break-glug
+- [x] pointer.skee-ball-ramp-rolls
+- [x] pointer.ice-skate-carve
+- [x] pointer.frisbee-hyzer-bank
+- [x] pointer.shears-cut-offcuts
+- [x] pointer.corkscrew-worm-extract-pop
+- [x] pointer.fire-hose-recoil
+- [x] pointer.batting-cage-swing
+- [x] pointer.bourdon-pressure-relief
+- [x] pointer.tron-light-cycle-walls
+- [x] pointer.mortar-pestle-grind-spice
+- [x] pointer.creme-brulee-torch-caramel
+- [x] pointer.whisk-meringue-peaks
+- [x] pointer.card-house-sag
+- [x] pointer.can-opener-crank-peel-lid
+- [x] pointer.slot-car-throttle
+- [x] pointer.penny-pusher-shove
+- [x] pointer.broom-sweep-dustpan
+- [x] pointer.sokoban-warehouse-push
+- [x] pointer.rolling-pin-dough-sheet
+- [x] pointer.boot-buff-mirror-shine
+- [x] pointer.toy-train-junction
+- [x] pointer.boom-pole-mic
+- [x] pointer.hoop-trundle-stick
+- [x] pointer.wire-stripper-insulation-fan
+- [x] pointer.tile-lay-landscape
+- [x] pointer.slide-whistle-plunger-glissando
+- [x] pointer.pufferfish-inflate-poke
+- [x] pointer.hungry-hippos-chomp
+- [x] pointer.kangaroo-hop-trail
+- [x] pointer.log-roll-birling
+- [x] pointer.crab-sidestep-claws
+- [x] pointer.cobra-hood-flare
+- [x] pointer.monkey-brachiate-canopy
+- [x] pointer.mole-lawn-ridge
+- [x] pointer.nessie-humps-wake
+- [x] pointer.grasp-hand-lift
+- [x] pointer.connect-four-drop
+- [x] pointer.hammer-throw-release
+- [x] pointer.jack-in-box-burst
+- [x] pointer.mechanical-bull-ride
+- [x] pointer.tetherball-wrap-rally
+- [x] pointer.limbo-lean-under
+- [x] pointer.sprint-stride-mash
+- [ ] unassigned, in backlog order:
+    pointer.heliostat-glint-focus, pointer.flashbulb-negative-ghost, pointer.telescopic-pointer-whip-flick,
+    pointer.burning-glass-scorch, pointer.rabbit-ears-snow-tune, pointer.bow-draw-anchor-release,
+    pointer.static-peanuts-cling, pointer.carbon-paper-mirror-copy, pointer.wind-up-waddler,
+    pointer.monkey-bars-traverse, pointer.zipper-teeth-interlock, pointer.dowsing-rods-cross,
+    pointer.sounding-line-fathoms, pointer.knitting-needle-row-build, pointer.survey-chain-arrow-tally,
+    pointer.gutter-boat-regatta, pointer.goldfish-koi-feed, pointer.tortoise-steady-pursuit,
+    pointer.penguin-toboggan-slide, pointer.gashapon-capsule-drop, pointer.arcade-basket-swish,
+    pointer.riffle-shuffle-bridge, pointer.juggle-cascade-rhythm, pointer.hanoi-disk-transfer,
+    pointer.zipline-cable-run, pointer.barbell-clean-press, pointer.sticky-hand-splat, pointer.parachute-drop-steer,
+    pointer.wind-up-robot-walk, pointer.bouldering-hold-reach, pointer.ufo-tractor-beam-abduct,
+    pointer.icebreaker-floe-wake, pointer.airship-ballast-drift, pointer.whale-surface-blow,
+    pointer.fly-swatter-splat, pointer.sailboat-heel-gust, pointer.mole-burrow-mound, pointer.tortoise-neck-stretch,
+    pointer.crab-scuttle-pinch, pointer.crow-shiny-hoard, pointer.dowsing-rod-twitch-dig,
+    pointer.bookworm-tunnel-bite, pointer.dog-leash-trot-sniff, pointer.spring-glove-jab, pointer.slinky-flip-walk
+
+## canvas (84 to replace: 84 good, 0 in work, 39 unassigned, 27 dropped, 84 old ones retired)
+
+- [x] canvas.bismuth-hopper-crystals
+- [x] canvas.basalt-columns-cooling-crack
+- [x] canvas.playa-mud-crack-polygons
+- [x] canvas.continental-rift-pangaea-drift
+- [x] canvas.turbidity-current-canyon-fan
+- [x] canvas.salt-evaporation-ponds-blush
+- [x] canvas.hot-spring-travertine-terraces
+- [x] canvas.mushroom-fruiting-spore-release
+- [x] canvas.amber-sap-encase-inclusion
+- [x] canvas.fossil-ammonite-strata-burial
+- [x] canvas.impact-crater-ejecta-curtain
+- [x] canvas.sinkhole-ground-collapse
+- [x] canvas.brinicle-ice-finger-seafloor
+- [x] canvas.ice-core-light-table-bands
+- [x] canvas.pancake-ice-discs-raft
+- [x] canvas.soliton-canal-solitary-wave
+- [x] canvas.hydraulic-jump-dye-ring
+- [x] canvas.tide-pool-surge-cycle
+- [x] canvas.mangrove-propagule-islands
+- [x] canvas.radiolaria-haeckel-plate
+- [x] canvas.tardigrade-tun-curl
+- [x] canvas.paramecium-cilia-glide
+- [x] canvas.red-cell-capillary-file
+- [x] canvas.stomata-guard-cell-pores
+- [x] canvas.pondweed-oxygen-bubbles
+- [x] canvas.nectar-guide-uv-bullseye
+- [x] canvas.pinecone-hygroscopic-scales
+- [x] canvas.flower-dye-xylem-climb
+- [x] canvas.lichen-crust-radial-grow
+- [x] canvas.pitcher-plant-ant-slide
+- [x] canvas.mimosa-leaves-fold-wave
+- [x] canvas.heliotropism-head-track
+- [x] canvas.caddisfly-case-pebble-build
+- [x] canvas.mudskipper-fin-hop-flats
+- [x] canvas.crab-molt-soft-emerge
+- [x] canvas.namib-beetle-fog-harvest
+- [x] canvas.termite-mound-airflow-cutaway
+- [x] canvas.mantis-shrimp-cavitation-punch
+- [x] canvas.hermit-crab-shell-vacancy
+- [x] canvas.archerfish-spit-prey-drop
+- [x] canvas.hummingbird-hover-wing-loop
+- [x] canvas.sea-star-mussel-pry
+- [x] canvas.otter-urchin-anvil-crack
+- [x] canvas.nautilus-chamber-ballast
+- [x] canvas.gecko-foot-setal-adhere
+- [x] canvas.iodine-clock-flash-blue
+- [x] canvas.alembic-distillation-drip
+- [x] canvas.pythagorean-cup-siphon-drain
+- [x] canvas.golden-rain-iodide-fall
+- [x] canvas.wine-tears-marangoni-climb
+- [x] canvas.aeolipile-steam-spinner
+- [x] canvas.forging-blackbody-heat-glow
+- [x] canvas.leidenfrost-droplet-skitter
+- [x] canvas.schlieren-heat-plume-reveal
+- [x] canvas.rayleigh-benard-convection-cells
+- [x] canvas.electroscope-gold-leaves
+- [x] canvas.lenticular-lee-wave-stack
+- [x] canvas.kelvin-helmholtz-breaking-clouds
+- [x] canvas.noctilucent-twilight-ripples
+- [x] canvas.red-sprite-above-storm
+- [x] canvas.brocken-spectre-glory-rings
+- [x] canvas.green-flash-sunset-sliver
+- [x] canvas.sunspot-penumbra-transit
+- [x] canvas.sunshine-recorder-burn-track
+- [x] canvas.maple-sap-tap-evaporate
+- [x] canvas.wasp-nest-envelope-build
+- [x] canvas.quilling-paper-coil-rosettes
+- [x] canvas.pencil-making-slats-hex
+- [x] canvas.bobbin-lace-pillow-crossing
+- [x] canvas.maypole-braider-carriages
+- [x] canvas.knitting-machine-carriage-loops
+- [x] canvas.spinning-wheel-flyer-twist
+- [x] canvas.luthier-plate-purfling
+- [x] canvas.woodturning-gouge-shavings
+- [x] canvas.brace-auger-bore-shaving
+- [x] canvas.broadaxe-hewing-timber
+- [x] canvas.wire-drawing-plate-gauge
+- [x] canvas.spring-coiling-mandrel-pitch
+- [x] canvas.dry-stone-wall-course
+- [x] canvas.gem-faceting-lap-brilliance
+- [x] canvas.pugmill-wire-cut-bricks
+- [x] canvas.millstone-grist-flour
+- [x] canvas.gasometer-frame-rise
+- [x] canvas.patterned-ground-sorted-circles
+- [ ] dropped: canvas.log-flume-timber-run (its place was taken by another idea)
+- [ ] unassigned, in backlog order:
+    canvas.penguin-porpoising-arcs, canvas.titration-endpoint-flash, canvas.paper-chromatography-ink-bands,
+    canvas.sourdough-starter-rise-fall, canvas.hot-ice-acetate-column, canvas.electroplate-copper-key,
+    canvas.cherenkov-blue-cone, canvas.cavitation-propeller-collapse, canvas.pitch-drop-experiment-strand,
+    canvas.cocoon-reeling-bath, canvas.tailor-shears-pattern-cloth, canvas.crosscut-saw-kerf-log,
+    canvas.electroplating-bath-sheen, canvas.mirror-silvering-sheen-sweep, canvas.scrimshaw-stipple-ivory,
+    canvas.bricklaying-course-string-line, canvas.beam-engine-parallel-motion, canvas.pumpjack-nodding-donkey,
+    canvas.waterwheel-buckets-spill, canvas.taffy-pull-reciprocating-arms, canvas.gunter-chain-baseline-links,
+    canvas.tide-predictor-gear-sums, canvas.differential-analyzer-disc-shafts, canvas.moniac-water-economy-tanks,
+    canvas.stepped-drum-calculator-crank, canvas.teletype-typebars-page-feed, canvas.clepsydra-float-hour-pointer,
+    canvas.hurdy-gurdy-wheel-buzz-bridge, canvas.armonica-glass-bowls-fingers,
+    canvas.crystal-radio-whisker-sweet-spot, canvas.radiometer-light-vanes-spin, canvas.vacuum-belljar-feather-drop,
+    canvas.peristaltic-rollers-flow, canvas.heliostat-mirror-track, canvas.focal-plane-shutter-curtains,
+    canvas.strength-tester-puck-climb, canvas.pipe-bender-former-sweep, canvas.salt-pans-rake-crystallize,
+    canvas.pigment-mulling-slab-paint

@@ -1,0 +1,382 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Dialog Exit Choreography</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+      }
+      body {
+        margin: 0;
+        overflow: hidden;
+        background: #141824;
+        color: #f3ecdd;
+        font-family: var(--sans);
+      }
+      .bar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 56px;
+        background: #181d2b;
+        border-bottom: 1px solid rgba(243, 236, 221, 0.12);
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        padding: 0 30px;
+        box-sizing: border-box;
+        z-index: 1;
+      }
+      .brand {
+        font: 700 16px/1 var(--wide);
+        letter-spacing: 0.04em;
+      }
+      .doc-chip {
+        margin-left: 8px;
+        font: 500 12px/1 var(--sans);
+        color: #aeb6c6;
+        padding: 8px 13px;
+        border: 1px solid rgba(243, 236, 221, 0.16);
+        border-radius: 999px;
+      }
+      .sheet {
+        position: absolute;
+        left: 200px;
+        right: 200px;
+        top: 92px;
+        bottom: 44px;
+        background: #f3ecdd;
+        color: #1d2233;
+        border-radius: 14px;
+        padding: 46px 64px;
+        box-sizing: border-box;
+        box-shadow: 0 30px 80px rgba(5, 8, 16, 0.45);
+      }
+      .doc-kicker {
+        margin: 0;
+        font: 600 11px/1 var(--sans);
+        letter-spacing: 0.24em;
+        color: #8d6f4b;
+        text-transform: uppercase;
+      }
+      .doc-title {
+        margin: 16px 0 20px;
+        font: 700 46px/1.04 var(--sans);
+        letter-spacing: -0.022em;
+        color: #1d2233;
+      }
+      .doc-p {
+        margin: 0 0 14px;
+        font: 400 15.5px/1.7 var(--sans);
+        color: #3a4152;
+        max-width: 62ch;
+      }
+      .tagwell {
+        position: absolute;
+        left: 64px;
+        right: 64px;
+        bottom: 34px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        border-top: 1px solid rgba(29, 34, 51, 0.16);
+        padding-top: 20px;
+      }
+      .tagwell .wl {
+        font: 600 10.5px/1 var(--sans);
+        letter-spacing: 0.2em;
+        color: #6d7488;
+        text-transform: uppercase;
+        margin-right: 6px;
+      }
+      .slotwrap {
+        position: relative;
+      }
+      .slotwrap::before {
+        content: '';
+        position: absolute;
+        inset: -1.5px;
+        border: 1.5px dashed rgba(29, 34, 51, 0.42);
+        border-radius: 999px;
+      }
+      .tag {
+        position: relative;
+        display: inline-block;
+        padding: 8px 15px;
+        border-radius: 999px;
+        background: #1d2233;
+        color: #f3ecdd;
+        font: 600 13px/1 var(--sans);
+        white-space: nowrap;
+      }
+      .sheet[data-lifted] .tag {
+        opacity: 0;
+      }
+      .sheet[data-returning] .tag {
+        opacity: 1;
+        /* the seated tags appear only after the last flying chip has landed */
+        transition: opacity 0s linear var(--scrim-delay, 1.5s);
+      }
+      /* the page dim is a plain element, not ::backdrop: a gradient background-image cannot
+         transition to a flat colour, so a backdrop dim snaps off the instant [open] drops.
+         Held on opacity, it can hold its dim and clear last exactly on the clock. */
+      .scrim {
+        position: fixed;
+        inset: 0;
+        z-index: 2;
+        pointer-events: none;
+        background: radial-gradient(120% 120% at 50% 38%, rgba(13, 16, 26, 0.66), rgba(13, 16, 26, 0.8));
+        transition: opacity 0.32s ease;
+      }
+      body.closing .scrim {
+        opacity: 0;
+        transition: opacity 0.4s ease var(--scrim-delay, 1.5s);
+      }
+      dialog.discard {
+        position: fixed;
+        inset: 0;
+        margin: auto;
+        width: 560px;
+        height: 390px;
+        border: 0;
+        border-radius: 16px;
+        background: #f3ecdd;
+        color: #1d2233;
+        padding: 38px 42px;
+        box-sizing: border-box;
+        box-shadow: 0 40px 100px rgba(4, 6, 12, 0.55);
+        overflow: visible; /* the flying chips must be seen outside the panel's box */
+        /* exit end-state: the panel sinks and desaturates first; the opacity fade is delayed
+           so the chips are seen escaping before the panel itself dissolves */
+        opacity: 0;
+        transform: translateY(26px) scale(0.958);
+        filter: saturate(0.2) brightness(0.94);
+        transition:
+          opacity 0.4s ease var(--scrim-delay, 1.5s),
+          transform 0.8s var(--sink-ease, cubic-bezier(0.5, 0, 0.2, 1)),
+          filter 0.65s ease,
+          display 2.15s allow-discrete,
+          overlay 2.15s allow-discrete;
+      }
+      dialog.discard[open] {
+        opacity: 1;
+        transform: none;
+        filter: none;
+        transition:
+          opacity 0.32s ease,
+          transform 0.38s cubic-bezier(0.2, 0.9, 0.25, 1),
+          filter 0.32s ease,
+          display 0.38s allow-discrete,
+          overlay 0.38s allow-discrete;
+      }
+      @starting-style {
+        dialog.discard[open] {
+          opacity: 0;
+          transform: translateY(30px) scale(0.97);
+          filter: saturate(0.3);
+        }
+      }
+      /* the dim moved to the .scrim element; the backdrop itself stays transparent */
+      dialog.discard::backdrop {
+        background: rgba(13, 16, 26, 0);
+      }
+      .dlg-kicker {
+        margin: 0 0 10px;
+        font: 600 10.5px/1 var(--sans);
+        letter-spacing: 0.24em;
+        color: #c2604e;
+        text-transform: uppercase;
+      }
+      .dlg-title {
+        margin: 0 0 12px;
+        font: 700 34px/1.05 var(--sans);
+        letter-spacing: -0.02em;
+        color: #1d2233;
+      }
+      .dlg-body {
+        margin: 0;
+        font: 400 15px/1.6 var(--sans);
+        color: #3a4152;
+        max-width: 44ch;
+      }
+      .dlg-tags {
+        display: flex;
+        gap: 10px;
+        margin-top: 20px;
+      }
+      .dlg-tags .tag {
+        background: #f6dfd6;
+        color: #a4432f;
+        transition:
+          transform var(--chip-ms, 0.42s) cubic-bezier(0.3, 0.6, 0.25, 1),
+          background-color var(--chip-ms, 0.42s) ease,
+          color var(--chip-ms, 0.42s) ease;
+        transition-delay: var(--d, 0s);
+      }
+      .dlg-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 12px;
+        margin-top: 26px;
+      }
+      .dlg-actions button {
+        font: 600 14px/1 var(--sans);
+        border-radius: 10px;
+        padding: 13px 18px;
+        cursor: pointer;
+        border: 0;
+      }
+      .ghost {
+        background: transparent;
+        color: #59627a;
+        border: 1px solid rgba(29, 34, 51, 0.25);
+      }
+      .danger {
+        background: #e26d5a;
+        color: #fff6f2;
+      }
+      .toast {
+        position: fixed;
+        right: 30px; /* parked at the right, clear of the seated tags */
+        bottom: 15px;
+        z-index: 3;
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        background: #f3ecdd;
+        color: #1d2233;
+        padding: 14px 18px;
+        border-radius: 12px;
+        box-shadow: 0 18px 50px rgba(4, 6, 12, 0.5);
+        font: 500 13.5px/1.4 var(--sans);
+        opacity: 0;
+        transform: translateY(14px);
+        transition:
+          opacity 0.25s ease,
+          transform 0.25s ease;
+        pointer-events: none;
+      }
+      .toast.on {
+        opacity: 1;
+        transform: none;
+        pointer-events: auto;
+        transition-delay: 1.65s;
+      }
+      .toast b {
+        font-weight: 650;
+      }
+      .toast button {
+        background: #1d2233;
+        color: #f3ecdd;
+        border-radius: 8px;
+        padding: 10px 14px;
+        font: 700 12px/1 var(--sans);
+        letter-spacing: 0.08em;
+        cursor: pointer;
+        border: 0;
+      }
+      @media (max-width: 900px) {
+        .sheet {
+          left: 24px;
+          right: 24px;
+          top: 80px;
+          bottom: 20px;
+          padding: 28px 30px;
+        }
+        .doc-title {
+          font-size: 28px;
+        }
+        .doc-p {
+          font-size: 13.5px;
+        }
+        dialog.discard {
+          width: min(560px, 92vw);
+          height: min(390px, 88vh);
+        }
+        .toast {
+          left: 12px;
+          right: 12px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="bar">
+      <span class="brand">Loom Docs</span>
+      <span class="doc-chip">Field Notes 12 · Draft</span>
+    </header>
+    <main class="sheet" data-sheet>
+      <p class="doc-kicker">Draft · last edit 14:02</p>
+      <h2 class="doc-title">Field Notes 12</h2>
+      <p class="doc-p">
+        The tide survey ran long past the estuary mouth, so the second pass overlapped the first.
+        Notes below are rough — the kestrel count and the loam samples still need a second pair of
+        eyes before the section goes to print.
+      </p>
+      <p class="doc-p">
+        Keep the wavetable figure out of the appendix: it belongs beside the field-audio section,
+        where the morning recordings actually sit.
+      </p>
+      <div class="tagwell">
+        <span class="wl">Tags</span>
+        <span class="slotwrap"><span class="tag" data-home>kestrel</span></span>
+        <span class="slotwrap"><span class="tag" data-home>wavetable</span></span>
+        <span class="slotwrap"><span class="tag" data-home>field-audio</span></span>
+      </div>
+    </main>
+    <dialog class="discard" data-dialog>
+      <p class="dlg-kicker">Confirm</p>
+      <h3 class="dlg-title">Discard draft?</h3>
+      <p class="dlg-body">
+        “Field Notes 12” will be removed from your drafts. Its 3 tags go back to the library
+        untouched.
+      </p>
+      <div class="dlg-tags">
+      <span class="tag" data-fly style="--d: 0.8s">kestrel</span>
+      <span class="tag" data-fly style="--d: 0.9s">wavetable</span>
+      <span class="tag" data-fly style="--d: 1s">field-audio</span>
+      </div>
+      <div class="dlg-actions">
+        <button class="ghost" type="button" data-keep>Keep editing</button>
+        <button class="danger" type="button" data-discard>Discard draft</button>
+      </div>
+    </dialog>
+    <div class="scrim" data-scrim></div>
+    <div class="toast" data-toast>
+      <span><b>Draft discarded.</b> 3 tags returned to the library.</span>
+      <button type="button" data-undo>UNDO</button>
+    </div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

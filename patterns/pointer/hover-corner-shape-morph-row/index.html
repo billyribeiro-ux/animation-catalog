@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>The Contact Strip</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #e6d5ac;
+      }
+      body {
+        color: #1a140e;
+      }
+      .page {
+        max-width: 1240px;
+        margin: 0 auto;
+        padding: 40px 20px 32px;
+      }
+      .kicker {
+        display: flex;
+        justify-content: space-between;
+        font: 500 12px/1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #6e5c3e;
+      }
+      .head {
+        display: grid;
+        grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+        gap: 48px;
+        align-items: end;
+        margin-top: 20px;
+      }
+      h1 {
+        margin: 0;
+        font: 300 clamp(2.8rem, 6.3vw, 5rem) / 1 var(--wide);
+        font-stretch: 106%;
+        letter-spacing: -0.035em;
+      }
+      .lede {
+        margin: 0 0 6px;
+        max-width: 52ch;
+        font: 400 1.04rem/1.5 var(--sans);
+        color: #453a28;
+      }
+      /* The strip runs right to left: frame 01 sits at the right edge, 04 at the left. */
+      .strip {
+        display: flex;
+        flex-direction: row-reverse;
+        height: 360px;
+        margin-top: 34px;
+      }
+      .frame {
+        position: relative;
+        margin: 0;
+        flex: 0 0 11.5%;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        background: #dcc89b;
+        border: 1.5px solid rgba(26, 20, 14, 0.4);
+        border-radius: 10px;
+        corner-shape: superellipse(1);
+        transition-property: border-radius, corner-top-left-shape, corner-top-right-shape,
+          corner-bottom-right-shape, corner-bottom-left-shape;
+        transition-duration: 440ms;
+        transition-timing-function: cubic-bezier(0.25, 0.9, 0.3, 1);
+      }
+      .frame-01,
+      .frame-04 {
+        flex-basis: 34%;
+      }
+      .photo {
+        flex: 1;
+        min-height: 0;
+        background: #152a4e;
+      }
+      .photo img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        mix-blend-mode: luminosity;
+        opacity: 0.92;
+      }
+      .mat {
+        flex: none;
+        height: 60px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 0 16px;
+      }
+      .no {
+        font: 700 21px/1 var(--wide);
+        letter-spacing: 0.05em;
+      }
+      .cap {
+        font: 500 12.5px/1.3 var(--sans);
+        color: #554832;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .frame-02 .cap,
+      .frame-03 .cap {
+        display: none;
+      }
+      .gap {
+        position: relative;
+        flex: 0 0 3%;
+      }
+      /* The frame under the pointer rounds into a squircle. */
+      .frame.is-live,
+      .strip .frame:hover {
+        border-radius: 72px;
+        corner-shape: superellipse(2.6);
+      }
+      /* Neighbours scoop the corners on the side facing it. Frames and gaps alternate in the
+         DOM, so the neighbour is always reached across its gap. */
+      .frame:has(+ .gap + .frame:hover),
+      .frame:has(+ .gap + .frame.is-live),
+      .frame:has(+ .gap:hover),
+      .frame:has(+ .gap.is-live) {
+        border-top-left-radius: 56px;
+        border-bottom-left-radius: 56px;
+        corner-top-left-shape: superellipse(-1);
+        corner-bottom-left-shape: superellipse(-1);
+      }
+      .frame:hover + .gap + .frame,
+      .frame.is-live + .gap + .frame,
+      .gap:hover + .frame,
+      .gap.is-live + .frame {
+        border-top-right-radius: 56px;
+        border-bottom-right-radius: 56px;
+        corner-top-right-shape: superellipse(-1);
+        corner-bottom-right-shape: superellipse(-1);
+      }
+      /* The idle parade draws its own pointer where the rehearsal is passing. */
+      .frame.is-live::after,
+      .gap.is-live::after {
+        content: '';
+        position: absolute;
+        left: 50%;
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        border: 2.5px solid #1a140e;
+        background: radial-gradient(circle, #1a140e 0 3.5px, transparent 4px);
+        box-shadow: 0 0 0 5px rgba(238, 226, 196, 0.6);
+      }
+      .frame.is-live::after {
+        top: 36%;
+        transform: translate(-50%, -50%);
+      }
+      .gap.is-live::after {
+        top: 50%;
+        transform: translate(-50%, -50%);
+      }
+      .foot {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 20px;
+        font: 500 12px/1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #7b6a49;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="page">
+      <div class="kicker"><span>Proof Room — Wall 03</span><span>Corner-Shape Study</span></div>
+      <div class="head">
+        <h1>Four frames, one passage</h1>
+        <p class="lede">
+          The frame under the pointer rounds into a squircle; its neighbours scoop a notch on the
+          side that faces it. Rest in a gap and both facing sides give at once. At rest the strip
+          rehearses the pass by itself — frames read 01 to 04, right to left.
+        </p>
+      </div>
+      <div class="strip">
+        <figure class="frame frame-01" id="frame-01">
+          <div class="photo"><img src="/assets/abstract-01.jpg" alt="" /></div>
+          <figcaption class="mat"><span class="no">01</span><span class="cap">Harbour light, 1971</span></figcaption>
+        </figure>
+        <div class="gap" id="gap-a"></div>
+        <figure class="frame frame-02" id="frame-02">
+          <div class="photo"><img src="/assets/abstract-05.jpg" alt="" /></div>
+          <figcaption class="mat"><span class="no">02</span><span class="cap">Slip road</span></figcaption>
+        </figure>
+        <div class="gap" id="gap-b"></div>
+        <figure class="frame frame-03" id="frame-03">
+          <div class="photo"><img src="/assets/depth-color.jpg" alt="" /></div>
+          <figcaption class="mat"><span class="no">03</span><span class="cap">Ridge line</span></figcaption>
+        </figure>
+        <div class="gap" id="gap-c"></div>
+        <figure class="frame frame-04" id="frame-04">
+          <div class="photo"><img src="/assets/abstract-07.jpg" alt="" /></div>
+          <figcaption class="mat"><span class="no">04</span><span class="cap">Ferry at dusk, 1972</span></figcaption>
+        </figure>
+      </div>
+      <div class="foot">
+        <span>Hover a frame · rest in a gap</span>
+        <span>corner-shape: superellipse() — no script measures the geometry</span>
+      </div>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>The Tide Predictor</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --u: 1;
+      }
+      html,
+      body {
+        background: #ece1cb;
+      }
+      body {
+        overflow: hidden;
+        user-select: none;
+        -webkit-user-select: none;
+        font-family: var(--sans);
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        z-index: 1;
+      }
+      .stage canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+      .copy {
+        position: fixed;
+        z-index: 3;
+        left: calc(60px * var(--u));
+        top: calc(44px * var(--u));
+        width: calc(566px * var(--u));
+      }
+      .kicker {
+        margin: 0 0 calc(12px * var(--u));
+        font: 500 calc(12px * var(--u)) / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #7a5a2a;
+      }
+      h1 {
+        margin: 0;
+        font: 300 calc(62px * var(--u)) / 0.98 var(--wide);
+        font-stretch: 106%;
+        letter-spacing: -0.03em;
+        color: #241a12;
+      }
+      h1 em {
+        font: italic 400 0.9em / 0.98 var(--serif);
+        color: #8a3418;
+      }
+      .lede {
+        margin: calc(14px * var(--u)) 0 0;
+        max-width: calc(540px * var(--u));
+        font: 400 calc(16.5px * var(--u)) / 1.55 var(--sans);
+        color: #4a4036;
+      }
+      .tags {
+        display: flex;
+        gap: calc(16px * var(--u));
+        margin-top: calc(16px * var(--u));
+      }
+      .tags span {
+        font: 600 calc(12px * var(--u)) / 1 var(--sans);
+        color: #3a2f22;
+        padding-bottom: calc(4px * var(--u));
+        border-bottom: calc(2px * var(--u)) solid #b98a3e;
+        white-space: nowrap;
+      }
+      .tags i {
+        font-style: normal;
+        font-weight: 400;
+        font-feature-settings: 'tnum' 1;
+        color: #6b5a3c;
+      }
+      .plate {
+        position: fixed;
+        z-index: 3;
+        background: #2e1c10;
+        border: 1px solid #a97e3f;
+        border-radius: 8px;
+        padding: calc(12px * var(--u)) calc(16px * var(--u));
+        box-shadow: 0 calc(2px * var(--u)) calc(10px * var(--u)) rgba(48, 28, 12, 0.35);
+      }
+      .plate h2 {
+        margin: 0 0 calc(8px * var(--u));
+        font: 600 calc(10px * var(--u)) / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #caa25e;
+      }
+      .plate .row {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: calc(18px * var(--u));
+        margin-top: calc(6px * var(--u));
+      }
+      .plate .row span {
+        font: 500 calc(10px * var(--u)) / 1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #9a7a4a;
+      }
+      .plate .row b {
+        font: 600 calc(20px * var(--u)) / 1 var(--sans);
+        font-feature-settings: 'tnum' 1;
+        color: #f4ecd7;
+        white-space: nowrap;
+      }
+      .plate small {
+        display: block;
+        margin-top: calc(10px * var(--u));
+        font: 500 calc(8.5px * var(--u)) / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #8a6a3e;
+        white-space: nowrap;
+      }
+      .crank-hit {
+        position: fixed;
+        z-index: 4;
+        cursor: grab;
+        touch-action: none;
+      }
+      .crank-hit::after {
+        content: '';
+        position: absolute;
+        inset: calc(10px * var(--u));
+        border: calc(1.5px * var(--u)) dashed rgba(138, 100, 48, 0);
+        border-radius: 50%;
+        transition: border-color 0.2s;
+      }
+      .crank-hit:hover::after {
+        border-color: rgba(138, 100, 48, 0.55);
+      }
+      .crank-hit.grabbing {
+        cursor: grabbing;
+      }
+      @media (max-width: 700px) {
+        .lede,
+        .tags,
+        .plate {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage" aria-hidden="true"><canvas data-canvas></canvas></div>
+
+    <header class="copy">
+      <p class="kicker">Museum of Harbours · Machine Room II</p>
+      <h1>Summing the <em>tide</em></h1>
+      <p class="lede">
+        Drag the crank through one lap: six constituent dials turn, their wires swing over the
+        pulleys, and the pen sums them — spring, neap and spring again across a twenty-two-day
+        chart.
+      </p>
+      <div class="tags" aria-hidden="true">
+        <span>M2 <i>1.10</i></span>
+        <span>S2 <i>0.52</i></span>
+        <span>N2 <i>0.24</i></span>
+        <span>K1 <i>0.31</i></span>
+        <span>O1 <i>0.22</i></span>
+        <span>P1 <i>0.10</i></span>
+      </div>
+    </header>
+
+    <aside class="plate" data-plate aria-hidden="true">
+      <h2>Machine readout</h2>
+      <div class="row"><span>Day</span><b data-day>0.0 / 22.0</b></div>
+      <div class="row"><span>Height</span><b data-height>+1.20 m</b></div>
+      <div class="row"><span>Crank</span><b data-crank-out>000°</b></div>
+      <small>Kelvin &amp; Co · Glasgow · 1872</small>
+    </aside>
+
+    <div class="crank-hit" data-crank aria-label="Turn the crank"></div>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

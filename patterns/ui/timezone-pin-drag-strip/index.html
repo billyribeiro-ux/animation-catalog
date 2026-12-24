@@ -1,0 +1,510 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Timezone Pin Drag Strip</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+      }
+      body {
+        margin: 0;
+        overflow: hidden;
+        background: #0e1726;
+        color: #f1ecdf;
+        font-family: var(--sans);
+      }
+      .strip-root {
+        --colw: 244px;
+        position: fixed;
+        inset: 0;
+        user-select: none;
+      }
+      .head {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 150px;
+        padding: 26px 56px 0;
+        box-sizing: border-box;
+        display: flex;
+        justify-content: space-between;
+        gap: 40px;
+        z-index: 5;
+      }
+      .kicker {
+        margin: 0 0 10px;
+        font: 600 11px/1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #7e93b8;
+      }
+      h1 {
+        margin: 0;
+        font: 650 58px/0.98 var(--sans);
+        letter-spacing: -0.025em;
+        color: #f1ecdf;
+      }
+      .lede {
+        margin: 10px 0 0;
+        font: 400 14px/1.4 var(--sans);
+        color: #9fb0cc;
+      }
+      .chip-read {
+        text-align: right;
+        flex-shrink: 0;
+        padding-top: 6px;
+      }
+      .chip-read .lbl {
+        font: 600 10px/1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #7e93b8;
+        margin-bottom: 10px;
+      }
+      .sync {
+        font: 650 34px/1 var(--sans);
+        font-variant-numeric: tabular-nums;
+        color: #ffd27d;
+        white-space: nowrap;
+      }
+      .sync small {
+        font-size: 14px;
+        font-weight: 600;
+        color: #9fb0cc;
+        letter-spacing: 0.1em;
+      }
+      .shared {
+        margin-top: 10px;
+        font: 600 14px/1 var(--sans);
+        font-variant-numeric: tabular-nums;
+        color: #8fd6ac;
+      }
+      .shared.gold {
+        color: #ffd27d;
+      }
+      .strip {
+        position: absolute;
+        top: 150px;
+        bottom: 84px;
+        left: 0;
+        right: 0;
+      }
+      .stack {
+        position: relative;
+        height: 100%;
+      }
+      .axis {
+        position: absolute;
+        top: 0;
+        left: var(--colw);
+        right: 60px;
+        height: 44px;
+      }
+      .tick {
+        position: absolute;
+        top: 24px;
+        width: 1px;
+        height: 10px;
+        background: rgba(241, 236, 223, 0.3);
+      }
+      .tick span {
+        position: absolute;
+        top: -21px;
+        left: 50%;
+        transform: translateX(-50%);
+        font: 500 11px/1 var(--sans);
+        font-variant-numeric: tabular-nums;
+        color: rgba(241, 236, 223, 0.62);
+        white-space: nowrap;
+      }
+      .golden {
+        position: absolute;
+        top: 32px;
+        height: 4px;
+        background: #f4b942;
+        border-radius: 2px;
+      }
+      .golden span {
+        position: absolute;
+        top: 0;
+        left: 100%;
+        margin-left: 10px;
+        font: 600 9.5px/1 var(--sans);
+        letter-spacing: 0.2em;
+        color: #f4b942;
+        white-space: nowrap;
+      }
+      .rows {
+        position: absolute;
+        top: 56px;
+        left: 0;
+        right: 0;
+        bottom: 0;
+      }
+      .row {
+        position: relative;
+        height: 84px;
+        box-sizing: border-box;
+        border-top: 1px solid rgba(241, 236, 223, 0.09);
+        overflow: hidden;
+      }
+      .rows .row:first-child {
+        border-top: 0;
+      }
+      .name {
+        position: absolute;
+        left: 40px;
+        top: 50%;
+        transform: translateY(-50%);
+      }
+      .name b {
+        display: block;
+        font: 600 15px/1.2 var(--sans);
+        color: #f1ecdf;
+        white-space: nowrap;
+      }
+      .name span {
+        display: block;
+        margin-top: 5px;
+        font: 500 10.5px/1 var(--sans);
+        letter-spacing: 0.12em;
+        color: #7e93b8;
+        text-transform: uppercase;
+      }
+      .clock {
+        position: absolute;
+        left: 148px;
+        top: 50%;
+        transform: translateY(-50%);
+        display: flex;
+        font: 600 30px/1 var(--sans);
+        font-variant-numeric: tabular-nums;
+        color: #f1ecdf;
+      }
+      .dcol {
+        display: inline-block;
+        width: 1ch;
+        height: 1em;
+        overflow: hidden;
+      }
+      .dstrip {
+        display: block;
+        transition: transform 0.3s cubic-bezier(0.25, 0.6, 0.3, 1);
+      }
+      .dstrip i {
+        display: block;
+        height: 1em;
+        line-height: 1;
+        font-style: normal;
+      }
+      .colon {
+        display: inline-block;
+        width: 0.55ch;
+        text-align: center;
+        transform: translateY(-0.07em);
+      }
+      .lanes {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: var(--colw);
+        right: 60px;
+        z-index: 4;
+      }
+      .band {
+        position: absolute;
+        top: 56px;
+        bottom: 0;
+        box-sizing: border-box;
+        background: rgba(143, 214, 172, 0.3);
+        border-left: 2px solid rgba(143, 214, 172, 0.55);
+        border-right: 2px solid rgba(143, 214, 172, 0.45);
+        pointer-events: none;
+      }
+      /* Small end-cap ticks at the band's two edges */
+      .band::before,
+      .band::after {
+        content: '';
+        position: absolute;
+        top: -2px;
+        width: 14px;
+        height: 2px;
+        background: rgba(143, 214, 172, 0.75);
+      }
+      .band::before {
+        left: -6px;
+      }
+      .band::after {
+        right: -6px;
+      }
+      .band-lbl {
+        position: absolute;
+        top: 10px;
+        left: 12px;
+        font: 600 10px/1 var(--sans);
+        letter-spacing: 0.18em;
+        color: #bdecca;
+        white-space: nowrap;
+      }
+      .band.gold {
+        background: rgba(244, 185, 66, 0.28);
+        border-left-color: rgba(244, 185, 66, 0.7);
+        border-right-color: rgba(244, 185, 66, 0.55);
+      }
+      .band.gold::before,
+      .band.gold::after {
+        background: rgba(244, 185, 66, 0.85);
+      }
+      .band.gold .band-lbl {
+        color: #ffd27d;
+      }
+      .band-lbl.off {
+        display: none;
+      }
+      /* In-band drawing: faint hour grid, dashed sun arc with sun ticks */
+      .band-svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+        pointer-events: none;
+      }
+      .band-svg .grid line {
+        stroke: rgba(241, 236, 223, 0.14);
+        stroke-width: 1;
+      }
+      .band-svg .arc {
+        fill: none;
+        stroke: rgba(244, 185, 66, 0.85);
+        stroke-width: 3;
+        stroke-linecap: round;
+        stroke-dasharray: 7 7;
+      }
+      .band-svg .suntick {
+        fill: #f4b942;
+      }
+      .band.gold .band-svg .arc {
+        stroke: rgba(255, 210, 125, 0.95);
+      }
+      .band.gold .band-svg .suntick {
+        fill: #ffd27d;
+      }
+      /* Per-row sun glyph + clock repeated at the band's opening edge */
+      .band-clock {
+        position: absolute;
+        left: 12px;
+        transform: translateY(-50%);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        color: #9fd8b6;
+        white-space: nowrap;
+      }
+      .band.gold .band-clock {
+        color: #ffd27d;
+      }
+      .band-clock svg {
+        display: block;
+        flex-shrink: 0;
+      }
+      .band-clock span {
+        font: 600 13px/1 var(--sans);
+        letter-spacing: 0.08em;
+        font-variant-numeric: tabular-nums;
+      }
+      /* Two-line legend in the margin right of the band's closing edge */
+      .legend {
+        position: absolute;
+        top: 62px;
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+        font: 600 11px/1 var(--sans);
+        letter-spacing: 0.01em;
+        text-transform: uppercase;
+        color: rgba(241, 236, 223, 0.45);
+        white-space: nowrap;
+      }
+      .pin {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        width: 2px;
+        margin-left: -1px;
+        background: rgba(255, 210, 125, 0.85);
+        pointer-events: none;
+        z-index: 5;
+      }
+      .pin .rowdot {
+        position: absolute;
+        width: 8px;
+        height: 8px;
+        margin-left: -4px;
+        margin-top: -4px;
+        background: #ffd27d;
+        border-radius: 50%;
+      }
+      .grip {
+        position: absolute;
+        top: -6px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 64px;
+        height: 64px;
+        border-radius: 50%;
+        background: radial-gradient(circle at 38% 34%, #ffe9a8, #f4b942 55%, #c98a2e);
+        box-shadow:
+          0 6px 24px rgba(244, 185, 66, 0.45),
+          0 0 0 6px rgba(244, 185, 66, 0.14);
+        cursor: grab;
+        pointer-events: auto;
+        touch-action: none;
+        z-index: 6;
+      }
+      .grip:active {
+        cursor: grabbing;
+      }
+      .grip::after {
+        content: '';
+        position: absolute;
+        inset: -11px;
+        border-radius: 50%;
+        background: repeating-conic-gradient(rgba(244, 185, 66, 0.55) 0 5deg, transparent 5deg 45deg);
+        -webkit-mask: radial-gradient(circle, transparent 56%, #000 60%, #000 80%, transparent 84%);
+        mask: radial-gradient(circle, transparent 56%, #000 60%, #000 80%, transparent 84%);
+      }
+      .grip b {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        font: 700 18px/1 var(--sans);
+        color: #5e4210;
+      }
+      .foot {
+        position: absolute;
+        left: 56px;
+        right: 56px;
+        bottom: 22px;
+        height: 44px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        z-index: 5;
+      }
+      .foot .hint {
+        font: 500 12px/1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #7e93b8;
+      }
+      .foot .day-count {
+        font: 600 12px/1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #8fd6ac;
+        font-variant-numeric: tabular-nums;
+      }
+      @media (max-width: 900px) {
+        .strip-root {
+          --colw: 132px;
+        }
+        h1 {
+          font-size: 28px;
+        }
+        .lede {
+          display: none;
+        }
+        .sync {
+          font-size: 20px;
+        }
+        .shared {
+          font-size: 11px;
+        }
+        .name {
+          left: 10px;
+        }
+        .name b {
+          font-size: 11px;
+        }
+        .name span {
+          font-size: 8px;
+        }
+        .clock {
+          font-size: 16px;
+          left: 120px;
+        }
+        .foot .hint {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="strip-root">
+      <header class="head">
+        <div>
+          <p class="kicker">Americas sync · 24-hour strip</p>
+          <h1>One hour, five cities</h1>
+          <p class="lede">Drag the gold pin — every city's clock rolls and the shared daylight re-tints.</p>
+        </div>
+        <div class="chip-read">
+          <p class="lbl">Meeting moment</p>
+          <div class="sync" data-sync>12:00 <small>NEW YORK</small></div>
+          <div class="shared" data-shared>SHARED DAYLIGHT 6.0H LEFT</div>
+        </div>
+      </header>
+      <div class="strip">
+        <div class="stack">
+          <div class="axis" data-axis></div>
+          <div class="rows" data-rows></div>
+          <div class="lanes" data-lanes>
+            <div class="band" data-band>
+              <span class="band-lbl" data-band-lbl>SHARED DAYLIGHT · 6.0H</span>
+            </div>
+            <div class="pin" data-pin>
+              <div class="grip"><b>⇔</b></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <footer class="foot">
+        <span class="hint">Drag the pin — clocks roll, the band re-tints inside the golden window</span>
+        <span class="day-count">All five cities in daylight</span>
+      </footer>
+    </div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

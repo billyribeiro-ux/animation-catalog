@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Braille Pin Display — Line Refresh</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #f1ede3;
+      }
+      body {
+        overflow: hidden;
+      }
+      :root {
+        --s: 1;
+        --ink: #221c13;
+        --ember: #d65822;
+      }
+      .frame {
+        position: fixed;
+        left: 50%;
+        top: 50%;
+        width: 1280px;
+        height: 720px;
+        transform: translate(-50%, -50%) scale(var(--s));
+        color: var(--ink);
+      }
+      .kicker {
+        position: absolute;
+        left: 163px;
+        right: 163px;
+        top: 66px;
+        display: flex;
+        justify-content: space-between;
+        margin: 0;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #8b8374;
+      }
+      h1 {
+        position: absolute;
+        left: 163px;
+        top: 96px;
+        margin: 0;
+        font: 300 62px / 1.05 var(--wide);
+        letter-spacing: -0.03em;
+      }
+      h1 em {
+        font: italic 400 0.92em / 1 var(--serif);
+      }
+      .lede {
+        position: absolute;
+        left: 163px;
+        top: 184px;
+        width: 920px;
+        margin: 0;
+        font: 400 18px / 1.5 var(--serif);
+        color: #4a4335;
+      }
+      .sentence {
+        position: absolute;
+        left: 163px;
+        top: 268px;
+        margin: 0;
+        font: 400 31px / 1.5 var(--serif);
+        letter-spacing: 0.01em;
+      }
+      .sentence .read {
+        text-decoration: underline;
+        text-decoration-color: var(--ember);
+        text-decoration-thickness: 2.5px;
+        text-underline-offset: 7px;
+      }
+      .slab {
+        position: absolute;
+        left: 90px;
+        top: 398px;
+        width: 1100px;
+        padding: 18px 24px 22px;
+        background: #2a2e35;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 16px;
+        box-shadow: 0 18px 40px rgba(24, 20, 12, 0.2);
+      }
+      .slab-label {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        margin: 0 2px 14px;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #8a92a0;
+      }
+      .slab-label b {
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.08em;
+        color: #d9d3c3;
+      }
+      .cells {
+        display: flex;
+        gap: 9px;
+        justify-content: center;
+      }
+      .cell {
+        position: relative;
+        width: 46px;
+        height: 70px;
+        display: grid;
+        grid-auto-flow: column;
+        grid-template-rows: repeat(3, 16px);
+        grid-template-columns: repeat(2, 15px);
+        gap: 6px 5px;
+        justify-content: center;
+        align-content: center;
+      }
+      .well {
+        position: absolute;
+        inset: 2px;
+        background: #1d2127;
+        border-radius: 8px;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+      }
+      .cell.lit .well {
+        background: #c9521f;
+        box-shadow:
+          0 0 18px rgba(214, 88, 34, 0.5),
+          inset 0 0 0 1px rgba(255, 235, 210, 0.25);
+      }
+      .pin {
+        position: relative;
+        z-index: 1;
+        width: 15px;
+        height: 16px;
+        border-radius: 8px;
+        background: linear-gradient(#f2ebdb, #d9d0ba);
+        transform: scaleY(0.28);
+        transform-origin: 50% 100%;
+      }
+      .foot {
+        position: absolute;
+        left: 163px;
+        top: 556px;
+        margin: 0;
+        display: flex;
+        gap: 26px;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #8b8374;
+      }
+      .foot span::before {
+        content: '';
+        display: inline-block;
+        width: 5px;
+        height: 5px;
+        border-radius: 50%;
+        background: var(--ember);
+        margin-right: 9px;
+        vertical-align: 2px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="frame">
+      <p class="kicker"><span>Refreshable braille</span><span>19 cells · six-dot · wave refresh</span></p>
+      <h1>The page the <em>fingers</em> read</h1>
+      <p class="lede">
+        A refreshable display raises its pins cell by cell to print the first line of the
+        sentence above, holds it, then drops them in the same order as the second line rises.
+        The cell being read is lit.
+      </p>
+      <p class="sentence"><span data-l1></span><br /><span data-l2></span></p>
+      <div class="slab" data-slab>
+        <div class="slab-label"><span>Braille line refresh</span><b data-readout>LINE 1 OF 2 · CELL 01 OF 19</b></div>
+        <div class="cells" data-cells></div>
+      </div>
+      <p class="foot"><span>Six-dot cells</span><span>Pins pop in dot order</span><span>The read cell is lit</span></p>
+    </div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

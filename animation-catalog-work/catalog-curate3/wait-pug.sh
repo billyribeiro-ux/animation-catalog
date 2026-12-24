@@ -1,0 +1,1 @@
+cd /Users/billyribeiro/clones/animation-catalog && n=0; until [ "$(node tools/sheet.mjs --status canvas.pugmill-wire-cut-bricks | grep -E 'fresh$' | grep -c -v 'T02:37:21')" = 1 ] || [ $n -ge 80 ]; do sleep 15; n=$((n + 1)); done; node tools/sheet.mjs --status canvas.pugmill-wire-cut-bricks | cut -c1-260

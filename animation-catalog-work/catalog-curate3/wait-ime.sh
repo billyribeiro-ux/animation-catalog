@@ -1,0 +1,1 @@
+cd /Users/billyribeiro/clones/animation-catalog && n=0; until [ "$(node tools/sheet.mjs --status text.ime-candidate-commit | grep -E 'fresh$' | grep -c -v 'T01:44:07')" = 1 ] || [ $n -ge 80 ]; do sleep 15; n=$((n + 1)); done; node tools/sheet.mjs --status text.ime-candidate-commit | cut -c1-235

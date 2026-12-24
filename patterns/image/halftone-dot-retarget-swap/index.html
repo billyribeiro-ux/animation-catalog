@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Halftone Dot Retarget Swap</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #ebe4d0;
+      }
+      body {
+        color: #181410;
+      }
+      .grain {
+        position: fixed;
+        inset: 0;
+        z-index: 7;
+        pointer-events: none;
+        opacity: 0.05;
+        background: url('/assets/noise.png') repeat;
+        background-size: 320px;
+      }
+      .scene {
+        position: fixed;
+        inset: 0;
+        z-index: 1;
+        display: flex;
+        flex-direction: column;
+      }
+      .track {
+        position: relative;
+        height: 300vh;
+      }
+      .masthead {
+        padding: 20px 44px 0;
+      }
+      .mast-red {
+        height: 2px;
+        background: #c9271e;
+      }
+      .mast-name-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 20px;
+        padding: 8px 0 6px;
+      }
+      .mast-side {
+        flex: 1;
+        font: 600 10.5px / 1.4 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #6e675a;
+        white-space: nowrap;
+      }
+      .mast-side.right {
+        text-align: right;
+      }
+      .mast-name {
+        margin: 0;
+        font-family: var(--wide);
+        font-weight: 850;
+        font-stretch: 76%;
+        font-size: clamp(30px, 4.6vw, 59px);
+        line-height: 1;
+        letter-spacing: 0.02em;
+        text-transform: uppercase;
+        white-space: nowrap;
+      }
+      .dateline {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 22px;
+        border-top: 2px solid #181410;
+        border-bottom: 1px solid #181410;
+        padding: 5px 0;
+        font: 600 10.5px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #453f34;
+      }
+      .edchip {
+        padding: 3px 8px 2px;
+        border: 1.5px solid #181410;
+        color: #181410;
+        letter-spacing: 0.18em;
+      }
+      .edchip.red {
+        border-color: #c9271e;
+        color: #c9271e;
+      }
+      .desk {
+        flex: 1;
+        min-height: 0;
+        display: grid;
+        grid-template-columns: 470px minmax(0, 1fr);
+        gap: 40px;
+        padding: 20px 44px 56px;
+      }
+      .copy {
+        padding-top: 6px;
+      }
+      .kicker {
+        margin: 0 0 12px;
+        font: 700 12px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #c9271e;
+      }
+      .headswap {
+        border-top: 3px solid #181410;
+        border-bottom: 2px solid #c9271e;
+        padding: 5px 0;
+      }
+      .headmask {
+        overflow: hidden;
+        height: 1.88em;
+        font-size: clamp(34px, 6.4vw, 82px);
+      }
+      .headstack h1 {
+        margin: 0;
+        font-family: var(--wide);
+        font-weight: 830;
+        font-stretch: 76%;
+        font-size: 1em;
+        line-height: 0.94;
+        letter-spacing: -0.012em;
+        text-transform: uppercase;
+      }
+      .lede {
+        margin: 14px 0 0;
+        max-width: 48ch;
+        font: 400 16px / 1.55 var(--sans);
+        color: #3a352b;
+      }
+      .byline {
+        margin: 12px 0 0;
+        font: 600 10.5px / 1.6 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #6e675a;
+      }
+      .byline b {
+        color: #181410;
+        font-weight: 700;
+      }
+      .plate {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        margin: 0;
+        border: 2px solid #181410;
+        background: #faf6e9;
+      }
+      .plate-view {
+        position: relative;
+        flex: 1;
+        min-height: 0;
+      }
+      .plate-view canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+      .reg {
+        position: absolute;
+        width: 13px;
+        height: 13px;
+        pointer-events: none;
+      }
+      .reg::before,
+      .reg::after {
+        content: '';
+        position: absolute;
+        background: #c9271e;
+      }
+      .reg::before {
+        left: 6px;
+        top: 0;
+        width: 1.5px;
+        height: 13px;
+      }
+      .reg::after {
+        left: 0;
+        top: 6px;
+        width: 13px;
+        height: 1.5px;
+      }
+      .reg.tl {
+        left: 7px;
+        top: 7px;
+      }
+      .reg.tr {
+        right: 7px;
+        top: 7px;
+      }
+      .reg.bl {
+        left: 7px;
+        bottom: 7px;
+      }
+      .reg.br {
+        right: 7px;
+        bottom: 7px;
+      }
+      .stamp {
+        position: absolute;
+        right: 30px;
+        bottom: 52px;
+        padding: 8px 14px;
+        border: 3px solid #c9271e;
+        color: #c9271e;
+        background: rgba(250, 246, 233, 0.94);
+        font: 800 15px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        transform: rotate(-5deg);
+        opacity: 0;
+        pointer-events: none;
+      }
+      .plate-cap {
+        flex: none;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        height: 38px;
+        padding: 0 12px;
+        border-top: 2px solid #181410;
+        font: 600 10px / 1.3 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #453f34;
+      }
+      .rail {
+        position: fixed;
+        left: 44px;
+        right: 44px;
+        bottom: 16px;
+        z-index: 3;
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        font: 700 10.5px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #453f34;
+      }
+      .rail .bar {
+        position: relative;
+        flex: 1;
+        height: 3px;
+        background: rgba(24, 20, 16, 0.18);
+      }
+      .rail .fill {
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 100%;
+        background: #c9271e;
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+      }
+      .rail b {
+        font: 700 12.5px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.06em;
+        color: #181410;
+      }
+      @media (max-width: 900px) {
+        .desk {
+          grid-template-columns: 1fr;
+        }
+      }
+      @media (max-width: 560px) {
+        .masthead {
+          padding: 8px 12px 0;
+        }
+        .mast-side {
+          display: none;
+        }
+        .mast-name {
+          font-size: 24px;
+        }
+        .dateline {
+          font-size: 8px;
+          gap: 10px;
+        }
+        .desk {
+          padding: 8px 12px 30px;
+          gap: 10px;
+        }
+        .kicker {
+          font-size: 9px;
+          margin-bottom: 6px;
+        }
+        .headmask {
+          font-size: 22px;
+        }
+        .lede,
+        .byline {
+          display: none;
+        }
+        .plate-cap {
+          height: 22px;
+          font-size: 8px;
+        }
+        .stamp,
+        .rail {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="scene">
+      <header class="masthead">
+        <div class="mast-red"></div>
+        <div class="mast-name-row">
+          <span class="mast-side">Est. 1911 &middot; Metro Final</span>
+          <p class="mast-name">The Meridian Ledger</p>
+          <span class="mast-side right">Price 2/6 &middot; City Edition</span>
+        </div>
+        <div class="dateline">
+          <span>Vol. CXII &middot; No. 4,812</span>
+          <span>December 21, 2026</span>
+          <span class="edchip" data-edchip>Final edition</span>
+        </div>
+      </header>
+      <main class="desk">
+        <div class="copy">
+          <p class="kicker">Photo desk &middot; press plate 02</p>
+          <div class="headswap">
+            <div class="headmask">
+              <div class="headstack" data-headstack>
+                <h1 data-head-a>The chancellor<br />holds the line</h1>
+                <h1 data-head-b>The exchequer<br />changes hands</h1>
+              </div>
+            </div>
+          </div>
+          <p class="lede">
+            Both fronts come off one halftone screen. Scroll, and every dot in the plate
+            retargets &mdash; position, size and ink &mdash; carrying edition A into edition B
+            with both portraits ghosting through mid-flight.
+          </p>
+          <p class="byline">
+            Screen 65 lpi at 18&deg; &middot; ink: <b>normal black + press red</b> &middot; dots
+            stay on the fixed grid
+          </p>
+        </div>
+        <figure class="plate">
+          <div class="plate-view" data-plate-view>
+            <canvas data-plate></canvas>
+            <span class="reg tl"></span><span class="reg tr"></span><span class="reg bl"></span
+            ><span class="reg br"></span>
+            <span class="stamp" data-stamp>Late extra</span>
+          </div>
+          <figcaption class="plate-cap">
+            <span>Photo plate 02 &mdash; both editions from one screen</span>
+            <span>65 lpi &middot; 18&deg;</span>
+          </figcaption>
+        </figure>
+      </main>
+      <div class="rail">
+        <span>Plate A</span>
+        <div class="bar"><div class="fill" data-fill></div></div>
+        <b data-swap>SWAP 000%</b>
+        <span>Plate B</span>
+      </div>
+    </div>
+    <div class="track"></div>
+    <div class="grain"></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

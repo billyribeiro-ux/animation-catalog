@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Field Ledger — Archive</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --desk: #17181d;
+        --ivory: #f2ecdd;
+        --ink: #201b12;
+        --slate: #39414e;
+        --slate-ink: #ccd3dd;
+        --coral: #ff5a47;
+      }
+      html,
+      body {
+        background: radial-gradient(120% 90% at 50% 8%, #1e2026 0%, var(--desk) 58%);
+        color: var(--ink);
+        overflow: hidden;
+      }
+      .bar {
+        position: fixed;
+        z-index: 5;
+        left: 0;
+        right: 0;
+        top: 0;
+        height: 58px;
+        box-sizing: border-box;
+        padding: 0 30px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .brand {
+        margin: 0;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #c9c2b2;
+      }
+      .brand .mark {
+        width: 10px;
+        height: 10px;
+        background: var(--coral);
+      }
+      .chip {
+        margin: 0;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #8d8778;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        border-radius: 999px;
+        padding: 8px 14px;
+      }
+      .chip b {
+        color: #2b3140;
+        font-weight: 600;
+      }
+
+      .deck {
+        position: fixed;
+        inset: 0;
+      }
+      .sheet {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 480px;
+        height: 588px;
+        margin: -294px 0 0 -240px;
+        box-sizing: border-box;
+        border-radius: 2px;
+        overflow: hidden;
+        user-select: none;
+        -webkit-user-select: none;
+        touch-action: none;
+      }
+      .sheet--under {
+        z-index: 1;
+        transform: scale(0.94);
+        box-shadow: 0 18px 50px rgba(8, 9, 12, 0.5);
+      }
+      .sheet--current {
+        z-index: 2;
+        cursor: grab;
+        box-shadow: 0 18px 50px rgba(8, 9, 12, 0.4);
+      }
+      .sheet--current:active {
+        cursor: grabbing;
+      }
+      .under-dim {
+        position: absolute;
+        inset: 0;
+        z-index: 4;
+        background: var(--desk);
+        opacity: 0.55;
+        pointer-events: none;
+      }
+
+      /* --- the pages themselves ------------------------------------------- */
+      .page {
+        position: absolute;
+        inset: 0;
+        box-sizing: border-box;
+        padding: 30px 34px 26px;
+        display: flex;
+        flex-direction: column;
+      }
+      .page--ivory {
+        background: var(--ivory);
+        color: var(--ink);
+      }
+      .page--slate {
+        background: var(--slate);
+        color: var(--slate-ink);
+      }
+      .mast {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        padding-bottom: 10px;
+        border-bottom: 1px solid currentColor;
+        font: 700 11px / 1 var(--sans);
+        letter-spacing: 0.28em;
+        text-transform: uppercase;
+      }
+      .mast span:last-child {
+        font-weight: 500;
+        opacity: 0.65;
+        letter-spacing: 0.18em;
+      }
+      .head {
+        margin: 18px 0 10px;
+        font: 650 60px / 0.98 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.03em;
+      }
+      .lede {
+        margin: 0 0 16px;
+        font: italic 400 16px / 1.4 var(--serif);
+        opacity: 0.85;
+      }
+      .pic {
+        height: 150px;
+        border-radius: 2px;
+        background-size: cover;
+        background-position: center;
+        pointer-events: none;
+      }
+      .page--slate .pic {
+        opacity: 0.92;
+      }
+      .cols {
+        margin-top: 16px;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 18px;
+      }
+      .cols p {
+        margin: 0;
+        font: 400 12.5px / 1.6 var(--sans);
+      }
+      .page--ivory .cols p {
+        color: #4a4437;
+      }
+      .page--slate .cols p {
+        color: #a9b1bd;
+      }
+      .folio {
+        margin: auto 0 0;
+        padding-top: 12px;
+        font: 500 10.5px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        opacity: 0.6;
+      }
+
+      /* --- the commit meter ------------------------------------------------ */
+      .meter {
+        position: fixed;
+        z-index: 5;
+        left: 30px;
+        bottom: 28px;
+        width: 600px;
+      }
+      .meter .row {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        margin-bottom: 9px;
+      }
+      .hint,
+      .state {
+        margin: 0;
+        font: 600 10.5px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #9a9484;
+      }
+      .state {
+        color: #7d7768;
+        transition: color 0.2s;
+      }
+      .state.armed {
+        color: var(--coral);
+      }
+      .track {
+        position: relative;
+        height: 3px;
+        background: rgba(255, 90, 71, 0.18);
+        border-radius: 2px;
+      }
+      .fill {
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 100%;
+        background: var(--coral);
+        transform: scaleX(0);
+        transform-origin: 0 50%;
+        border-radius: 2px;
+      }
+      .notch {
+        position: absolute;
+        left: 33.333%;
+        top: -4px;
+        width: 2px;
+        height: 11px;
+        background: var(--coral);
+        opacity: 0.85;
+      }
+      .notch::after {
+        content: '⅓ page';
+        position: absolute;
+        top: 9px;
+        left: 50%;
+        transform: translateX(-50%);
+        font: 500 9.5px / 1 var(--sans);
+        letter-spacing: 0.12em;
+        color: rgba(255, 90, 71, 0.75);
+        white-space: nowrap;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="bar">
+      <p class="brand"><span class="mark"></span>Field Ledger — Archive</p>
+      <p class="chip">Sheet <b data-count>12</b> / 40</p>
+    </header>
+
+    <main class="deck" data-deck>
+      <section class="sheet sheet--under" data-under aria-hidden="true"></section>
+      <section class="sheet sheet--current" data-current></section>
+    </main>
+
+    <footer class="meter" aria-hidden="true">
+      <div class="row">
+        <p class="hint">Hold the page · drag right</p>
+        <p class="state" data-state>Release under ⅓ snaps home</p>
+      </div>
+      <div class="track"><div class="fill" data-fill></div><span class="notch"></span></div>
+    </footer>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

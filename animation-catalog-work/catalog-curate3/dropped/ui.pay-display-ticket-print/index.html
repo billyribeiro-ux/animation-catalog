@@ -1,0 +1,590 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Pay &amp; Display — Ticket Print</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #17181d;
+      }
+      .street {
+        position: fixed;
+        inset: 0;
+        background:
+          radial-gradient(120% 90% at 50% 30%, #2b2d35 0%, #1d1e24 52%, #131418 100%);
+        overflow: hidden;
+      }
+      .street .noise {
+        position: absolute;
+        inset: 0;
+        background: url('/assets/noise.png') repeat;
+        background-size: 420px;
+        opacity: 0.05;
+      }
+      .street .paint {
+        position: absolute;
+        left: -4%;
+        bottom: 9vh;
+        width: 46%;
+        height: 8px;
+        background: repeating-linear-gradient(90deg, rgba(240, 236, 220, 0.2) 0 54px, transparent 54px 92px);
+        transform: rotate(-7deg);
+      }
+      .street .bay {
+        position: absolute;
+        left: 3vw;
+        bottom: 2vh;
+        font: 800 clamp(40px, 5vw, 66px) / 1 var(--wide);
+        font-stretch: 118%;
+        letter-spacing: 0.06em;
+        color: rgba(240, 236, 220, 0.1);
+        transform: rotate(-6deg);
+      }
+      .street .vignette {
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(115% 100% at 50% 42%, transparent 58%, rgba(9, 10, 13, 0.72));
+      }
+
+      /* --- the kiosk --- */
+      .machine {
+        position: absolute;
+        z-index: 2;
+        left: 50%;
+        bottom: 6vh;
+        width: clamp(340px, 37vw, 520px);
+        height: min(84vh, 780px);
+        margin: 0;
+        transform: translateX(-50%);
+        perspective: 1100px;
+        background:
+          linear-gradient(90deg, #a97e0f 0%, #e9b521 7%, #ffcb3b 30%, #ffd452 52%, #f7ba22 76%, #a97e0f 100%);
+        border-radius: 26px 26px 12px 12px;
+        box-shadow:
+          inset 0 0 0 3px rgba(255, 255, 255, 0.14),
+          inset 0 -18px 30px rgba(78, 54, 4, 0.4),
+          0 42px 60px rgba(5, 6, 8, 0.65);
+      }
+      .machine::after {
+        content: '';
+        position: absolute;
+        left: 6%;
+        right: 6%;
+        bottom: -7vh;
+        height: 7vh;
+        border-radius: 50%;
+        background: radial-gradient(50% 100% at 50% 0%, rgba(4, 5, 7, 0.55), transparent 72%);
+        pointer-events: none;
+      }
+      .dome {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 9%;
+        border-radius: 24px 24px 6px 6px;
+        background: linear-gradient(180deg, #31333c 0%, #23242b 62%, #17181d 100%);
+        box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.14), 0 2px 6px rgba(10, 10, 14, 0.5);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .dome-title {
+        font: 800 clamp(17px, 2.1vw, 29px) / 1 var(--wide);
+        font-stretch: 112%;
+        letter-spacing: 0.18em;
+        color: #ffcf4a;
+        text-shadow: 0 1px 0 rgba(0, 0, 0, 0.6);
+      }
+      .led {
+        position: absolute;
+        right: 6.5%;
+        top: 32%;
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background: #ff4d3d;
+        box-shadow: 0 0 10px 2px rgba(255, 77, 61, 0.55), inset 0 1px 1px rgba(255, 255, 255, 0.4);
+      }
+      .led.is-amber {
+        background: #ffb43d;
+        box-shadow: 0 0 10px 2px rgba(255, 180, 61, 0.55), inset 0 1px 1px rgba(255, 255, 255, 0.4);
+      }
+      .led.is-green {
+        background: #41e07c;
+        box-shadow: 0 0 12px 3px rgba(65, 224, 124, 0.55), inset 0 1px 1px rgba(255, 255, 255, 0.4);
+      }
+
+      .screenwrap {
+        position: absolute;
+        top: 9%;
+        left: 0;
+        right: 0;
+        height: 33%;
+        padding: 2.6% 5% 2%;
+      }
+      .screen {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        border-radius: 10px;
+        background: #101315;
+        box-shadow:
+          inset 0 0 0 3px #22252a,
+          inset 0 0 0 4px rgba(255, 255, 255, 0.08),
+          inset 0 10px 26px rgba(0, 0, 0, 0.6),
+          0 3px 10px rgba(60, 42, 2, 0.45);
+        overflow: hidden;
+      }
+      .lcd {
+        position: absolute;
+        inset: 0;
+        padding: 3.5% 6%;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #d9f3e6;
+        visibility: hidden;
+        opacity: 0;
+      }
+      .lcd.state-a {
+        visibility: visible;
+        opacity: 1;
+      }
+      .lcd .toprow {
+        display: flex;
+        justify-content: space-between;
+        font-size: 10px;
+        letter-spacing: 0.18em;
+        color: #7fa396;
+      }
+      .lcd .bayline {
+        display: flex;
+        align-items: baseline;
+        gap: 10px;
+        margin-top: 3.5%;
+      }
+      .lcd .bayline b {
+        font-size: clamp(20px, 2vw, 27px);
+        letter-spacing: 0.04em;
+      }
+      .lcd .bayline span {
+        font-size: 13px;
+        padding: 3px 8px;
+        border: 1px solid #3d5a4e;
+        border-radius: 4px;
+        color: #bcd9cb;
+      }
+      .lcd .rows {
+        margin-top: 2.5%;
+      }
+      .lcd .row {
+        display: flex;
+        justify-content: space-between;
+        font-size: 13.5px;
+        padding: 1.6% 0;
+        border-bottom: 1px dashed #24403a;
+      }
+      .lcd .row span {
+        font-size: 10px;
+        letter-spacing: 0.16em;
+        color: #7fa396;
+        align-self: center;
+      }
+      .lcd .hint {
+        margin-top: 5%;
+        font-size: 13px;
+        color: #ffb454;
+        letter-spacing: 0.06em;
+      }
+      .lcd .bighead {
+        font-size: clamp(16px, 1.7vw, 22px);
+        letter-spacing: 0.14em;
+        color: #eaf8f0;
+      }
+      .lcd.state-b .bar {
+        margin-top: 6%;
+        height: 12px;
+        border: 1px solid #3d5a4e;
+        border-radius: 3px;
+        padding: 2px;
+      }
+      .lcd.state-b .bar i {
+        display: block;
+        width: 100%;
+        height: 100%;
+        transform: scaleX(0);
+        transform-origin: 0 50%;
+        background: #4fd190;
+      }
+      .lcd.state-b .warn {
+        margin-top: 8%;
+        font-size: 12px;
+        letter-spacing: 0.12em;
+        color: #7fa396;
+      }
+      .lcd.state-c .done {
+        font-size: clamp(15px, 1.6vw, 21px);
+        letter-spacing: 0.14em;
+        color: #4fd190;
+      }
+      .lcd.state-c .sub {
+        margin-top: 3%;
+        font-size: 13px;
+        color: #9fc2b3;
+      }
+      .lcd.state-c .expire {
+        margin-top: 4%;
+        font-size: clamp(22px, 2.4vw, 32px);
+        font-weight: 700;
+        color: #ffb454;
+        letter-spacing: 0.04em;
+      }
+      .lcd.state-c .paid {
+        margin-top: 3%;
+        font-size: 12px;
+        letter-spacing: 0.12em;
+        color: #7fa396;
+      }
+      .glare {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background: linear-gradient(105deg, transparent 32%, rgba(255, 255, 255, 0.09) 40%, rgba(255, 255, 255, 0.03) 47%, transparent 55%);
+      }
+
+      /* serrated printer slot */
+      .slotband {
+        position: absolute;
+        top: 43.5%;
+        left: 0;
+        right: 0;
+        height: 4.8%;
+      }
+      .slot {
+        position: absolute;
+        left: 7%;
+        right: 7%;
+        top: 0;
+        bottom: 0;
+        background: linear-gradient(180deg, #0c0d10 0%, #191b20 70%, #23252b 100%);
+        box-shadow: inset 0 3px 6px rgba(0, 0, 0, 0.8), 0 1px 0 rgba(255, 255, 255, 0.22);
+        clip-path: polygon(0 0, 100% 0, 100% 100%, 95.8% 62%, 91.7% 100%, 87.5% 62%, 83.3% 100%, 79.2% 62%, 75% 100%, 70.8% 62%, 66.7% 100%, 62.5% 62%, 58.3% 100%, 54.2% 62%, 50% 100%, 45.8% 62%, 41.7% 100%, 37.5% 62%, 33.3% 100%, 29.2% 62%, 25% 100%, 20.8% 62%, 16.7% 100%, 12.5% 62%, 8.3% 100%, 4.2% 62%, 0 100%);
+      }
+
+      .controls {
+        position: absolute;
+        top: 50.5%;
+        left: 0;
+        right: 0;
+        height: 14.5%;
+        display: flex;
+        align-items: center;
+        gap: 6%;
+        padding: 0 7%;
+      }
+      .print-btn {
+        flex: 1 1 auto;
+        height: 72%;
+        border: 0;
+        border-radius: 14px;
+        cursor: pointer;
+        background: linear-gradient(180deg, #ffb23e 0%, #f79d18 55%, #e0820a 100%);
+        box-shadow:
+          inset 0 2px 0 rgba(255, 255, 255, 0.55),
+          inset 0 -3px 0 rgba(122, 68, 3, 0.55),
+          0 7px 0 #8f5406,
+          0 14px 18px rgba(20, 12, 0, 0.45);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 2px;
+        font-family: var(--wide);
+      }
+      .print-btn:disabled {
+        cursor: default;
+      }
+      .print-btn.is-busy {
+        filter: brightness(0.82) saturate(0.9);
+      }
+      .pb-label {
+        font: 800 clamp(18px, 1.9vw, 26px) / 1 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: 0.14em;
+        color: #352000;
+        text-shadow: 0 1px 0 rgba(255, 255, 255, 0.35);
+      }
+      .pb-sub {
+        font: 700 9px / 1 var(--sans);
+        letter-spacing: 0.3em;
+        color: rgba(53, 32, 0, 0.75);
+      }
+      .coinslot {
+        flex: 0 0 27%;
+        height: 72%;
+        border-radius: 10px;
+        background: linear-gradient(180deg, #2c2e36, #1c1d23);
+        box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.7), 0 1px 0 rgba(255, 255, 255, 0.2);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 7%;
+      }
+      .coinslot i {
+        display: block;
+        width: 34%;
+        height: 4px;
+        border-radius: 2px;
+        background: #0b0c0f;
+        box-shadow: inset 0 1px 2px #000, 0 1px 0 rgba(255, 255, 255, 0.14);
+      }
+      .coinslot span {
+        font: 600 8px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        color: #8d939f;
+      }
+
+      .well {
+        position: absolute;
+        top: 66.5%;
+        left: 0;
+        right: 0;
+        height: 25%;
+        background: linear-gradient(180deg, #6d5306 0%, #5d4704 100%);
+        box-shadow: inset 0 10px 16px rgba(40, 28, 0, 0.55);
+      }
+      .well::before {
+        content: '';
+        position: absolute;
+        left: 7%;
+        right: 7%;
+        top: 7%;
+        bottom: 6%;
+        border-radius: 14px;
+        background: linear-gradient(180deg, #17130a 0%, #241d10 100%);
+        box-shadow: inset 0 12px 22px rgba(0, 0, 0, 0.75), inset 0 -2px 0 rgba(255, 255, 255, 0.08);
+      }
+      .tray {
+        position: absolute;
+        left: 9%;
+        right: 9%;
+        top: 38%;
+        bottom: 9%;
+        border-radius: 10px;
+        background: linear-gradient(180deg, #2a2213 0%, #191308 100%);
+        box-shadow: inset 0 4px 10px rgba(0, 0, 0, 0.7), inset 0 -1px 0 rgba(255, 255, 255, 0.06);
+        display: flex;
+        align-items: flex-end;
+        justify-content: center;
+        padding-bottom: 5%;
+      }
+      .tray span {
+        font: 600 9px / 1 var(--sans);
+        letter-spacing: 0.28em;
+        color: rgba(214, 198, 160, 0.4);
+      }
+      .plinth {
+        position: absolute;
+        top: 92%;
+        left: 0;
+        right: 0;
+        height: 8%;
+        border-radius: 4px 4px 10px 10px;
+        background: linear-gradient(180deg, #35373f 0%, #1d1e24 100%);
+        box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.1);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 7%;
+      }
+      .plinth span {
+        font: 600 9px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        color: #8d939f;
+      }
+
+      /* the paper strip */
+      .paper {
+        position: absolute;
+        z-index: 5;
+        left: calc(50% - 150px);
+        width: 300px;
+        bottom: 55.6%;
+        height: 0;
+        overflow: hidden;
+        transform-origin: 50% 100%;
+        border-radius: 3px 3px 0 0;
+        background: linear-gradient(180deg, #fbf7ec 0%, #f1ead8 78%, #e2d9c2 100%);
+        box-shadow: 0 6px 14px rgba(10, 8, 2, 0.35), inset 0 0 0 1px rgba(120, 108, 82, 0.18);
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #35302a;
+      }
+      .paper .pk-head {
+        padding: 12px 14px 8px;
+        text-align: center;
+        font-weight: 700;
+        font-size: 15px;
+        letter-spacing: 0.22em;
+      }
+      .paper .pk-rule {
+        margin: 0 14px;
+        border-top: 1px dashed #9a917c;
+      }
+      .paper .pk-row {
+        display: flex;
+        justify-content: space-between;
+        padding: 5px 14px 0;
+        font-size: 13px;
+      }
+      .paper .pk-row span {
+        color: #847c6b;
+        letter-spacing: 0.1em;
+        font-size: 11px;
+        align-self: center;
+      }
+      .paper .pk-exp {
+        margin: 9px 14px 7px;
+        padding: 5px 0;
+        text-align: center;
+        font-size: 19px;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        border-top: 1px solid #9a917c;
+        border-bottom: 1px solid #9a917c;
+        color: #1f1c18;
+      }
+      .paper .pk-bar {
+        display: flex;
+        justify-content: center;
+        gap: 2px;
+        height: 26px;
+        align-items: stretch;
+        padding: 0 26px;
+      }
+      .paper .pk-bar i {
+        width: 3px;
+        background: #262319;
+      }
+      .paper .pk-bar i:nth-child(3n) {
+        width: 1px;
+      }
+      .paper .pk-bar i:nth-child(4n) {
+        width: 4px;
+      }
+      .paper .pk-foot {
+        padding: 6px 0 12px;
+        text-align: center;
+        font-size: 9px;
+        letter-spacing: 0.2em;
+        color: #847c6b;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="street" aria-hidden="true">
+      <div class="paint"></div>
+      <div class="bay">BAY 12</div>
+      <div class="noise"></div>
+      <div class="vignette"></div>
+    </div>
+
+    <figure class="machine">
+      <div class="dome">
+        <span class="dome-title">PAY &amp; DISPLAY</span>
+        <span class="led" data-led></span>
+      </div>
+
+      <div class="screenwrap">
+        <div class="screen">
+          <div class="lcd state-a">
+            <div class="toprow"><span>KERBSIDE · ZONE C</span><span>16:41</span></div>
+            <div class="bayline"><b>BAY 12</b><span>VW07 GKK</span></div>
+            <div class="rows">
+              <div class="row"><span>DURATION</span>2 HOURS</div>
+              <div class="row"><span>CHARGE</span>£3.60</div>
+              <div class="row"><span>EXPIRY</span>18:42</div>
+            </div>
+          </div>
+          <div class="lcd state-b">
+            <div class="bighead">PRINTING TICKET</div>
+            <div class="bar"><i data-bar></i></div>
+            <div class="warn">DO NOT PULL THE PAPER</div>
+          </div>
+          <div class="lcd state-c">
+            <div class="done">TICKET PRINTED</div>
+            <div class="sub">Display it clearly on your dashboard.</div>
+            <div class="expire">EXPIRES 18:42</div>
+            <div class="paid">FEE PAID · £3.60 · CARD</div>
+          </div>
+          <div class="glare"></div>
+        </div>
+      </div>
+
+      <div class="slotband" aria-hidden="true"><div class="slot"></div></div>
+
+      <div class="controls">
+        <button class="print-btn" type="button">
+          <span class="pb-label" data-btn-label>PRINT</span>
+          <span class="pb-sub">TICKET</span>
+        </button>
+        <div class="coinslot" aria-hidden="true"><i></i><i></i><span>COINS · CARDS</span></div>
+      </div>
+
+      <div class="well" aria-hidden="true">
+        <div class="tray"><span>COLLECTION TRAY</span></div>
+      </div>
+
+      <div class="plinth" aria-hidden="true">
+        <span>KERBSIDE KIOSKS</span>
+        <span>MK IV · 240V</span>
+      </div>
+
+      <div class="paper" data-paper aria-hidden="true">
+        <div class="pk-head">PAY &amp; DISPLAY</div>
+        <div class="pk-rule"></div>
+        <div class="pk-row"><span>BAY</span>12 · ZONE C</div>
+        <div class="pk-row"><span>REG</span>VW07 GKK</div>
+        <div class="pk-row"><span>PAID</span>£3.60 · 2 HRS</div>
+        <div class="pk-row"><span>FROM</span>16:42</div>
+        <div class="pk-exp">EXPIRES 18:42</div>
+        <div class="pk-bar">
+          <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+          <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+          <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+        </div>
+        <div class="pk-foot">KEEP VISIBLE IN WINDSCREEN</div>
+      </div>
+    </figure>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

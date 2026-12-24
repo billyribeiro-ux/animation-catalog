@@ -1,0 +1,1 @@
+n=0; until [ "$(node tools/sheet.mjs --status text.catchword-folio-jump | grep -E 'fresh$' | grep -c -v 'T17:12:16')" = 1 ] || [ $n -ge 80 ]; do sleep 15; n=$((n + 1)); done; node tools/sheet.mjs --status text.catchword-folio-jump | cut -c1-235

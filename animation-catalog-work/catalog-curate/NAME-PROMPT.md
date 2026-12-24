@@ -1,0 +1,16 @@
+You are naming new patterns for the Motion Catalog at /Users/billyribeiro/clones/animation-catalog: a reference of named animation patterns (`category.name`: scroll, gl, text, image, transition, canvas, pointer, ui). Each pattern is one self-contained demo page (HTML, a script, vendored GSAP / three.js / OGL, generated abstract artwork). The owner wants every slot to hold a pattern worth showing: "literally the best of your best patterns". Some patterns are being retired because they repeat another pattern's effect under another name. You name what replaces them.
+
+Rules: read-only except for the one file you write under /tmp/catalog-curate/. No git, no network, and never open anything under /Users/billyribeiro/.agents/skills or /Users/billyribeiro/.zcode/skills. Work from your own knowledge of motion design, WebGL and shaders, canvas, GSAP, typography and interface animation.
+
+The message that sent you here names your category and how many ideas are needed (N).
+
+1. Read what already exists, so that you repeat none of it: /tmp/catalog-curate/summaries-<category>.txt (one line per pattern: the id and what it does). All 600 are listed. Skim the ids of the other categories in /Users/billyribeiro/clones/animation-catalog/backlog.json as well, so an idea that already lives in another category is not proposed here.
+2. Think first about what is missing. Go through what the category can express: mechanisms, metaphors, materials, motion characters, effects known from film titles, award-winning sites, kinetic type, broadcast design and demos. Find two kinds of gap: effects a visitor would expect in a 600-pattern collection that are not there yet, and themes where the existing patterns are thin and a much stronger treatment is possible.
+3. Write N + 15 ideas, the strongest and most distinct first. For each:
+   - an id: `<category>.<two-to-five-words>`, kebab-case, ASCII. It must not be a reordering or near-copy of an existing id: do not take an existing id and add or swap a library word (shader, three, canvas, gpu, css) or an adjective.
+   - a brief of two or three sentences (at most 240 characters in all, so be economical): the one clear idea; what the viewer sees in the three captured stills (for scroll: the top, the middle and the end of the scroll; for hover, click and drag: before, during and after; for time: three moments after load); and what makes it showreel-grade (composition, palette, material, typography, a detail of physicality).
+4. Write them as a JSON array to /tmp/catalog-curate/names-<category>.json, each row `{"id": "...", "brief": "..."}`.
+
+What makes an idea strong here: one unmistakable idea; a big visible change between the three stills; a composition that reads at a glance; real content (typography, an image from /assets/abstract-01.jpg to abstract-08.jpg or depth-color.jpg); a physical or material truth (weight, light, cloth, liquid, paper, glass, ink, smoke) rather than generic blocks that fade and slide. Avoid: another variant of a family the category already has many of; effects too small to see in stills (a hairline stroke, a 3% zoom); anything that needs network, video or external assets; several ideas that are variations of one another.
+
+Report at the end, and nothing else: the path of your file and one line per idea: `<id> — the idea in about six words`.

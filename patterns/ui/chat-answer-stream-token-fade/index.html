@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Chat Answer Stream</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #e6e2d9;
+      }
+      body {
+        margin: 0;
+        color: #262420;
+        font-family: var(--sans);
+      }
+      .wrap {
+        min-height: 100vh;
+        display: flex;
+        padding: 22px;
+        box-sizing: border-box;
+      }
+      .chat {
+        width: min(940px, 100%);
+        margin: auto;
+        height: auto;
+        max-height: min(580px, calc(100vh - 44px));
+        background: #f8f5ee;
+        border-radius: 26px;
+        box-shadow: 0 30px 70px rgba(38, 34, 28, 0.16), 0 2px 8px rgba(38, 34, 28, 0.08);
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+      .chat-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 12px 26px;
+        border-bottom: 1px solid #e7e1d4;
+        background: #f4f0e7;
+        flex: none;
+      }
+      .who {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+      }
+      .glyph {
+        width: 44px;
+        height: 44px;
+        border-radius: 14px;
+        background: #4c46e0;
+        color: #ffffff;
+        display: grid;
+        place-items: center;
+        font: 700 20px var(--sans);
+        flex: none;
+      }
+      h1 {
+        margin: 0;
+        font: 650 20px / 1.2 var(--sans);
+        letter-spacing: -0.02em;
+      }
+      .status {
+        margin: 3px 0 0;
+        font: 400 13px / 1.3 var(--sans);
+        color: #7d766a;
+        display: flex;
+        align-items: center;
+        gap: 7px;
+      }
+      .dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #18a558;
+        flex: none;
+      }
+      .model-chip {
+        font: 600 12.5px / 1 var(--sans);
+        color: #565049;
+        background: #ffffff;
+        border: 1px solid #e2dccc;
+        padding: 8px 13px;
+        border-radius: 999px;
+        white-space: nowrap;
+      }
+      .thread {
+        flex: 1;
+        min-height: 0;
+        overflow-y: auto;
+        scrollbar-width: none;
+        padding: 20px 26px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .thread::-webkit-scrollbar {
+        display: none;
+      }
+      .msg {
+        max-width: 85%;
+        padding: 12px 18px;
+        border-radius: 22px;
+        font: 400 30px / 1.5 var(--sans);
+      }
+      .msg p {
+        margin: 0;
+      }
+      .msg.user {
+        align-self: flex-end;
+        background: #4c46e0;
+        color: #ffffff;
+        border-bottom-right-radius: 7px;
+      }
+      .msg.bot {
+        align-self: flex-start;
+        max-width: 760px;
+        background: #ffffff;
+        color: #33312d;
+        border: 1px solid #e8e2d5;
+        border-bottom-left-radius: 7px;
+      }
+      .word {
+        display: inline-block;
+      }
+      .caret {
+        display: inline-block;
+        width: 12px;
+        height: 1.02em;
+        margin-left: 4px;
+        vertical-align: -0.16em;
+        background: #33312d;
+        border-radius: 3px;
+      }
+      .thinking {
+        align-self: flex-start;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding: 16px 18px;
+        background: #ffffff;
+        border: 1px solid #e8e2d5;
+        border-radius: 20px;
+        border-bottom-left-radius: 7px;
+      }
+      .thinking i {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #b4ad9d;
+        animation: bounce 0.9s ease-in-out infinite;
+      }
+      .thinking i:nth-child(2) {
+        animation-delay: 0.12s;
+      }
+      .thinking i:nth-child(3) {
+        animation-delay: 0.24s;
+      }
+      @keyframes bounce {
+        0%,
+        100% {
+          transform: translateY(0);
+          opacity: 0.55;
+        }
+        50% {
+          transform: translateY(-5px);
+          opacity: 1;
+        }
+      }
+      .composer {
+        display: flex;
+        gap: 12px;
+        padding: 12px 20px;
+        border-top: 1px solid #e7e1d4;
+        background: #f4f0e7;
+        flex: none;
+      }
+      .prompt {
+        flex: 1;
+        height: 48px;
+        border: 1px solid #d9d2c2;
+        border-radius: 999px;
+        background: #ffffff;
+        padding: 0 22px;
+        font: 400 16px var(--sans);
+        color: #262420;
+        outline: none;
+        min-width: 0;
+      }
+      .prompt:disabled {
+        color: #8a8375;
+      }
+      .send-btn {
+        position: relative;
+        width: 48px;
+        height: 48px;
+        flex: none;
+        border: 0;
+        border-radius: 999px;
+        background: #4c46e0;
+        color: #ffffff;
+        cursor: pointer;
+        display: grid;
+        place-items: center;
+        transition: border-radius 0.34s cubic-bezier(0.5, 0, 0.2, 1);
+      }
+      .send-btn .icon-arrow {
+        width: 21px;
+        height: 21px;
+        transition: opacity 0.22s ease, transform 0.22s ease;
+      }
+      .icon-stop {
+        position: absolute;
+        width: 16px;
+        height: 16px;
+        border-radius: 4px;
+        background: #ffffff;
+        transform: scale(0);
+        transition: transform 0.3s cubic-bezier(0.34, 1.4, 0.5, 1) 0.08s;
+      }
+      .send-btn.stop {
+        border-radius: 16px;
+      }
+      .send-btn.stop .icon-arrow {
+        opacity: 0;
+        transform: scale(0.3);
+      }
+      .send-btn.stop .icon-stop {
+        transform: scale(1);
+      }
+    </style>
+  </head>
+  <body>
+    <main class="wrap">
+      <section class="chat">
+        <header class="chat-head">
+          <div class="who">
+            <span class="glyph">A</span>
+            <div>
+              <h1>Atlas Assistant</h1>
+              <p class="status"><span class="dot"></span>Online · answers stream in as they are written</p>
+            </div>
+          </div>
+          <span class="model-chip">atlas-2 · fast</span>
+        </header>
+        <div class="thread" data-thread>
+          <div class="msg user"><p>What changed in the deploy pipeline this week?</p></div>
+          <div class="msg bot">
+            <p>Canaries, lockfile caches, pinned rollbacks.</p>
+          </div>
+        </div>
+        <footer class="composer">
+          <input class="prompt" data-input type="text" value="Summarise the Q3 latency report" aria-label="Message" />
+          <button class="send-btn" data-send type="button" aria-label="Send message">
+            <svg class="icon-arrow" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 12h15M13 5.5 19.5 12 13 18.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <span class="icon-stop" aria-hidden="true"></span>
+          </button>
+        </footer>
+      </section>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Stuck Price Chip — Scroll State</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --paper: #f2ede1; /* ivory */
+        --ink: #29231b;   /* charcoal */
+        --dim: rgba(41, 35, 27, 0.62);
+        --line: rgba(41, 35, 27, 0.26);
+        --rust: #b5451d;
+        --stick-top: 79vh; /* STICK_TOP — where a chip parks when it takes the foot */
+      }
+      * { box-sizing: border-box; }
+      html, body { background: var(--paper); }
+      body { margin: 0; color: var(--ink); font: 400 15px / 1.5 var(--sans); }
+
+      .site {
+        height: 8vh;
+        padding: 0 4vw;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        border-bottom: 1px solid var(--line);
+      }
+      .brand { font: 700 14px / 1 var(--sans); letter-spacing: 0.2em; text-transform: uppercase; }
+      .site nav {
+        display: flex;
+        gap: 26px;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--dim);
+      }
+      .site nav b { color: var(--rust); font-weight: 600; }
+
+      .masthead {
+        height: 12vh;
+        padding: 0 4vw;
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 4vw;
+      }
+      h1 {
+        margin: 0 0 1.4vh;
+        font: 300 clamp(36px, 4.6vw, 58px) / 0.98 var(--wide);
+        font-stretch: 110%;
+        letter-spacing: -0.03em;
+      }
+      h1 em { font: italic 400 0.85em / 1 var(--serif); color: var(--rust); }
+      .masthead .sub {
+        margin: 0 0 1.6vh;
+        max-width: 36ch;
+        text-align: right;
+        font: 400 13.5px / 1.5 var(--sans);
+        color: var(--dim);
+      }
+
+      .spread { display: grid; grid-template-columns: 29vw 1fr; gap: 4vw; padding: 0 4vw; }
+
+      .rail { position: sticky; top: 22vh; align-self: start; padding-top: 2vh; }
+      .rail .kicker {
+        margin: 0 0 1.6vh;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: var(--rust);
+      }
+      .rail .lede {
+        margin: 0;
+        max-width: 30ch;
+        font: 400 clamp(17px, 1.45vw, 20px) / 1.6 var(--sans);
+        color: rgba(41, 35, 27, 0.86);
+      }
+      .rail dl {
+        margin: 3.5vh 0 0;
+        display: grid;
+        grid-template-columns: auto 1fr;
+        gap: 9px 18px;
+        font: 400 13px / 1.4 var(--sans);
+      }
+      .rail dt {
+        color: var(--dim);
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+        font-size: 10.5px;
+        padding-top: 2px;
+      }
+      .rail dd { margin: 0; }
+      .rail .note {
+        margin: 3.5vh 0 0;
+        padding-top: 1.6vh;
+        border-top: 1px solid var(--line);
+        max-width: 32ch;
+        font: italic 400 13.5px / 1.55 var(--serif);
+        color: var(--dim);
+      }
+
+      .plate { margin: 0; background: #e4dbc8; }
+      .plate img { display: block; width: 100%; object-fit: cover; }
+      .p1 img { height: 58vh; }
+      .p2 img, .p3 img, .p4 img { height: 75vh; }
+
+      /* Each chip sits in its own sticky, scroll-state-sized dock. The wrapper around it
+         decides how far the chip may travel: chip two's wrapper spans two plates, so it
+         holds the foot of the viewport while the third plate passes. */
+      .dock {
+        position: sticky;
+        top: var(--stick-top);
+        z-index: 6;
+        margin-top: 2vh;
+        height: 7vh;
+        container-type: scroll-state;
+      }
+      .chip {
+        display: flex;
+        align-items: baseline;
+        gap: 14px;
+        width: max-content;
+        min-width: 66%;
+        padding: 11px 2px 0;
+        border-top: 1px solid var(--line);
+        font: 500 12.5px / 1 var(--sans);
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--dim);
+        transition:
+          background-color 0.22s ease, color 0.22s ease, box-shadow 0.22s ease,
+          padding 0.22s ease, border-radius 0.22s ease;
+      }
+      .chip .name { font-weight: 700; letter-spacing: 0.14em; color: var(--ink); }
+      .chip .price {
+        display: none;
+        margin-left: 12px;
+        font: 600 15px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.02em;
+      }
+
+      /* The moment the dock is stuck, the chip lifts, takes the accent and shows the price.
+         No script anywhere — the query does all of it. Both grammars, for engines that
+         expose only one. */
+      @container scroll-state(stuck: top) {
+        .chip {
+          background: var(--rust);
+          color: #f7f0e3;
+          border-radius: 999px;
+          padding: 14px 22px;
+          box-shadow: 0 14px 34px rgba(41, 35, 27, 0.32), 0 3px 10px rgba(41, 35, 27, 0.22);
+        }
+        .chip .name { color: #f7f0e3; }
+        .chip .price { display: inline; }
+      }
+      @container scroll-state(stuck: true) {
+        .chip {
+          background: var(--rust);
+          color: #f7f0e3;
+          border-radius: 999px;
+          padding: 14px 22px;
+          box-shadow: 0 14px 34px rgba(41, 35, 27, 0.32), 0 3px 10px rgba(41, 35, 27, 0.22);
+        }
+        .chip .name { color: #f7f0e3; }
+        .chip .price { display: inline; }
+      }
+
+      .w1 { margin-bottom: 6vh; }
+      .w2 { margin-bottom: 6vh; }
+      .w3 { margin-bottom: 6vh; }
+      .w4 { padding-bottom: 4vh; }
+
+      .end {
+        height: 8vh;
+        border-top: 1px solid var(--line);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 4vw;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--dim);
+      }
+    </style>
+  </head>
+  <body>
+    <header class="site">
+      <span class="brand">Hessel &amp; Vane</span>
+      <nav><span>Editions</span><span>Stockists</span><span>Cart <b>2</b></span></nav>
+    </header>
+
+    <section class="masthead">
+      <h1>The winter firing, <em>plate by plate</em></h1>
+      <p class="sub">
+        Four editions from the December kiln. Each plate carries its own price chip, and the
+        chip rides the foot of the page while its plate is in view.
+      </p>
+    </section>
+
+    <main class="spread">
+      <aside class="rail">
+        <p class="kicker">Winter firing — four editions</p>
+        <p class="lede">
+          Slip-cast stoneware with printed transfer drawings, each edition numbered from
+          thirty and sold as it comes out of the kiln.
+        </p>
+        <dl>
+          <dt>Clay</dt><dd>Grogged stoneware, buff</dd>
+          <dt>Print</dt><dd>Transfer lithograph</dd>
+          <dt>Edition</dt><dd>30 numbered, signed</dd>
+          <dt>Kiln</dt><dd>1,260 °C · 14 hours</dd>
+        </dl>
+        <p class="note">
+          Watch a chip work: stuck to the foot of the page it lifts, takes the rust and names
+          its price; released, it settles back into a plain caption.
+        </p>
+      </aside>
+
+      <div class="column">
+        <div class="w1">
+          <figure class="plate p1">
+            <img src="/assets/abstract-02.jpg" alt="Concentric black and rust arcs on cream" />
+          </figure>
+          <div class="dock">
+            <div class="chip"><span class="name">Arcs II</span><span>50 × 70 cm</span><span class="price">$140</span></div>
+          </div>
+        </div>
+
+        <div class="w2">
+          <figure class="plate p2">
+            <img src="/assets/abstract-03.jpg" alt="Rust diagonal stripes on cream" />
+          </figure>
+          <div class="dock">
+            <div class="chip"><span class="name">Furrow</span><span>70 × 70 cm</span><span class="price">$165</span></div>
+          </div>
+          <div class="w3">
+            <figure class="plate p3">
+              <img src="/assets/abstract-07.jpg" alt="Overlapping green, navy and orange ellipses on cream" />
+            </figure>
+            <div class="dock">
+              <div class="chip"><span class="name">Overlap</span><span>50 × 70 cm</span><span class="price">$140</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="w4">
+          <figure class="plate p4">
+            <img src="/assets/abstract-05.jpg" alt="Layered dunes from cream to dark brown" />
+          </figure>
+          <div class="dock">
+            <div class="chip"><span class="name">Dunes</span><span>80 × 60 cm</span><span class="price">$180</span></div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <footer class="end">
+      <span>Hessel &amp; Vane — editions of thirty</span>
+      <span>Kiln log 12 · winter firing</span>
+    </footer>
+  </body>
+</html>

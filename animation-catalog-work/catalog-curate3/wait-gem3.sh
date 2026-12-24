@@ -1,0 +1,1 @@
+cd /Users/billyribeiro/clones/animation-catalog && n=0; until [ "$(node tools/sheet.mjs --status canvas.gem-faceting-lap-brilliance | grep -E 'fresh$' | grep -c -v 'T02:08:15')" = 1 ] || [ $n -ge 80 ]; do sleep 15; n=$((n + 1)); done; node tools/sheet.mjs --status canvas.gem-faceting-lap-brilliance | cut -c1-235

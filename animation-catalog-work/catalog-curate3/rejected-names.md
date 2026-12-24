@@ -1,0 +1,4 @@
+- transition.red-carpet-unroll-aisle: an unroll reveal; the catalog already has image.reveal-unroll-paper-scroll and scroll.ribbon-banner-unroll
+- transition.chromatophore-reskin-ripple: a cell-grid recolour wave; the transition category has fourteen mosaic/pixel patterns (grid-cells-radial-wave, mosaic-random-tile-swap, page-pixelate-dissolve)
+- transition.slide-rule-cursor-sweep: a hairline line wipe under a slide-rule skin; the category has its line-wipe family
+- kept as transition reserves, nearest relatives noted: butter-churn-slosh-set (like water-level-submerge-drain), resurfacer-fresh-sheet-lay (like scroll.squeegee-wipe-foam-reveal), handplane-shaving-curls (like scratch-off and waterjet-grime-carve-reveal), indigo-dip-oxidation-sweep (like water-level-submerge-drain), ejection-seat-rail-launch (like page-slide-push-vertical)
