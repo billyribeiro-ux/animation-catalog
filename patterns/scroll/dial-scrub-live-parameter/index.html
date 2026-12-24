@@ -1,0 +1,435 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Dial Scrub Live Parameter</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --chassis: #131417;
+        --chassis-2: #191a1e;
+        --silver: #d4d7dc;
+        --silver-dim: #7f858f;
+        --amber: #ff7b3b;
+        --hair: rgba(212, 215, 220, 0.14);
+      }
+
+      html,
+      body {
+        margin: 0;
+        background: var(--chassis);
+        color: var(--silver);
+        font-family: var(--sans);
+        overflow-x: clip;
+      }
+
+      .track {
+        height: 440vh;
+        position: relative;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        grid-template-columns: 44% 56%;
+        background: var(--chassis);
+        overflow: hidden;
+      }
+
+      /* Left anodized instrument console */
+      .console {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: clamp(18px, 3.2vh, 30px) clamp(20px, 3vw, 40px);
+        background:
+          radial-gradient(120% 80% at 45% 42%, #202228 0%, #141518 60%, #101113 100%);
+        border-right: 1px solid var(--hair);
+        z-index: 2;
+      }
+
+      .console-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        border-bottom: 1px solid var(--hair);
+        padding-bottom: 12px;
+      }
+
+      .eyebrow {
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--silver-dim);
+      }
+
+      .model {
+        font-family: var(--wide);
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--silver);
+      }
+
+      /* Rotary dial container — ~half viewport high */
+      .dial-wrap {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 0;
+        padding: 8px 0;
+      }
+
+      .dial {
+        position: relative;
+        width: min(392px, 48vh, 38vw);
+        aspect-ratio: 1;
+      }
+
+      .dial-svg {
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+      }
+
+      .dial-knob {
+        position: absolute;
+        inset: 19%;
+        border-radius: 50%;
+        background:
+          radial-gradient(circle at 32% 28%, #34373d 0%, #1d1f23 44%, #101114 82%, #0a0b0d 100%);
+        box-shadow:
+          0 20px 38px rgba(0, 0, 0, 0.72),
+          0 6px 12px rgba(0, 0, 0, 0.55),
+          inset 0 2px 2px rgba(255, 255, 255, 0.18),
+          inset 0 -4px 10px rgba(0, 0, 0, 0.85);
+        transform: rotate(-135deg);
+        transform-origin: 50% 50%;
+        will-change: transform;
+      }
+
+      /* Subtle concentric lathe grooves */
+      .dial-knob::before {
+        content: '';
+        position: absolute;
+        inset: 9%;
+        border-radius: 50%;
+        background:
+          repeating-radial-gradient(
+            circle at 50% 50%,
+            rgba(255, 255, 255, 0.04) 0px,
+            rgba(255, 255, 255, 0.04) 1px,
+            rgba(0, 0, 0, 0.18) 1px,
+            rgba(0, 0, 0, 0.18) 3px
+          ),
+          radial-gradient(circle at 36% 30%, rgba(255, 255, 255, 0.14), rgba(0, 0, 0, 0.45) 75%);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+      }
+
+      /* Machined indicator needle on the rotating knob */
+      .dial-marker {
+        position: absolute;
+        left: 50%;
+        top: 7%;
+        width: 5px;
+        height: 28%;
+        margin-left: -2.5px;
+        border-radius: 3px;
+        background: linear-gradient(180deg, #f3f5f8 0%, #c8cdd6 65%, #7c828b 100%);
+        box-shadow: 0 0 10px rgba(255, 255, 255, 0.28), 0 1px 2px rgba(0, 0, 0, 0.9);
+      }
+
+      .dial-cap-dot {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 10px;
+        height: 10px;
+        margin: -5px 0 0 -5px;
+        border-radius: 50%;
+        background: #272a30;
+        border: 1px solid rgba(255, 255, 255, 0.18);
+      }
+
+      /* Bottom machined readout panel */
+      .readout {
+        border-top: 1px solid var(--hair);
+        padding-top: 14px;
+        display: grid;
+        grid-template-columns: 1.55fr 1fr 1fr 1fr;
+        gap: 14px;
+        align-items: end;
+      }
+
+      .metric-main .label,
+      .metric .label {
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--silver-dim);
+        margin-bottom: 4px;
+      }
+
+      .metric-main .value {
+        font-family: var(--wide);
+        font-size: clamp(28px, 3.2vw, 42px);
+        font-weight: 800;
+        letter-spacing: -0.03em;
+        line-height: 0.95;
+        color: #f4f5f7;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .metric-main .sub {
+        font-size: 11px;
+        color: var(--amber);
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        margin-top: 4px;
+        font-variant-numeric: tabular-nums;
+        font-weight: 600;
+        white-space: nowrap;
+      }
+
+      .metric .value {
+        font-family: var(--wide);
+        font-size: clamp(16px, 1.75vw, 22px);
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        color: var(--silver);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .metric-bar {
+        height: 3px;
+        background: rgba(255, 255, 255, 0.1);
+        margin-top: 6px;
+        overflow: hidden;
+        border-radius: 2px;
+      }
+
+      .metric-bar span {
+        display: block;
+        height: 100%;
+        width: 100%;
+        transform-origin: 0% 50%;
+        transform: scaleX(0);
+        background: var(--silver);
+      }
+
+      .metric-bar.accent span {
+        background: var(--amber);
+      }
+
+      /* Right warm still-life frame */
+      .viewport {
+        position: relative;
+        overflow: hidden;
+        background: #0d0a08;
+      }
+
+      .photo {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: 50% 55%;
+        transform: scale(1.02);
+        will-change: filter, transform;
+      }
+
+      .grain-canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        mix-blend-mode: overlay;
+        opacity: 0;
+      }
+
+      .grain-grit {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        mix-blend-mode: soft-light;
+        opacity: 0;
+      }
+
+      .vignette {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background: radial-gradient(
+          circle at 50% 50%,
+          rgba(0, 0, 0, 0) 24%,
+          rgba(8, 5, 3, 0.72) 74%,
+          rgba(4, 2, 1, 0.98) 100%
+        );
+        opacity: 0;
+      }
+
+      .photo-tag {
+        position: absolute;
+        left: 24px;
+        right: 24px;
+        bottom: 22px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        pointer-events: none;
+        z-index: 3;
+      }
+
+      .chip {
+        background: rgba(16, 14, 13, 0.74);
+        backdrop-filter: blur(8px);
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        padding: 8px 13px;
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #f3ede4;
+        font-variant-numeric: tabular-nums;
+      }
+
+      @media (max-width: 640px) {
+        .stage {
+          grid-template-columns: 46% 54%;
+        }
+        .console {
+          padding: 12px;
+        }
+        .console-head,
+        .readout .metric:nth-child(n + 3),
+        .photo-tag {
+          display: none;
+        }
+        .readout {
+          grid-template-columns: 1fr;
+          padding-top: 6px;
+        }
+        .metric-main .value {
+          font-size: 20px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="track">
+      <section class="stage" aria-label="Film emulation dial">
+        <aside class="console">
+          <header class="console-head">
+            <span class="eyebrow">Darkroom · Emulsion</span>
+            <span class="model">Push Control 04</span>
+          </header>
+
+          <div class="dial-wrap">
+            <div class="dial" id="dial">
+              <svg class="dial-svg" viewBox="0 0 400 400" aria-hidden="true">
+                <defs>
+                  <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#e5e8ed" />
+                    <stop offset="50%" stop-color="#9ca2ac" />
+                    <stop offset="100%" stop-color="#dfe2e8" />
+                  </linearGradient>
+                </defs>
+                <!-- Outer silver bezel ring -->
+                <circle cx="200" cy="200" r="144" fill="none" stroke="rgba(212,215,220,0.12)" stroke-width="1.5" />
+                <circle cx="200" cy="200" r="133" fill="none" stroke="rgba(212,215,220,0.22)" stroke-width="1" />
+                <!-- Active arc track -->
+                <path id="arcTrack" fill="none" stroke="rgba(212,215,220,0.14)" stroke-width="4" stroke-linecap="round" />
+                <path id="arcFill" fill="none" stroke="#ff7b3b" stroke-width="4" stroke-linecap="round" />
+                <!-- Machined silver ticks & numbers generated by JS -->
+                <g id="scaleTicks"></g>
+                <g id="scaleLabels" fill="url(#ringGrad)" font-family="Mona Sans Var, Inter Var, sans-serif" font-size="13" font-weight="700" text-anchor="middle" dominant-baseline="middle"></g>
+              </svg>
+              <div class="dial-knob" id="knob">
+                <span class="dial-marker"></span>
+                <span class="dial-cap-dot"></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="readout">
+            <div class="metric-main">
+              <div class="label">Angle</div>
+              <div class="value" id="angleVal">-135°</div>
+              <div class="sub" id="isoVal">ISO 100 · Clean</div>
+            </div>
+            <div class="metric">
+              <div class="label">Grain</div>
+              <div class="value" id="grainVal">0%</div>
+              <div class="metric-bar accent"><span id="grainBar"></span></div>
+            </div>
+            <div class="metric">
+              <div class="label">Contrast</div>
+              <div class="value" id="contrastVal">1.00×</div>
+              <div class="metric-bar"><span id="contrastBar"></span></div>
+            </div>
+            <div class="metric">
+              <div class="label">Vignette</div>
+              <div class="value" id="vignetteVal">0%</div>
+              <div class="metric-bar"><span id="vignetteBar"></span></div>
+            </div>
+          </div>
+        </aside>
+
+        <figure class="viewport" style="margin: 0">
+          <img
+            class="photo"
+            id="photo"
+            src="/assets/abstract-05.jpg"
+            alt="Warm terracotta dune still life"
+            decoding="sync"
+          />
+          <canvas class="grain-canvas" id="grainFine" width="420" height="420"></canvas>
+          <canvas class="grain-grit" id="grainCoarse" width="240" height="240"></canvas>
+          <div class="vignette" id="vignette"></div>
+          <figcaption class="photo-tag">
+            <span class="chip">Warm Dune Study · 35mm</span>
+            <span class="chip" id="photoStatus">0.0 EV · Base</span>
+          </figcaption>
+        </figure>
+      </section>
+    </div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

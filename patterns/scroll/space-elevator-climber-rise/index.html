@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Space Elevator Climber Rise</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --night: #040914;
+        --paper-ink: #f3f6fb;
+        --muted: #93a7c4;
+        --gold: #efc766;
+        --air: #62c4ff;
+        --hair: rgba(243, 246, 251, 0.16);
+      }
+
+      html,
+      body {
+        background: var(--night);
+        color: var(--paper-ink);
+        overflow-x: hidden;
+      }
+
+      .scroll-track {
+        height: 480vh;
+        position: relative;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        background: var(--night);
+      }
+
+      .scene-canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+
+      .hud {
+        position: relative;
+        z-index: 2;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+      }
+
+      /* Calm left editorial column over deep night blue */
+      .editorial {
+        position: absolute;
+        top: 56px;
+        left: 56px;
+        width: 390px;
+      }
+
+      .eyebrow {
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: var(--gold);
+        margin: 0 0 14px;
+      }
+
+      h1 {
+        font-family: var(--wide);
+        font-weight: 700;
+        font-stretch: 112%;
+        font-size: clamp(36px, 4.1vw, 56px);
+        line-height: 0.94;
+        letter-spacing: -0.028em;
+        margin: 0 0 18px;
+        color: var(--paper-ink);
+      }
+
+      .lead {
+        font-family: var(--serif);
+        font-size: 15px;
+        line-height: 1.56;
+        color: var(--muted);
+        margin: 0 0 24px;
+        max-width: 350px;
+      }
+
+      .phase-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 9px;
+        padding: 7px 13px;
+        border-radius: 999px;
+        border: 1px solid var(--hair);
+        background: rgba(5, 12, 26, 0.72);
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--paper-ink);
+      }
+
+      .phase-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--gold);
+        box-shadow: 0 0 10px rgba(239, 199, 102, 0.8);
+      }
+
+      /* Bottom-left minimalist altitude scale */
+      .alt-scale {
+        position: absolute;
+        left: 56px;
+        bottom: 48px;
+        width: 280px;
+        padding: 12px 14px;
+        border-radius: 10px;
+        background: rgba(4, 10, 22, 0.66);
+        border: 1px solid var(--hair);
+        backdrop-filter: blur(6px);
+      }
+
+      .scale-row {
+        display: flex;
+        justify-content: space-between;
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--muted);
+        margin-bottom: 8px;
+      }
+
+      .scale-track {
+        height: 3px;
+        border-radius: 99px;
+        background: rgba(243, 246, 251, 0.14);
+        position: relative;
+        overflow: hidden;
+      }
+
+      .scale-fill {
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 0%;
+        background: linear-gradient(90deg, var(--air), var(--gold));
+      }
+
+      .scale-ticks {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 7px;
+        font-size: 10px;
+        font-variant-numeric: tabular-nums;
+        color: rgba(243, 246, 251, 0.68);
+      }
+
+      /* Climber-attached altitude readout (positioned via JS transform to stay aligned with climber) */
+      .climber-tag {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 224px;
+        padding: 12px 15px;
+        border-radius: 10px;
+        background: rgba(5, 13, 28, 0.84);
+        border: 1px solid rgba(239, 199, 102, 0.42);
+        box-shadow: 0 10px 28px rgba(0, 0, 0, 0.42);
+        backdrop-filter: blur(8px);
+        will-change: transform;
+      }
+
+      .tag-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 9.5px;
+        font-weight: 700;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--gold);
+        margin-bottom: 4px;
+      }
+
+      .tag-zone {
+        color: var(--air);
+      }
+
+      .tag-alt {
+        font-family: var(--wide);
+        font-size: 28px;
+        font-weight: 700;
+        line-height: 1.05;
+        letter-spacing: -0.02em;
+        font-variant-numeric: tabular-nums;
+        color: #ffffff;
+      }
+
+      .tag-unit {
+        font-size: 13px;
+        font-weight: 500;
+        color: var(--muted);
+        margin-left: 4px;
+      }
+
+      .tag-meta {
+        margin-top: 6px;
+        padding-top: 6px;
+        border-top: 1px solid rgba(243, 246, 251, 0.12);
+        display: flex;
+        justify-content: space-between;
+        font-size: 10.5px;
+        font-variant-numeric: tabular-nums;
+        color: var(--muted);
+      }
+
+      @media (max-width: 900px) {
+        .editorial {
+          top: 20px;
+          left: 20px;
+          width: 210px;
+        }
+        .lead,
+        .alt-scale {
+          display: none;
+        }
+        .climber-tag {
+          width: 120px;
+          padding: 7px 9px;
+        }
+        .tag-alt {
+          font-size: 16px;
+        }
+        .tag-meta {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="scroll-track" aria-label="Scroll to ride the space elevator to orbit">
+      <section class="stage">
+        <canvas id="scene" class="scene-canvas" aria-hidden="true"></canvas>
+
+        <div class="hud">
+          <header class="editorial">
+            <p class="eyebrow">Equatorial Tether · 0°N 108°W</p>
+            <h1>Orbital<br />Ascent</h1>
+            <p class="lead">
+              A gold-braided carbon ribbon rises from the Pacific anchor platform
+              through the thin blue air line to geostationary dock.
+            </p>
+            <div class="phase-chip">
+              <span class="phase-dot"></span>
+              <span id="phaseLabel">Departure · Sea Anchor</span>
+            </div>
+          </header>
+
+          <aside class="alt-scale" aria-label="Tether progress">
+            <div class="scale-row">
+              <span>Ribbon Climb</span>
+              <span id="scalePct">0%</span>
+            </div>
+            <div class="scale-track"><div class="scale-fill" id="scaleFill"></div></div>
+            <div class="scale-ticks">
+              <span>0 km</span>
+              <span>12,500 km</span>
+              <span>35,786 km</span>
+            </div>
+          </aside>
+
+          <div class="climber-tag" id="climberTag" aria-label="Climber altitude readout">
+            <div class="tag-top">
+              <span>Climber Alt</span>
+              <span class="tag-zone" id="tagZone">SEA LEVEL</span>
+            </div>
+            <div class="tag-alt"><span id="altNum">0.4</span><span class="tag-unit">km</span></div>
+            <div class="tag-meta">
+              <span id="tagSpeed">120 km/h</span>
+              <span id="tagTemp">24 °C</span>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

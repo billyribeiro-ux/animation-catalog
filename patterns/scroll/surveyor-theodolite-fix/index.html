@@ -1,0 +1,812 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Fixing the Ridge — Theodolite Triangulation</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --vellum: #efe7d4;
+        --vellum-deep: #dfd2b6;
+        --sheet: #f7f1e3;
+        --iron: #231e18;
+        --sepia: #6b5c47;
+        --sepia-soft: #b8aa92;
+        --sight: #b83226;
+        --sight-soft: rgba(184, 50, 38, 0.12);
+        --brass-hi: #f0da9a;
+        --brass-mid: #b98c3c;
+        --brass-dk: #6f4e19;
+      }
+
+      html,
+      body {
+        margin: 0;
+        background: var(--vellum);
+        color: var(--iron);
+        font-family: var(--sans);
+      }
+
+      .track {
+        height: 460vh;
+        position: relative;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background:
+          radial-gradient(circle at 26% 58%, rgba(255, 250, 236, 0.65), transparent 52%),
+          radial-gradient(circle at 75% 40%, rgba(255, 251, 240, 0.55), transparent 58%),
+          linear-gradient(155deg, #f3ecdc 0%, #ebe1c9 54%, #dfd2b5 100%);
+      }
+
+      .stage::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background-image:
+          linear-gradient(rgba(107, 92, 71, 0.055) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(107, 92, 71, 0.055) 1px, transparent 1px);
+        background-size: 64px 64px;
+      }
+
+      .scene-svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        max-width: none;
+        display: block;
+      }
+
+      .header {
+        position: absolute;
+        top: 28px;
+        left: 42px;
+        max-width: 390px;
+        z-index: 4;
+        pointer-events: none;
+      }
+
+      .eyebrow {
+        font-family: var(--sans);
+        font-size: 10.5px;
+        font-weight: 600;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: var(--sight);
+        margin: 0 0 8px;
+      }
+
+      .title {
+        font-family: var(--serif);
+        font-weight: 600;
+        font-size: clamp(28px, 3.1vw, 42px);
+        line-height: 1.02;
+        letter-spacing: -0.02em;
+        margin: 0 0 10px;
+        color: var(--iron);
+      }
+
+      .deck {
+        font-family: var(--sans);
+        font-size: 13px;
+        line-height: 1.48;
+        color: #4f4435;
+        margin: 0;
+        max-width: 350px;
+      }
+
+      .readout {
+        position: absolute;
+        top: 28px;
+        right: 42px;
+        z-index: 4;
+        display: flex;
+        align-items: stretch;
+        background: rgba(249, 244, 232, 0.92);
+        border: 1px solid rgba(35, 30, 24, 0.22);
+        box-shadow: 0 8px 22px rgba(35, 30, 24, 0.08);
+        pointer-events: none;
+      }
+
+      .readout-cell {
+        padding: 10px 16px;
+        border-right: 1px solid rgba(35, 30, 24, 0.14);
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+        min-width: 96px;
+      }
+
+      .readout-cell:last-child {
+        border-right: 0;
+        min-width: 118px;
+      }
+
+      .readout-label {
+        font-size: 9px;
+        font-weight: 600;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--sepia);
+      }
+
+      .readout-val {
+        font-family: var(--sans);
+        font-size: 16px;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        color: var(--iron);
+        line-height: 1.1;
+      }
+
+      .readout-val.accent {
+        color: var(--sight);
+      }
+
+      .footer-bar {
+        position: absolute;
+        left: 42px;
+        right: 42px;
+        bottom: 20px;
+        z-index: 4;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        pointer-events: none;
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--sepia);
+      }
+
+      .progress-track {
+        width: 180px;
+        height: 2px;
+        background: rgba(35, 30, 24, 0.15);
+        position: relative;
+        overflow: hidden;
+      }
+
+      .progress-fill {
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 100%;
+        background: var(--sight);
+        transform-origin: left center;
+        transform: scaleX(0);
+      }
+
+      .phase-note {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .phase-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--sight);
+        display: inline-block;
+      }
+
+      .svg-label {
+        font-family: var(--sans);
+        fill: var(--iron);
+      }
+
+      .svg-serif {
+        font-family: var(--serif);
+        fill: var(--iron);
+      }
+
+      @media (max-width: 760px) {
+        .header {
+          top: 16px;
+          left: 18px;
+          max-width: 240px;
+        }
+        .title {
+          font-size: 24px;
+        }
+        .deck {
+          display: none;
+        }
+        .readout {
+          top: 16px;
+          right: 18px;
+        }
+        .readout-cell {
+          padding: 7px 10px;
+          min-width: 70px;
+        }
+        .readout-val {
+          font-size: 13px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="track" id="track">
+      <section class="stage" aria-label="Survey party triangulation plate">
+        <header class="header">
+          <p class="eyebrow">Ordnance Triangulation · Sheet IV</p>
+          <h1 class="title">Fixing the Ridge</h1>
+          <p class="deck">
+            A brass transit pans between valley benchmarks as vermilion sight lines converge and
+            stamp each summit into the net.
+          </p>
+        </header>
+
+        <aside class="readout" aria-live="polite">
+          <div class="readout-cell">
+            <span class="readout-label">Azimuth</span>
+            <span class="readout-val" id="ro-az">042.6°</span>
+          </div>
+          <div class="readout-cell">
+            <span class="readout-label">Peaks Fixed</span>
+            <span class="readout-val accent" id="ro-fixed">0 / 3</span>
+          </div>
+          <div class="readout-cell">
+            <span class="readout-label">Field Status</span>
+            <span class="readout-val" id="ro-status">BASE SIGHT</span>
+          </div>
+        </aside>
+
+        <svg
+          class="scene-svg"
+          id="scene"
+          viewBox="0 0 1280 720"
+          preserveAspectRatio="xMidYMid meet"
+          role="img"
+          aria-label="Brass theodolite sighting three ridge summits onto a vellum topographic map"
+        >
+          <defs>
+            <linearGradient id="brassBody" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#f2dfa6" />
+              <stop offset="32%" stop-color="#c99b44" />
+              <stop offset="68%" stop-color="#8c6322" />
+              <stop offset="100%" stop-color="#e1bd6c" />
+            </linearGradient>
+            <linearGradient id="brassVert" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#7c561c" />
+              <stop offset="35%" stop-color="#e5c676" />
+              <stop offset="72%" stop-color="#b88836" />
+              <stop offset="100%" stop-color="#654516" />
+            </linearGradient>
+            <linearGradient id="tripodWood" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#5d4227" />
+              <stop offset="50%" stop-color="#86613b" />
+              <stop offset="100%" stop-color="#48321c" />
+            </linearGradient>
+            <linearGradient id="sheetGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#fbf7ec" />
+              <stop offset="60%" stop-color="#f4ebd7" />
+              <stop offset="100%" stop-color="#eae0c7" />
+            </linearGradient>
+            <radialGradient id="glassTint" cx="35%" cy="35%" r="65%">
+              <stop offset="0%" stop-color="#dff0ec" />
+              <stop offset="65%" stop-color="#8cb0a9" />
+              <stop offset="100%" stop-color="#486660" />
+            </radialGradient>
+            <filter id="sheetShadow" x="-6%" y="-6%" width="114%" height="118%">
+              <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#2a2117" flood-opacity="0.16" />
+            </filter>
+            <clipPath id="sheetClip">
+              <rect x="428" y="138" width="808" height="516" rx="2" />
+            </clipPath>
+          </defs>
+
+          <!-- Vellum sheet frame -->
+          <g filter="url(#sheetShadow)">
+            <rect
+              x="428"
+              y="138"
+              width="808"
+              height="516"
+              rx="2"
+              fill="url(#sheetGrad)"
+              stroke="#6b5c47"
+              stroke-width="1.2"
+            />
+          </g>
+          <rect
+            x="442"
+            y="152"
+            width="780"
+            height="488"
+            fill="none"
+            stroke="#3a3126"
+            stroke-width="1.1"
+            stroke-opacity="0.7"
+          />
+          <rect
+            x="447"
+            y="157"
+            width="770"
+            height="478"
+            fill="none"
+            stroke="#6b5c47"
+            stroke-width="0.6"
+            stroke-opacity="0.6"
+          />
+
+          <!-- Brass drawing pins -->
+          <g fill="url(#brassVert)" stroke="#5c4218" stroke-width="0.7">
+            <circle cx="446" cy="148" r="5.5" />
+            <circle cx="1218" cy="148" r="5.5" />
+            <circle cx="446" cy="644" r="5.5" />
+            <circle cx="1218" cy="644" r="5.5" />
+          </g>
+
+          <!-- Clipped topographic map interior -->
+          <g clip-path="url(#sheetClip)">
+            <!-- Subtle map grid ticks -->
+            <g id="map-grid" stroke="#8a7a63" stroke-opacity="0.18" stroke-width="0.8"></g>
+
+            <!-- Hand-drawn topographic contour lines -->
+            <g id="contours" fill="none" stroke="#84725a" stroke-linecap="round"></g>
+
+            <!-- Subtle ridge crest spine -->
+            <path
+              d="M 505 342 C 560 326, 608 292, 650 262 C 708 220, 772 204, 836 206 C 912 208, 976 238, 1052 248 C 1106 256, 1148 278, 1190 314"
+              fill="none"
+              stroke="#5c4e3b"
+              stroke-width="1.4"
+              stroke-dasharray="5 5"
+              stroke-opacity="0.55"
+            />
+
+            <!-- Sheet compass rose (bottom-left of sheet) -->
+            <g transform="translate(508, 535)" opacity="0.82">
+              <circle r="36" fill="none" stroke="#6b5c47" stroke-width="0.9" />
+              <circle r="29" fill="none" stroke="#6b5c47" stroke-width="0.6" stroke-dasharray="2 3" />
+              <path d="M0,-42 L5,-6 L0,0 L-5,-6 Z" fill="#b83226" />
+              <path d="M0,42 L5,6 L0,0 L-5,6 Z" fill="#3a3126" />
+              <path d="M-42,0 L-6,5 L0,0 L-6,-5 Z" fill="#3a3126" opacity="0.65" />
+              <path d="M42,0 L6,5 L0,0 L6,-5 Z" fill="#3a3126" opacity="0.65" />
+              <text
+                y="-47"
+                text-anchor="middle"
+                font-size="9.5"
+                font-weight="700"
+                letter-spacing="0.1em"
+                fill="#b83226"
+              >
+                N
+              </text>
+              <text y="55" text-anchor="middle" font-size="8" font-weight="600" fill="#6b5c47">
+                MAG 12.4°E
+              </text>
+            </g>
+
+            <!-- Scale bar (sheet top-left inside border) -->
+            <g transform="translate(468, 180)">
+              <text font-size="8.5" font-weight="600" letter-spacing="0.14em" fill="#6b5c47">
+                SCALE 1 : 25,000
+              </text>
+              <g transform="translate(0, 8)">
+                <rect x="0" y="0" width="32" height="4" fill="#3a3126" />
+                <rect x="32" y="0" width="32" height="4" fill="#f7f1e3" stroke="#3a3126" stroke-width="0.8" />
+                <rect x="64" y="0" width="32" height="4" fill="#3a3126" />
+                <rect x="96" y="0" width="32" height="4" fill="#f7f1e3" stroke="#3a3126" stroke-width="0.8" />
+                <text x="0" y="15" font-size="8" fill="#6b5c47">0</text>
+                <text x="64" y="15" text-anchor="middle" font-size="8" fill="#6b5c47">1 km</text>
+                <text x="128" y="15" text-anchor="end" font-size="8" fill="#6b5c47">2 km</text>
+              </g>
+            </g>
+
+            <!-- Baseline connecting benchmarks BM-A and BM-B -->
+            <line
+              id="baseline"
+              x1="600"
+              y1="478"
+              x2="996"
+              y2="466"
+              stroke="#2b241d"
+              stroke-width="1.8"
+            />
+            <text
+              x="798"
+              y="492"
+              text-anchor="middle"
+              font-size="9.5"
+              font-weight="600"
+              letter-spacing="0.12em"
+              fill="#3d342a"
+            >
+              DATUM BASELINE · 3.12 KM
+            </text>
+
+            <!-- Triangulated facet fills (fade in as each peak fixes) -->
+            <g id="tri-facets">
+              <polygon
+                id="facet-0"
+                points="600,478 996,466 648,266"
+                fill="rgba(184, 50, 38, 0.085)"
+                opacity="0"
+              />
+              <polygon
+                id="facet-1"
+                points="600,478 996,466 842,208"
+                fill="rgba(184, 50, 38, 0.105)"
+                opacity="0"
+              />
+              <polygon
+                id="facet-2"
+                points="996,466 842,208 1068,252"
+                fill="rgba(184, 50, 38, 0.095)"
+                opacity="0"
+              />
+              <polygon
+                id="facet-ridge-0"
+                points="648,266 842,208 600,478"
+                fill="rgba(185, 140, 60, 0.07)"
+                opacity="0"
+              />
+            </g>
+
+            <!-- Triangulation network locked chords -->
+            <g id="net-chords" fill="none" stroke-linecap="round"></g>
+
+            <!-- Benchmark sight rays converging on active target peak -->
+            <g id="bench-rays">
+              <line
+                id="ray-bma"
+                x1="600"
+                y1="478"
+                x2="600"
+                y2="478"
+                stroke="#b83226"
+                stroke-width="1.6"
+                stroke-dasharray="7 5"
+                opacity="0"
+              />
+              <line
+                id="ray-bmb"
+                x1="996"
+                y1="466"
+                x2="996"
+                y2="466"
+                stroke="#b83226"
+                stroke-width="1.6"
+                stroke-dasharray="7 5"
+                opacity="0"
+              />
+            </g>
+
+            <!-- Chord distance annotations -->
+            <g id="chord-labels" font-size="9" font-weight="600" fill="#7c2820"></g>
+
+            <!-- Known benchmarks BM-A & BM-B -->
+            <g id="bm-a" transform="translate(600, 478)">
+              <circle r="11" fill="#f7f1e3" stroke="#231e18" stroke-width="1.5" />
+              <polygon points="0,-6 6,5 -6,5" fill="#231e18" />
+              <rect x="-46" y="14" width="92" height="20" fill="#f7f1e3" fill-opacity="0.9" />
+              <text
+                y="27"
+                text-anchor="middle"
+                font-size="9.5"
+                font-weight="700"
+                letter-spacing="0.08em"
+                fill="#231e18"
+              >
+                BM-A · STA. I
+              </text>
+            </g>
+
+            <g id="bm-b" transform="translate(996, 466)">
+              <circle r="11" fill="#f7f1e3" stroke="#231e18" stroke-width="1.5" />
+              <polygon points="0,-6 6,5 -6,5" fill="#231e18" />
+              <rect x="-48" y="14" width="96" height="20" fill="#f7f1e3" fill-opacity="0.9" />
+              <text
+                y="27"
+                text-anchor="middle"
+                font-size="9.5"
+                font-weight="700"
+                letter-spacing="0.08em"
+                fill="#231e18"
+              >
+                BM-B · STA. II
+              </text>
+            </g>
+
+            <!-- Three target ridge summits (populated by JS for crisp state updates) -->
+            <g id="peaks-layer"></g>
+
+            <!-- Moving optical bullseye reticle on the sheet -->
+            <g id="reticle" transform="translate(600, 478)">
+              <circle r="20" fill="none" stroke="#b83226" stroke-width="1.2" stroke-opacity="0.85" />
+              <circle r="10" fill="none" stroke="#b83226" stroke-width="1.1" stroke-dasharray="3 3" />
+              <line x1="-26" y1="0" x2="-12" y2="0" stroke="#b83226" stroke-width="1.1" />
+              <line x1="12" y1="0" x2="26" y2="0" stroke="#b83226" stroke-width="1.1" />
+              <line x1="0" y1="-26" x2="0" y2="-12" stroke="#b83226" stroke-width="1.1" />
+              <line x1="0" y1="12" x2="0" y2="26" stroke="#b83226" stroke-width="1.1" />
+            </g>
+
+            <!-- Official red survey verification stamp (appears at end) -->
+            <g id="sheet-stamp" transform="translate(1118, 562) rotate(-7)" opacity="0">
+              <rect
+                x="-68"
+                y="-26"
+                width="136"
+                height="52"
+                rx="3"
+                fill="rgba(247, 241, 227, 0.92)"
+                stroke="#b83226"
+                stroke-width="2.2"
+              />
+              <rect
+                x="-63"
+                y="-21"
+                width="126"
+                height="42"
+                rx="1.5"
+                fill="none"
+                stroke="#b83226"
+                stroke-width="0.9"
+              />
+              <text
+                y="-4"
+                text-anchor="middle"
+                font-size="10.5"
+                font-weight="700"
+                letter-spacing="0.18em"
+                fill="#b83226"
+              >
+                NET VERIFIED
+              </text>
+              <text
+                y="12"
+                text-anchor="middle"
+                font-size="8.2"
+                font-weight="600"
+                letter-spacing="0.14em"
+                fill="#8e281f"
+              >
+                SHEET IV · 3 FIXES
+              </text>
+            </g>
+
+            <!-- Elevation profile strip along bottom edge of vellum sheet -->
+            <g id="elev-strip" transform="translate(596, 562)">
+              <rect
+                x="0"
+                y="0"
+                width="426"
+                height="62"
+                fill="#f0e6cf"
+                fill-opacity="0.72"
+                stroke="#6b5c47"
+                stroke-width="0.75"
+              />
+              <line x1="12" y1="46" x2="414" y2="46" stroke="#6b5c47" stroke-width="0.7" />
+              <text x="12" y="13" font-size="8" font-weight="600" letter-spacing="0.14em" fill="#6b5c47">
+                RIDGE PROFILE · ELEV. METERS
+              </text>
+              <path
+                d="M 14 46 L 62 34 L 116 25 L 184 29 L 236 17 L 310 28 L 368 22 L 412 46"
+                fill="rgba(107, 92, 71, 0.14)"
+                stroke="#6b5c47"
+                stroke-width="1.2"
+              />
+              <path
+                id="elev-active"
+                d="M 14 46 L 62 34 L 116 25 L 184 29 L 236 17 L 310 28 L 368 22 L 412 46"
+                fill="none"
+                stroke="#b83226"
+                stroke-width="1.9"
+              />
+              <circle id="ep-0" cx="116" cy="25" r="3.5" fill="#f7f1e3" stroke="#6b5c47" stroke-width="1.2" />
+              <circle id="ep-1" cx="236" cy="17" r="3.5" fill="#f7f1e3" stroke="#6b5c47" stroke-width="1.2" />
+              <circle id="ep-2" cx="368" cy="22" r="3.5" fill="#f7f1e3" stroke="#6b5c47" stroke-width="1.2" />
+              <text x="116" y="57" text-anchor="middle" font-size="7.5" fill="#5c4e3b">1,488 m</text>
+              <text x="236" y="57" text-anchor="middle" font-size="7.5" fill="#5c4e3b">1,842 m</text>
+              <text x="368" y="57" text-anchor="middle" font-size="7.5" fill="#5c4e3b">1,695 m</text>
+            </g>
+          </g>
+
+          <!-- Primary vermilion sight line from theodolite objective lens to active target -->
+          <g id="transit-sight-group">
+            <line
+              id="transit-ray-glow"
+              x1="230"
+              y1="382"
+              x2="600"
+              y2="478"
+              stroke="rgba(184, 50, 38, 0.22)"
+              stroke-width="7"
+              stroke-linecap="round"
+            />
+            <line
+              id="transit-ray"
+              x1="230"
+              y1="382"
+              x2="600"
+              y2="478"
+              stroke="#b83226"
+              stroke-width="2"
+              stroke-linecap="round"
+            />
+          </g>
+
+          <!-- Azimuth fan protractor beside the theodolite -->
+          <g transform="translate(216, 386)">
+            <path
+              id="az-arc-bg"
+              d="M 0 0 L 146 -40 A 151 151 0 0 1 146 38 Z"
+              fill="rgba(184, 50, 38, 0.05)"
+              stroke="rgba(107, 92, 71, 0.28)"
+              stroke-width="0.9"
+              stroke-dasharray="3 4"
+            />
+            <circle
+              r="116"
+              fill="none"
+              stroke="#6b5c47"
+              stroke-width="0.9"
+              stroke-opacity="0.3"
+              stroke-dasharray="2 5"
+            />
+            <g id="az-ticks"></g>
+          </g>
+
+          <!-- Detailed Brass Theodolite / Transit Assembly -->
+          <g id="theodolite">
+            <!-- Ground contact shadow -->
+            <ellipse cx="216" cy="656" rx="112" ry="12" fill="rgba(42, 33, 23, 0.14)" />
+
+            <!-- Wooden Tripod Legs -->
+            <path d="M 192 482 L 106 654 L 122 656 L 204 484 Z" fill="url(#tripodWood)" stroke="#3e2a17" stroke-width="0.9" />
+            <path d="M 240 482 L 326 654 L 310 656 L 228 484 Z" fill="url(#tripodWood)" stroke="#3e2a17" stroke-width="0.9" />
+            <path d="M 210 486 L 208 662 L 224 662 L 222 486 Z" fill="url(#tripodWood)" stroke="#3e2a17" stroke-width="0.9" />
+            <!-- Brass ferrules at feet -->
+            <polygon points="104,650 124,652 112,664" fill="url(#brassVert)" />
+            <polygon points="328,650 308,652 320,664" fill="url(#brassVert)" />
+            <polygon points="206,657 226,657 216,668" fill="url(#brassVert)" />
+
+            <!-- Plumb bob hanging beneath tripod head -->
+            <line x1="216" y1="490" x2="216" y2="574" stroke="#6b5c47" stroke-width="0.9" stroke-dasharray="3 2" />
+            <polygon points="216,590 211,574 221,574" fill="url(#brassVert)" stroke="#5c4218" stroke-width="0.6" />
+
+            <!-- Tripod crown head -->
+            <rect x="170" y="472" width="92" height="16" rx="3" fill="url(#brassBody)" stroke="#5c4218" stroke-width="1" />
+            <rect x="178" y="486" width="76" height="8" rx="1.5" fill="#7c561c" />
+
+            <!-- Three brass leveling foot screws -->
+            <g fill="url(#brassVert)" stroke="#5c4218" stroke-width="0.7">
+              <rect x="180" y="448" width="9" height="24" />
+              <ellipse cx="184.5" cy="462" rx="8" ry="3.5" />
+              <rect x="243" y="448" width="9" height="24" />
+              <ellipse cx="247.5" cy="462" rx="8" ry="3.5" />
+              <rect x="211.5" y="452" width="9" height="20" />
+              <ellipse cx="216" cy="464" rx="7.5" ry="3.2" />
+            </g>
+
+            <!-- Horizontal graduated azimuth plate -->
+            <ellipse cx="216" cy="446" rx="56" ry="12" fill="url(#brassBody)" stroke="#5c4218" stroke-width="1.1" />
+            <ellipse cx="216" cy="441" rx="48" ry="9" fill="#e8cf8d" stroke="#7c561c" stroke-width="0.8" />
+            <!-- Rotating vernier ring ticks indicator -->
+            <rect
+              id="vernier-marker"
+              x="213"
+              y="432"
+              width="6"
+              height="10"
+              rx="1"
+              fill="#b83226"
+            />
+
+            <!-- Spirit level vial -->
+            <rect x="196" y="427" width="40" height="7" rx="3.5" fill="#d9e8dc" stroke="#5c4218" stroke-width="0.9" />
+            <rect id="level-bubble" x="210" y="428.5" width="12" height="4" rx="2" fill="#5e9a6d" />
+
+            <!-- A-frame brass standards supporting trunnion axis -->
+            <path d="M 186 439 L 204 386 L 214 386 L 198 439 Z" fill="url(#brassVert)" stroke="#5c4218" stroke-width="0.9" />
+            <path d="M 246 439 L 228 386 L 218 386 L 234 439 Z" fill="url(#brassVert)" stroke="#5c4218" stroke-width="0.9" />
+
+            <!-- Vertical graduated degree circle -->
+            <circle cx="216" cy="386" r="32" fill="none" stroke="url(#brassBody)" stroke-width="7" />
+            <circle cx="216" cy="386" r="35.5" fill="none" stroke="#5c4218" stroke-width="0.8" />
+            <circle cx="216" cy="386" r="28.5" fill="none" stroke="#5c4218" stroke-width="0.7" />
+            <g stroke="#5c4218" stroke-width="0.7">
+              <line x1="216" y1="354" x2="216" y2="418" />
+              <line x1="184" y1="386" x2="248" y2="386" />
+            </g>
+
+            <!-- Pivoting Brass Telescope Barrel -->
+            <g id="telescope" transform="translate(216, 386) rotate(-14)">
+              <!-- Focus knob underneath -->
+              <circle cx="24" cy="14" r="6.5" fill="url(#brassVert)" stroke="#5c4218" stroke-width="0.9" />
+              <circle cx="24" cy="14" r="2.6" fill="#5c4218" />
+              <!-- Eyepiece section -->
+              <rect x="-64" y="-7.5" width="22" height="15" rx="2" fill="url(#brassBody)" stroke="#5c4218" stroke-width="0.9" />
+              <rect x="-71" y="-9.5" width="8" height="19" rx="2" fill="#3a2f22" stroke="#221a12" stroke-width="0.8" />
+              <!-- Main tapered barrel -->
+              <polygon
+                points="-42,-9 46,-14 46,14 -42,9"
+                fill="url(#brassBody)"
+                stroke="#5c4218"
+                stroke-width="1"
+              />
+              <!-- Brass collar rings -->
+              <rect x="-12" y="-12" width="7" height="24" rx="1" fill="url(#brassVert)" stroke="#5c4218" stroke-width="0.7" />
+              <rect x="44" y="-16" width="12" height="32" rx="1.5" fill="url(#brassVert)" stroke="#5c4218" stroke-width="0.9" />
+              <!-- Sun hood / objective shade -->
+              <rect x="56" y="-15" width="24" height="30" rx="1" fill="url(#brassBody)" stroke="#5c4218" stroke-width="0.9" />
+              <!-- Optical lens glint -->
+              <ellipse cx="80" cy="0" rx="3.2" ry="13.5" fill="url(#glassTint)" stroke="#3e3325" stroke-width="0.9" />
+              <!-- Top spirit vial & iron sight vane -->
+              <rect x="-6" y="-19" width="28" height="5" rx="2" fill="#d9e8dc" stroke="#5c4218" stroke-width="0.7" />
+              <line x1="68" y1="-15" x2="68" y2="-22" stroke="#2b241d" stroke-width="1.3" />
+              <circle cx="68" cy="-23.5" r="2" fill="#b83226" />
+              <!-- Center trunnion pivot cap -->
+              <circle cx="0" cy="0" r="9" fill="url(#brassVert)" stroke="#5c4218" stroke-width="1" />
+              <circle cx="0" cy="0" r="3.5" fill="#5c4218" />
+            </g>
+
+            <!-- Instrument plate label cleanly positioned above the transit protractor -->
+            <text
+              x="216"
+              y="246"
+              text-anchor="middle"
+              font-size="9.2"
+              font-weight="700"
+              letter-spacing="0.18em"
+              fill="#5c4e3b"
+            >
+              5″ VERNIER TRANSIT · STA. ZERO
+            </text>
+          </g>
+        </svg>
+
+        <footer class="footer-bar">
+          <div class="phase-note">
+            <span class="phase-dot"></span>
+            <span id="phase-caption">Stage 01 — Sighting benchmark BM-A</span>
+          </div>
+          <div class="progress-track" aria-hidden="true">
+            <div class="progress-fill" id="progress-fill"></div>
+          </div>
+        </footer>
+      </section>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

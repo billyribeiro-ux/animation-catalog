@@ -1,0 +1,363 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Panopticon Radial Plan</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --pn-bg: #0e1318;
+        --pn-ink: #ebe5d8;
+        --pn-muted: rgba(235, 229, 216, 0.64);
+        --pn-amber: #e6ac4e;
+        --pn-teal: #5c98a8;
+        --pn-rule: rgba(235, 229, 216, 0.14);
+      }
+
+      body {
+        background: var(--pn-bg);
+        color: var(--pn-ink);
+        overflow-x: hidden;
+      }
+
+      .scroll-track {
+        position: relative;
+        height: 480vh;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        background:
+          radial-gradient(circle at 64% 50%, #16202a 0%, #0e1318 68%, #0a0e12 100%);
+      }
+
+      .grid-bg {
+        position: absolute;
+        inset: 0;
+        background-image:
+          linear-gradient(to right, rgba(160, 188, 204, 0.045) 1px, transparent 1px),
+          linear-gradient(to bottom, rgba(160, 188, 204, 0.045) 1px, transparent 1px);
+        background-size: 32px 32px;
+        pointer-events: none;
+      }
+
+      #plan {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+
+      .copy {
+        position: absolute;
+        top: clamp(28px, 6vh, 54px);
+        left: clamp(26px, 3.6vw, 48px);
+        width: min(350px, 32vw);
+        z-index: 3;
+        pointer-events: none;
+      }
+
+      .kicker {
+        font-family: var(--sans);
+        font-size: 10.5px;
+        font-weight: 600;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--pn-amber);
+        margin: 0 0 12px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .kicker::before {
+        content: '';
+        width: 22px;
+        height: 1px;
+        background: var(--pn-amber);
+      }
+
+      h1 {
+        font-family: var(--serif);
+        font-weight: 500;
+        font-size: clamp(28px, 3.6vw, 48px);
+        line-height: 1.04;
+        letter-spacing: -0.02em;
+        margin: 0 0 14px;
+        color: var(--pn-ink);
+      }
+
+      .deck {
+        font-family: var(--sans);
+        font-size: clamp(12.5px, 1.08vw, 14.5px);
+        line-height: 1.56;
+        color: var(--pn-muted);
+        margin: 0 0 24px;
+      }
+
+      .ring-list {
+        border-top: 1px solid var(--pn-rule);
+        padding-top: 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 9px;
+      }
+
+      .ring-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 11px;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: rgba(235, 229, 216, 0.44);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .ring-row.is-lit {
+        color: var(--pn-ink);
+      }
+
+      .ring-tag {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .ring-swatch {
+        width: 8px;
+        height: 8px;
+        border: 1px solid rgba(235, 229, 216, 0.3);
+        background: transparent;
+      }
+
+      .ring-row.is-lit .ring-swatch {
+        background: var(--pn-amber);
+        border-color: var(--pn-amber);
+      }
+
+      .ring-row.is-done .ring-swatch {
+        background: var(--pn-teal);
+        border-color: var(--pn-teal);
+      }
+
+      .stats-panel {
+        position: absolute;
+        left: clamp(26px, 3.6vw, 48px);
+        bottom: clamp(26px, 5.2vh, 46px);
+        width: min(350px, 32vw);
+        border-top: 1px solid var(--pn-rule);
+        padding-top: 16px;
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 12px;
+        z-index: 3;
+        pointer-events: none;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .stat-label {
+        font-size: 10px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: rgba(235, 229, 216, 0.48);
+        margin-bottom: 4px;
+      }
+
+      .stat-val {
+        font-family: var(--wide);
+        font-size: clamp(16px, 1.6vw, 22px);
+        font-weight: 600;
+        color: var(--pn-ink);
+        letter-spacing: -0.01em;
+      }
+
+      .stat-val.accent {
+        color: var(--pn-amber);
+      }
+
+      .scale-chip {
+        position: absolute;
+        top: clamp(24px, 4.4vh, 38px);
+        right: clamp(24px, 3.4vw, 42px);
+        font-size: 10px;
+        letter-spacing: 0.15em;
+        text-transform: uppercase;
+        color: rgba(235, 229, 216, 0.62);
+        border: 1px solid var(--pn-rule);
+        background: rgba(14, 19, 24, 0.72);
+        padding: 7px 11px;
+        z-index: 3;
+        pointer-events: none;
+      }
+
+      .svg-label {
+        font-family: var(--wide);
+        font-size: 13px;
+        font-weight: 600;
+        letter-spacing: 0.12em;
+        fill: rgba(235, 229, 216, 0.42);
+      }
+
+      .svg-tick-label {
+        font-family: var(--sans);
+        font-size: 9px;
+        letter-spacing: 0.08em;
+        fill: rgba(235, 229, 216, 0.34);
+      }
+
+      @media (max-width: 720px) {
+        .deck,
+        .ring-list,
+        .scale-chip {
+          display: none;
+        }
+        .copy {
+          width: 48vw;
+        }
+        .stats-panel {
+          width: 80vw;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="scroll-track" aria-label="Panopticon radial inspection plan">
+      <div class="stage">
+        <div class="grid-bg"></div>
+
+        <svg id="plan" viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Six-wing circular inspection-house plan">
+          <defs>
+            <radialGradient id="beamGrad" cx="0%" cy="50%" r="100%" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#f6c96c" stop-opacity="0.58" />
+              <stop offset="48%" stop-color="#e5a646" stop-opacity="0.28" />
+              <stop offset="100%" stop-color="#e5a646" stop-opacity="0.03" />
+            </radialGradient>
+            <radialGradient id="fullGlow" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#e5a646" stop-opacity="0.26" />
+              <stop offset="68%" stop-color="#5c98a8" stop-opacity="0.1" />
+              <stop offset="100%" stop-color="#0e1318" stop-opacity="0" />
+            </radialGradient>
+            <filter id="softGlow" x="-30%" y="-30%" width="160%" height="160%">
+              <feGaussianBlur stdDeviation="4" result="b" />
+              <feMerge>
+                <feMergeNode in="b" />
+                <feMergeNode in="SourceGraphic" />
+              </feMerge>
+            </filter>
+          </defs>
+
+          <circle id="radial-aura" cx="826" cy="360" r="306" fill="url(#fullGlow)" opacity="0" />
+
+          <!-- Drafting registration rings & degree ticks -->
+          <g id="drafting-frame"></g>
+
+          <!-- Six radiating masonry wings × 3 shutter rings × 2 bays -->
+          <g id="wings-layer"></g>
+
+          <!-- Sightline rays drawn from hub to inspected cells -->
+          <g id="sightlines-layer"></g>
+
+          <!-- Outer perimeter wall arc markers & Roman wing numerals -->
+          <g id="labels-layer"></g>
+
+          <!-- Rotating central eye tower -->
+          <g id="tower-group" transform="translate(826 360)">
+            <!-- Active inspection lantern cone -->
+            <path id="watch-beam" d="M 0 0 L 266 -116 A 290 290 0 0 1 266 116 Z" fill="url(#beamGrad)" />
+            <line id="beam-edge-a" x1="0" y1="0" x2="266" y2="-116" stroke="#f0be64" stroke-opacity="0.55" stroke-width="1" stroke-dasharray="4 4" />
+            <line id="beam-edge-b" x1="0" y1="0" x2="266" y2="116" stroke="#f0be64" stroke-opacity="0.55" stroke-width="1" stroke-dasharray="4 4" />
+            <line id="beam-axis" x1="0" y1="0" x2="274" y2="0" stroke="#f8d284" stroke-opacity="0.85" stroke-width="1.2" />
+
+            <!-- Lantern rotating brass turret -->
+            <circle cx="0" cy="0" r="56" fill="#13191f" stroke="#c89a4d" stroke-width="1.8" />
+            <circle cx="0" cy="0" r="46" fill="none" stroke="rgba(235,229,216,0.22)" stroke-width="1" stroke-dasharray="3 5" />
+            <path d="M 38 -20 A 43 43 0 0 1 38 20" fill="none" stroke="#f3c674" stroke-width="5" stroke-linecap="round" filter="url(#softGlow)" />
+            <path d="M -38 -20 A 43 43 0 0 0 -38 20" fill="none" stroke="rgba(235,229,216,0.34)" stroke-width="3" stroke-linecap="round" />
+
+            <!-- Octagonal guardhouse stair plan inside tower -->
+            <polygon points="24,-10 24,10 10,24 -10,24 -24,10 -24,-10 -10,-24 10,-24" fill="#1c242c" stroke="rgba(230,172,78,0.6)" stroke-width="1.2" />
+            <line x1="-18" y1="0" x2="18" y2="0" stroke="rgba(235,229,216,0.28)" stroke-width="0.9" />
+            <line x1="0" y1="-18" x2="0" y2="18" stroke="rgba(235,229,216,0.28)" stroke-width="0.9" />
+            <!-- Optical aperture eye pointing right (rotated by JS) -->
+            <circle cx="24" cy="0" r="6" fill="#f7ce7b" stroke="#0e1318" stroke-width="1.8" />
+            <circle cx="0" cy="0" r="7" fill="#e6ac4e" />
+            <circle cx="0" cy="0" r="3" fill="#0e1318" />
+          </g>
+        </svg>
+
+        <header class="copy">
+          <p class="kicker">Plate IV · Radial Survey</p>
+          <h1>Inspection<br />house plan</h1>
+          <p class="deck">
+            Scroll pivots the central eye tower through 360°, lighting each radiating cell wing
+            and swinging open one concentric ring of iron shutters at a time.
+          </p>
+          <div class="ring-list">
+            <div class="ring-row" id="ring-row-0">
+              <span class="ring-tag"><span class="ring-swatch"></span>Ring A · Inner Gallery</span>
+              <span id="ring-count-0">02 / 12</span>
+            </div>
+            <div class="ring-row" id="ring-row-1">
+              <span class="ring-tag"><span class="ring-swatch"></span>Ring B · Mid Tier</span>
+              <span id="ring-count-1">00 / 12</span>
+            </div>
+            <div class="ring-row" id="ring-row-2">
+              <span class="ring-tag"><span class="ring-swatch"></span>Ring C · Outer Wall</span>
+              <span id="ring-count-2">00 / 12</span>
+            </div>
+          </div>
+        </header>
+
+        <div class="scale-chip">Plan 1:250 · Level II</div>
+
+        <footer class="stats-panel">
+          <div>
+            <div class="stat-label">Bearing</div>
+            <div class="stat-val accent" id="stat-bearing">000°</div>
+          </div>
+          <div>
+            <div class="stat-label">Wings</div>
+            <div class="stat-val" id="stat-wings">1 / 6</div>
+          </div>
+          <div>
+            <div class="stat-label">Checked</div>
+            <div class="stat-val" id="stat-cells">2 / 36</div>
+          </div>
+        </footer>
+      </div>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

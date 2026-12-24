@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>CNC Router Carves Relief</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --workshop: #eae6de;
+        --workshop-edge: #d8d2c7;
+        --charcoal: #222629;
+        --charcoal-mid: #3a4045;
+        --oak-accent: #b87f3e;
+        --oak-bright: #e0b984;
+        --ink-dark: #1d2124;
+        --ink-muted: #585f64;
+      }
+
+      body {
+        background: var(--workshop);
+        color: var(--ink-dark);
+        font-family: var(--sans);
+        overflow-x: hidden;
+      }
+
+      .track {
+        position: relative;
+        height: 480vh;
+        width: 100%;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+        background:
+          radial-gradient(circle at 50% 42%, #f4f1eb 0%, var(--workshop) 58%, var(--workshop-edge) 100%);
+      }
+
+      canvas#scene {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+
+      .topbar {
+        position: absolute;
+        top: clamp(24px, 4vh, 38px);
+        left: clamp(28px, 4.5vw, 58px);
+        right: clamp(28px, 4.5vw, 58px);
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 24px;
+        z-index: 4;
+        pointer-events: none;
+      }
+
+      .copy {
+        max-width: 620px;
+      }
+
+      .eyebrow {
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--oak-accent);
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 10px;
+      }
+
+      .eyebrow::before {
+        content: '';
+        width: 20px;
+        height: 1.5px;
+        background: var(--charcoal);
+      }
+
+      h1 {
+        margin: 0 0 8px;
+        font-family: var(--wide);
+        font-weight: 700;
+        font-stretch: 110%;
+        font-size: clamp(28px, 3.3vw, 44px);
+        line-height: 1;
+        letter-spacing: -0.025em;
+        color: var(--ink-dark);
+      }
+
+      .lead {
+        margin: 0;
+        font-size: 14.5px;
+        line-height: 1.48;
+        color: var(--ink-muted);
+      }
+
+      .readout-chip {
+        flex-shrink: 0;
+        background: var(--charcoal);
+        color: #f4f1ea;
+        border-radius: 8px;
+        padding: 13px 18px;
+        display: flex;
+        align-items: center;
+        gap: 18px;
+        box-shadow: 0 12px 28px rgba(26, 30, 33, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+      }
+
+      .chip-group {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+      }
+
+      .chip-label {
+        font-size: 9.5px;
+        font-weight: 600;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: rgba(244, 241, 234, 0.56);
+      }
+
+      .chip-value {
+        font-family: var(--wide);
+        font-size: 20px;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+        font-variant-numeric: tabular-nums;
+        color: #f8f5ef;
+        line-height: 1.05;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .chip-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--oak-bright);
+      }
+
+      .chip-dot.parked {
+        background: #77b387;
+      }
+
+      .chip-divider {
+        width: 1px;
+        height: 30px;
+        background: rgba(244, 241, 234, 0.16);
+      }
+
+      .scroll-hint {
+        position: absolute;
+        left: 50%;
+        bottom: 20px;
+        transform: translateX(-50%);
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: rgba(29, 33, 36, 0.42);
+        pointer-events: none;
+        z-index: 4;
+      }
+
+      @media (max-width: 780px) {
+        .topbar {
+          flex-direction: column;
+          gap: 12px;
+        }
+        .lead {
+          display: none;
+        }
+        .readout-chip {
+          padding: 9px 14px;
+          gap: 12px;
+        }
+        .chip-value {
+          font-size: 16px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="track" id="track">
+      <section class="stage" aria-label="Scroll-driven CNC router carving a stepped oak wave relief">
+        <canvas id="scene"></canvas>
+
+        <header class="topbar">
+          <div class="copy">
+            <div class="eyebrow">3-Axis Mill · White Oak Slab</div>
+            <h1>Stepped Wave Relief</h1>
+            <p class="lead">
+              A charcoal spindle steps down across six roughing passes, carving crisp terraces
+              into solid oak until the sculpted wave panel emerges.
+            </p>
+          </div>
+
+          <div class="readout-chip" aria-live="polite">
+            <div class="chip-group">
+              <span class="chip-label">Pass</span>
+              <span class="chip-value">
+                <span class="chip-dot" id="chip-dot"></span>
+                <span id="chip-pass">01 / 06</span>
+              </span>
+            </div>
+            <div class="chip-divider"></div>
+            <div class="chip-group">
+              <span class="chip-label">Depth</span>
+              <span class="chip-value" id="chip-depth">3.0 MM</span>
+            </div>
+          </div>
+        </header>
+
+        <div class="scroll-hint">Scroll to run toolpath</div>
+      </section>
+    </div>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

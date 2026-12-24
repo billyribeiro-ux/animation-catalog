@@ -1,0 +1,615 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Marker Rail Chapter Scroller</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --sand: #efe7d9;
+        --sand-card: #e5dac5;
+        --sand-deep: #d7c7ad;
+        --terracotta: #c44f2c;
+        --terracotta-soft: rgba(196, 79, 44, 0.16);
+        --ink: #1e1a17;
+        --muted: #655a4f;
+        --hair: rgba(30, 26, 23, 0.16);
+      }
+
+      html,
+      body {
+        background: var(--sand);
+        color: var(--ink);
+        overflow-x: hidden;
+      }
+
+      .scroll-track {
+        height: 460vh;
+        position: relative;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 36px 56px 32px;
+        background:
+          radial-gradient(80% 70% at 80% 10%, rgba(196, 79, 44, 0.06), transparent 55%),
+          var(--sand);
+      }
+
+      /* Top editorial masthead */
+      .masthead {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 24px;
+        padding-bottom: 18px;
+        border-bottom: 1px solid var(--hair);
+      }
+
+      .brand-kicker {
+        font-size: 10.5px;
+        font-weight: 700;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: var(--terracotta);
+        margin: 0 0 6px;
+      }
+
+      .masthead h1 {
+        font-family: var(--wide);
+        font-weight: 700;
+        font-stretch: 112%;
+        font-size: clamp(24px, 2.4vw, 34px);
+        letter-spacing: -0.025em;
+        line-height: 1;
+        margin: 0;
+        color: var(--ink);
+      }
+
+      .masthead-meta {
+        text-align: right;
+        font-size: 11px;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--muted);
+        line-height: 1.45;
+      }
+
+      /* Pinned horizontal carousel shell */
+      .carousel-shell {
+        position: relative;
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        min-height: 0;
+        margin-top: 10px;
+      }
+
+      .scroller {
+        position: relative;
+        display: flex;
+        overflow-x: auto;
+        scroll-snap-type: x proximity;
+        scrollbar-width: none;
+        scroll-marker-group: before;
+        anchor-name: --chapter-rail;
+        width: 100%;
+        height: 468px;
+        border-radius: 16px;
+      }
+
+      .scroller::-webkit-scrollbar {
+        display: none;
+      }
+
+      /* Genuine CSS Scroll Marker Group: rail of ticks above the strip */
+      .scroller::scroll-marker-group {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        height: 46px;
+        margin: 0 72px 16px;
+        border-radius: 999px;
+      }
+
+      .chapter::scroll-marker {
+        content: "";
+        display: block;
+        width: 26px;
+        height: 5px;
+        border-radius: 999px;
+        background: rgba(30, 26, 23, 0.22);
+        cursor: pointer;
+        transition:
+          width 280ms cubic-bezier(0.22, 1, 0.36, 1),
+          height 220ms ease,
+          background-color 220ms ease;
+      }
+
+      .chapter::scroll-marker:hover {
+        background: rgba(196, 79, 44, 0.52);
+      }
+
+      .chapter::scroll-marker:target-current {
+        width: 82px;
+        height: 7px;
+        background: var(--terracotta);
+      }
+
+      /* Genuine CSS Scroll Buttons standing at both ends of the marker rail */
+      .scroller::scroll-button(left),
+      .scroller::scroll-button(right) {
+        position: absolute;
+        position-anchor: --chapter-rail;
+        bottom: calc(anchor(top) + 17px);
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        border: 1px solid rgba(30, 26, 23, 0.28);
+        background: #f5eee2;
+        color: var(--ink);
+        font-family: var(--sans);
+        font-size: 18px;
+        font-weight: 500;
+        line-height: 1;
+        display: grid;
+        place-items: center;
+        cursor: pointer;
+        transition: opacity 200ms ease, border-color 200ms ease, background-color 200ms ease;
+        z-index: 3;
+      }
+
+      .scroller::scroll-button(left) {
+        content: "←" / "Previous chapter";
+        left: anchor(left);
+      }
+
+      .scroller::scroll-button(right) {
+        content: "→" / "Next chapter";
+        right: anchor(right);
+      }
+
+      .scroller::scroll-button(*):hover:not(:disabled) {
+        border-color: var(--terracotta);
+        background: var(--terracotta);
+        color: #fffaf2;
+      }
+
+      .scroller::scroll-button(*):disabled {
+        opacity: 0.24;
+        cursor: default;
+        border-color: rgba(30, 26, 23, 0.16);
+      }
+
+      /* Individual Chapter Spreads */
+      .chapter {
+        flex: 0 0 100%;
+        width: 100%;
+        height: 100%;
+        scroll-snap-align: start;
+        display: grid;
+        grid-template-columns: 1.05fr 0.95fr;
+        background: var(--sand-card);
+        border: 1px solid var(--hair);
+        border-radius: 16px;
+        overflow: hidden;
+      }
+
+      .chapter-copy {
+        padding: 40px 44px 36px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        position: relative;
+      }
+
+      .chapter-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+
+      .chapter-region {
+        color: var(--terracotta);
+      }
+
+      .chapter-mid {
+        margin: auto 0;
+        padding: 12px 0;
+      }
+
+      .chapter-num {
+        font-family: var(--wide);
+        font-weight: 800;
+        font-stretch: 118%;
+        font-size: clamp(86px, 9.5vw, 132px);
+        line-height: 0.84;
+        letter-spacing: -0.045em;
+        color: var(--terracotta);
+        margin: 0 0 14px;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .chapter h2 {
+        font-family: var(--wide);
+        font-weight: 700;
+        font-stretch: 108%;
+        font-size: clamp(32px, 3.6vw, 48px);
+        line-height: 1;
+        letter-spacing: -0.025em;
+        margin: 0 0 14px;
+        color: var(--ink);
+      }
+
+      .chapter p {
+        font-family: var(--serif);
+        font-size: 15.5px;
+        line-height: 1.56;
+        color: #463d35;
+        margin: 0;
+        max-width: 440px;
+      }
+
+      .chapter-facts {
+        display: flex;
+        gap: 28px;
+        padding-top: 18px;
+        border-top: 1px solid var(--hair);
+        font-size: 11px;
+      }
+
+      .fact-label {
+        display: block;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--muted);
+        margin-bottom: 3px;
+      }
+
+      .fact-val {
+        font-weight: 700;
+        color: var(--ink);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .chapter-art {
+        position: relative;
+        overflow: hidden;
+        border-left: 1px solid var(--hair);
+      }
+
+      .chapter-art svg {
+        width: 100%;
+        height: 100%;
+        display: block;
+        object-fit: cover;
+      }
+
+      /* Footer hairline */
+      .footline {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding-top: 14px;
+        font-size: 10.5px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+
+      .footline strong {
+        color: var(--ink);
+      }
+
+      @media (max-width: 900px) {
+        .stage {
+          padding: 18px 20px 16px;
+        }
+        .masthead-meta,
+        .chapter-facts,
+        .footline {
+          display: none;
+        }
+        .scroller {
+          height: 360px;
+        }
+        .chapter {
+          grid-template-columns: 1fr 0.85fr;
+        }
+        .chapter-copy {
+          padding: 20px;
+        }
+        .chapter-num {
+          font-size: 54px;
+        }
+        .chapter h2 {
+          font-size: 24px;
+        }
+        .chapter p {
+          font-size: 12px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="scroll-track" aria-label="Scroll through the Mediterranean field guide chapters">
+      <section class="stage">
+        <header class="masthead">
+          <div>
+            <p class="brand-kicker">Field Guide · Issue 09</p>
+            <h1>Southern Littoral Atlas</h1>
+          </div>
+          <div class="masthead-meta">
+            Five Coastal Chapters<br />
+            38°N — 31°N · Dry Season Notes
+          </div>
+        </header>
+
+        <div class="carousel-shell">
+          <div class="scroller" id="scroller" role="region" aria-label="Guide chapters">
+            <!-- Chapter 01 -->
+            <article class="chapter">
+              <div class="chapter-copy">
+                <div class="chapter-top">
+                  <span class="chapter-region">Portugal · Interior Plain</span>
+                  <span>38.57° N · 7.91° W</span>
+                </div>
+                <div class="chapter-mid">
+                  <div class="chapter-num">01</div>
+                  <h2>Alentejo</h2>
+                  <p>
+                    Lime-washed farms sit low between cork oaks and red clay hills.
+                    At dusk the unpaved ridge roads still radiate afternoon heat
+                    above quiet whitewashed chapels.
+                  </p>
+                </div>
+                <div class="chapter-facts">
+                  <div><span class="fact-label">Distance</span><span class="fact-val">142 km</span></div>
+                  <div><span class="fact-label">Elevation</span><span class="fact-val">310 m</span></div>
+                  <div><span class="fact-label">Best Light</span><span class="fact-val">18:40</span></div>
+                </div>
+              </div>
+              <div class="chapter-art" aria-hidden="true">
+                <svg viewBox="0 0 560 468" preserveAspectRatio="xMidYMid slice">
+                  <rect width="560" height="468" fill="#e6d3b3" />
+                  <circle cx="402" cy="128" r="76" fill="#c44f2c" />
+                  <circle cx="402" cy="128" r="108" fill="none" stroke="#c44f2c" stroke-opacity="0.26" stroke-width="2" />
+                  <path d="M0 282 Q155 210 318 272 T560 248 V468 H0 Z" fill="#cfa97e" />
+                  <path d="M0 326 Q210 256 382 324 T560 302 V468 H0 Z" fill="#b3653f" />
+                  <!-- Limewashed hill town silhouette -->
+                  <rect x="130" y="228" width="66" height="48" fill="#f5efe3" />
+                  <polygon points="122,228 163,204 204,228" fill="#9e3920" />
+                  <rect x="196" y="242" width="44" height="34" fill="#efe4d0" />
+                  <rect x="210" y="254" width="10" height="22" fill="#1e1a17" />
+                  <rect x="150" y="248" width="12" height="14" fill="#1e1a17" />
+                  <!-- Cork oak silhouette -->
+                  <line x1="392" y1="278" x2="392" y2="338" stroke="#1e1a17" stroke-width="8" />
+                  <ellipse cx="392" cy="264" rx="52" ry="26" fill="#2b2621" />
+                  <path d="M0 388 Q220 342 560 398 V468 H0 Z" fill="#1e1a17" />
+                  <text x="28" y="440" fill="#efe7d9" font-size="11" font-family="Inter Var, sans-serif" letter-spacing="3">PLATE I · ÉVORA RIDGE</text>
+                </svg>
+              </div>
+            </article>
+
+            <!-- Chapter 02 -->
+            <article class="chapter">
+              <div class="chapter-copy">
+                <div class="chapter-top">
+                  <span class="chapter-region">Sicily · Volcanic Island</span>
+                  <span>36.79° N · 11.99° E</span>
+                </div>
+                <div class="chapter-mid">
+                  <div class="chapter-num">02</div>
+                  <h2>Pantelleria</h2>
+                  <p>
+                    Black basalt terraces hold low bush-vines out of the sirocco.
+                    Thick stone dammusi roofs collect winter rain beneath a wide,
+                    salt-bright channel between Sicily and Tunis.
+                  </p>
+                </div>
+                <div class="chapter-facts">
+                  <div><span class="fact-label">Circuit</span><span class="fact-val">68 km</span></div>
+                  <div><span class="fact-label">Summit</span><span class="fact-val">836 m</span></div>
+                  <div><span class="fact-label">Wind</span><span class="fact-val">NW 22 kn</span></div>
+                </div>
+              </div>
+              <div class="chapter-art" aria-hidden="true">
+                <svg viewBox="0 0 560 468" preserveAspectRatio="xMidYMid slice">
+                  <rect width="560" height="468" fill="#dfd2be" />
+                  <rect y="310" width="560" height="158" fill="#2d3a40" />
+                  <circle cx="152" cy="144" r="64" fill="#d97236" />
+                  <!-- Volcanic caldera peak -->
+                  <polygon points="40,310 218,162 296,192 414,132 544,310" fill="#262220" />
+                  <polygon points="218,162 296,192 318,310 156,310" fill="#463830" />
+                  <!-- Whitewashed dammuso domes -->
+                  <rect x="278" y="274" width="74" height="36" fill="#f4ece0" />
+                  <path d="M278 274 Q315 244 352 274 Z" fill="#fffaf2" />
+                  <rect x="307" y="289" width="16" height="21" rx="8" fill="#1e1a17" />
+                  <!-- Sea horizon stripes -->
+                  <line x1="0" y1="342" x2="560" y2="342" stroke="#efe7d9" stroke-opacity="0.24" stroke-width="2" />
+                  <line x1="88" y1="372" x2="480" y2="372" stroke="#c44f2c" stroke-opacity="0.65" stroke-width="3" />
+                  <line x1="150" y1="402" x2="412" y2="402" stroke="#efe7d9" stroke-opacity="0.18" stroke-width="2" />
+                  <text x="28" y="440" fill="#efe7d9" font-size="11" font-family="Inter Var, sans-serif" letter-spacing="3">PLATE II · CALA LEVANTE</text>
+                </svg>
+              </div>
+            </article>
+
+            <!-- Chapter 03 (Middle stop at 50%) -->
+            <article class="chapter">
+              <div class="chapter-copy">
+                <div class="chapter-top">
+                  <span class="chapter-region">Balearics · North Headland</span>
+                  <span>40.00° N · 4.08° E</span>
+                </div>
+                <div class="chapter-mid">
+                  <div class="chapter-num">03</div>
+                  <h2>Menorca</h2>
+                  <p>
+                    The bridle path skirts rust-colored slate cliffs and pale
+                    limestone coves where pine roots grip the edge. Every bend
+                    opens onto a quiet lighthouse above clear cobalt water.
+                  </p>
+                </div>
+                <div class="chapter-facts">
+                  <div><span class="fact-label">Trail</span><span class="fact-val">185 km</span></div>
+                  <div><span class="fact-label">Coves</span><span class="fact-val">26 calas</span></div>
+                  <div><span class="fact-label">Best Light</span><span class="fact-val">07:15</span></div>
+                </div>
+              </div>
+              <div class="chapter-art" aria-hidden="true">
+                <svg viewBox="0 0 560 468" preserveAspectRatio="xMidYMid slice">
+                  <rect width="560" height="468" fill="#ede2cf" />
+                  <!-- Architectural sun-arch framing the lighthouse -->
+                  <path d="M96 468 V192 A184 184 0 0 1 464 192 V468 Z" fill="#c44f2c" />
+                  <path d="M138 468 V212 A142 142 0 0 1 422 212 V468 Z" fill="#f3eadb" />
+                  <circle cx="280" cy="186" r="56" fill="#e0a968" />
+                  <!-- Sea band -->
+                  <rect x="138" y="302" width="284" height="166" fill="#1e2d34" />
+                  <!-- Cliff & lighthouse -->
+                  <polygon points="138,326 308,284 422,308 422,342 138,342" fill="#2c241f" />
+                  <polygon points="274,292 292,292 287,188 279,188" fill="#f7f1e7" />
+                  <rect x="276" y="218" width="14" height="14" fill="#c44f2c" />
+                  <rect x="276" y="250" width="14" height="14" fill="#c44f2c" />
+                  <rect x="274" y="176" width="18" height="12" fill="#1e1a17" />
+                  <!-- Light beam -->
+                  <polygon points="292,182 560,118 560,210" fill="#fff3c8" fill-opacity="0.34" />
+                  <text x="280" y="440" text-anchor="middle" fill="#f3eadb" font-size="11" font-family="Inter Var, sans-serif" letter-spacing="3">PLATE III · FAVÀRITX</text>
+                </svg>
+              </div>
+            </article>
+
+            <!-- Chapter 04 -->
+            <article class="chapter">
+              <div class="chapter-copy">
+                <div class="chapter-top">
+                  <span class="chapter-region">Greece · Mani Peninsula</span>
+                  <span>36.68° N · 22.38° E</span>
+                </div>
+                <div class="chapter-mid">
+                  <div class="chapter-num">04</div>
+                  <h2>Peloponnese</h2>
+                  <p>
+                    Tall ochre stone towers crown dry terraces of silver olive
+                    trees descending to marble pebble bays. Midday narrows to
+                    cicadas, warm wind, and deep blue colonnade shadow.
+                  </p>
+                </div>
+                <div class="chapter-facts">
+                  <div><span class="fact-label">Coast</span><span class="fact-val">118 km</span></div>
+                  <div><span class="fact-label">Ridge</span><span class="fact-val">1,080 m</span></div>
+                  <div><span class="fact-label">Season</span><span class="fact-val">May · Oct</span></div>
+                </div>
+              </div>
+              <div class="chapter-art" aria-hidden="true">
+                <svg viewBox="0 0 560 468" preserveAspectRatio="xMidYMid slice">
+                  <rect width="560" height="468" fill="#e5d6bd" />
+                  <circle cx="424" cy="108" r="54" fill="#d97b3a" />
+                  <!-- Layered mountain ranges -->
+                  <polygon points="0,334 152,184 316,282 478,196 560,248 560,468 0,468" fill="#a87c54" />
+                  <polygon points="0,356 184,234 388,332 560,262 560,468 0,468" fill="#c44f2c" />
+                  <!-- Byzantine arcade / stone tower -->
+                  <rect x="206" y="138" width="78" height="224" fill="#f3eadb" stroke="#1e1a17" stroke-width="2" />
+                  <rect x="200" y="128" width="90" height="14" fill="#1e1a17" />
+                  <rect x="234" y="172" width="22" height="36" rx="11" fill="#1e1a17" />
+                  <rect x="234" y="232" width="22" height="36" rx="11" fill="#1e1a17" />
+                  <rect x="294" y="220" width="54" height="142" fill="#e8dcc8" stroke="#1e1a17" stroke-width="2" />
+                  <!-- Foreland olive grove -->
+                  <path d="M0 364 Q240 318 560 368 V468 H0 Z" fill="#1e1a17" />
+                  <text x="28" y="440" fill="#efe7d9" font-size="11" font-family="Inter Var, sans-serif" letter-spacing="3">PLATE IV · VATHEIA</text>
+                </svg>
+              </div>
+            </article>
+
+            <!-- Chapter 05 (End stop at 100%) -->
+            <article class="chapter">
+              <div class="chapter-copy">
+                <div class="chapter-top">
+                  <span class="chapter-region">Morocco · Atlantic Medina</span>
+                  <span>31.51° N · 9.77° W</span>
+                </div>
+                <div class="chapter-mid">
+                  <div class="chapter-num">05</div>
+                  <h2>Essaouira</h2>
+                  <p>
+                    Salt-worn sandstone ramparts hold back trade winds and tall
+                    Atlantic swell. Behind the brass-studded gates, narrow alleys
+                    smell of cedar shavings, roasting cumin, and wet limestone.
+                  </p>
+                </div>
+                <div class="chapter-facts">
+                  <div><span class="fact-label">Ramparts</span><span class="fact-val">3.2 km</span></div>
+                  <div><span class="fact-label">Tide</span><span class="fact-val">3.8 m</span></div>
+                  <div><span class="fact-label">Best Light</span><span class="fact-val">19:05</span></div>
+                </div>
+              </div>
+              <div class="chapter-art" aria-hidden="true">
+                <svg viewBox="0 0 560 468" preserveAspectRatio="xMidYMid slice">
+                  <rect width="560" height="468" fill="#ebd9bd" />
+                  <circle cx="280" cy="236" r="122" fill="#c44f2c" />
+                  <!-- Crenellated sandstone ramparts -->
+                  <path d="M0 248 H44 V224 H76 V248 H108 V224 H140 V248 H172 V224 H204 V248 H236 V224 H268 V248 H300 V224 H332 V248 H364 V224 H396 V248 H428 V224 H460 V248 H492 V224 H524 V248 H560 V360 H0 Z" fill="#1e1a17" />
+                  <!-- Grand horseshoe arch gate -->
+                  <path d="M236 360 V294 A44 44 0 1 1 324 294 V360 Z" fill="#efe4d0" />
+                  <path d="M254 360 V304 A26 26 0 1 1 306 304 V360 Z" fill="#c44f2c" />
+                  <!-- Atlantic tide bands -->
+                  <rect y="360" width="560" height="108" fill="#2c3a40" />
+                  <line x1="0" y1="382" x2="560" y2="382" stroke="#efe7d9" stroke-opacity="0.32" stroke-width="2" />
+                  <line x1="0" y1="406" x2="560" y2="406" stroke="#d97236" stroke-opacity="0.6" stroke-width="2.5" />
+                  <!-- Seagull arcs -->
+                  <path d="M138 112 Q152 96 166 112 Q180 96 194 112" fill="none" stroke="#1e1a17" stroke-width="2.5" stroke-linecap="round" />
+                  <path d="M366 134 Q376 122 386 134 Q396 122 406 134" fill="none" stroke="#1e1a17" stroke-width="2" stroke-linecap="round" />
+                  <text x="28" y="440" fill="#efe7d9" font-size="11" font-family="Inter Var, sans-serif" letter-spacing="3">PLATE V · SKALA PORT</text>
+                </svg>
+              </div>
+            </article>
+          </div>
+        </div>
+
+        <footer class="footline">
+          <span>Scroll or use the rail markers &amp; arrows</span>
+          <span>Chapters <strong>01 — 05</strong> · Pure CSS Scroll Markers</span>
+        </footer>
+      </section>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

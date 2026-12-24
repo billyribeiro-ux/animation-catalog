@@ -1,0 +1,736 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Light Clock Dilation — Special Relativity</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --bg: #0f1318;
+        --bg-panel: rgba(20, 25, 32, 0.86);
+        --chalk: #f2eee6;
+        --chalk-dim: #9aa3ad;
+        --cyan: #60c9e8;
+        --amber: #ff6a2b;
+        --rule: rgba(242, 238, 230, 0.14);
+      }
+
+      html,
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--chalk);
+        font-family: var(--sans);
+      }
+
+      .track {
+        height: 460vh;
+        position: relative;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background:
+          radial-gradient(circle at 64% 34%, rgba(255, 106, 43, 0.08), transparent 44%),
+          radial-gradient(circle at 18% 36%, rgba(96, 201, 232, 0.08), transparent 42%),
+          linear-gradient(180deg, #12171d 0%, #0d1015 100%);
+      }
+
+      .stage::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background-image:
+          linear-gradient(rgba(242, 238, 230, 0.032) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(242, 238, 230, 0.032) 1px, transparent 1px);
+        background-size: 48px 48px;
+      }
+
+      .scene-svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        max-width: none;
+        display: block;
+      }
+
+      .header {
+        position: absolute;
+        top: 26px;
+        left: 44px;
+        max-width: 520px;
+        z-index: 4;
+        pointer-events: none;
+      }
+
+      .eyebrow {
+        font-size: 10.5px;
+        font-weight: 600;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: var(--amber);
+        margin: 0 0 7px;
+      }
+
+      .title {
+        font-family: var(--wide);
+        font-weight: 600;
+        font-stretch: 108%;
+        font-size: clamp(26px, 3vw, 38px);
+        line-height: 1.02;
+        letter-spacing: -0.025em;
+        margin: 0 0 8px;
+        color: var(--chalk);
+      }
+
+      .deck {
+        font-size: 13px;
+        line-height: 1.44;
+        color: var(--chalk-dim);
+        margin: 0;
+      }
+
+      .readout {
+        position: absolute;
+        top: 26px;
+        right: 44px;
+        z-index: 4;
+        display: flex;
+        align-items: stretch;
+        background: var(--bg-panel);
+        border: 1px solid var(--rule);
+        pointer-events: none;
+      }
+
+      .readout-cell {
+        padding: 10px 16px;
+        border-right: 1px solid var(--rule);
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+        min-width: 104px;
+      }
+
+      .readout-cell:last-child {
+        border-right: 0;
+        min-width: 96px;
+      }
+
+      .readout-label {
+        font-size: 9px;
+        font-weight: 600;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--chalk-dim);
+      }
+
+      .readout-val {
+        font-size: 17px;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        line-height: 1.1;
+      }
+
+      .readout-val.cyan {
+        color: var(--cyan);
+      }
+
+      .readout-val.amber {
+        color: var(--amber);
+      }
+
+      .footer-bar {
+        position: absolute;
+        left: 44px;
+        right: 44px;
+        bottom: 16px;
+        z-index: 4;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        pointer-events: none;
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--chalk-dim);
+      }
+
+      .readout-label .sym {
+        text-transform: none;
+        letter-spacing: 0.02em;
+      }
+
+      .eyebrow .sym,
+      .footer-bar .sym {
+        text-transform: none;
+        letter-spacing: 0.04em;
+      }
+
+      .progress-track {
+        width: 190px;
+        height: 2px;
+        background: rgba(242, 238, 230, 0.16);
+        position: relative;
+        overflow: hidden;
+      }
+
+      .progress-fill {
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 100%;
+        background: var(--amber);
+        transform-origin: left center;
+        transform: scaleX(0);
+      }
+
+      @media (max-width: 760px) {
+        .header {
+          top: 14px;
+          left: 16px;
+          max-width: 220px;
+        }
+        .title {
+          font-size: 22px;
+        }
+        .deck {
+          display: none;
+        }
+        .readout {
+          top: 14px;
+          right: 16px;
+        }
+        .readout-cell {
+          padding: 6px 10px;
+          min-width: 64px;
+        }
+        .readout-val {
+          font-size: 13px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="track" id="track">
+      <section class="stage" aria-label="Relativistic light clock time dilation diagram">
+        <header class="header">
+          <p class="eyebrow">Special Relativity · <span class="sym">β</span> = 0.80<span class="sym">c</span> · <span class="sym">γ</span> = 5/3</p>
+          <h1 class="title">Light Clock Dilation</h1>
+          <p class="deck">
+            Identical mirror spacing and invariant light speed force the moving railcar photon along
+            a longer diagonal — splitting proper time below.
+          </p>
+        </header>
+
+        <aside class="readout" aria-live="polite">
+          <div class="readout-cell">
+            <span class="readout-label">Platform <span class="sym">τ</span></span>
+            <span class="readout-val cyan" id="ro-tau">0.00</span>
+          </div>
+          <div class="readout-cell">
+            <span class="readout-label">Railcar <span class="sym">t′</span></span>
+            <span class="readout-val amber" id="ro-tprime">0.00</span>
+          </div>
+          <div class="readout-cell">
+            <span class="readout-label">Lorentz <span class="sym">γ</span></span>
+            <span class="readout-val">1.667</span>
+          </div>
+        </aside>
+
+        <svg
+          class="scene-svg"
+          id="scene"
+          viewBox="0 0 1280 720"
+          preserveAspectRatio="xMidYMid meet"
+          role="img"
+          aria-label="Platform and moving railcar light clocks with Minkowski twin world-lines below"
+        >
+          <defs>
+            <filter id="glowCyan" x="-80%" y="-80%" width="260%" height="260%">
+              <feGaussianBlur stdDeviation="4.5" result="blur" />
+              <feMerge>
+                <feMergeNode in="blur" />
+                <feMergeNode in="SourceGraphic" />
+              </feMerge>
+            </filter>
+            <filter id="glowAmber" x="-80%" y="-80%" width="260%" height="260%">
+              <feGaussianBlur stdDeviation="5" result="blur" />
+              <feMerge>
+                <feMergeNode in="blur" />
+                <feMergeNode in="SourceGraphic" />
+              </feMerge>
+            </filter>
+            <linearGradient id="railcarBody" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="rgba(255, 106, 43, 0.16)" />
+              <stop offset="100%" stop-color="rgba(255, 106, 43, 0.04)" />
+            </linearGradient>
+          </defs>
+
+          <!-- Upper panel frame boxes (clean architectural separation) -->
+          <rect
+            x="56"
+            y="142"
+            width="284"
+            height="268"
+            rx="3"
+            fill="rgba(19, 24, 31, 0.65)"
+            stroke="rgba(96, 201, 232, 0.25)"
+            stroke-width="1"
+          />
+          <rect
+            x="372"
+            y="142"
+            width="852"
+            height="268"
+            rx="3"
+            fill="rgba(19, 24, 31, 0.65)"
+            stroke="rgba(242, 238, 230, 0.16)"
+            stroke-width="1"
+          />
+
+          <!-- Upper panel section headers -->
+          <text
+            x="76"
+            y="166"
+            font-size="9.5"
+            font-weight="700"
+            letter-spacing="0.16em"
+            fill="#60c9e8"
+          >
+            PLATFORM CLOCK · v = 0
+          </text>
+          <text
+            x="394"
+            y="166"
+            font-size="9.5"
+            font-weight="700"
+            letter-spacing="0.16em"
+            fill="#ff6a2b"
+          >
+            MOVING RAILCAR CLOCK · v = 0.80c
+          </text>
+          <text
+            x="1202"
+            y="166"
+            text-anchor="end"
+            font-size="9"
+            font-weight="600"
+            letter-spacing="0.14em"
+            fill="#8b95a1"
+          >
+            MIRROR SPACING L = 3 UNITS
+          </text>
+
+          <!-- ===================== PLATFORM LIGHT CLOCK (x center 198) ===================== -->
+          <g id="platform-clock">
+            <!-- Vertical axis guide -->
+            <line
+              x1="198"
+              y1="200"
+              x2="198"
+              y2="356"
+              stroke="rgba(96, 201, 232, 0.25)"
+              stroke-width="1.2"
+              stroke-dasharray="4 4"
+            />
+            <!-- Height dimension bracket on left -->
+            <g stroke="#7d8994" stroke-width="1" opacity="0.7">
+              <line x1="108" y1="200" x2="108" y2="356" />
+              <line x1="102" y1="200" x2="114" y2="200" />
+              <line x1="102" y1="356" x2="114" y2="356" />
+            </g>
+            <text
+              x="96"
+              y="282"
+              text-anchor="end"
+              font-size="10"
+              font-weight="600"
+              fill="#8b95a1"
+            >
+              L
+            </text>
+
+            <!-- Top & bottom reflective mirrors -->
+            <rect x="136" y="191" width="124" height="9" rx="1.5" fill="#d9eef5" stroke="#60c9e8" stroke-width="1.2" />
+            <rect x="136" y="356" width="124" height="9" rx="1.5" fill="#d9eef5" stroke="#60c9e8" stroke-width="1.2" />
+            <!-- Concrete platform bench -->
+            <rect x="92" y="365" width="212" height="10" fill="#2a323b" stroke="rgba(242, 238, 230, 0.15)" stroke-width="0.9" />
+            <!-- Bounces counter pips along bottom right of frame -->
+            <g id="plat-pips" transform="translate(152, 392)">
+              <text x="0" y="0" font-size="8.5" font-weight="600" letter-spacing="0.12em" fill="#8b95a1">
+                REFLECTIONS
+              </text>
+              <circle id="pp-0" cx="82" cy="-3" r="4" fill="#1d242c" stroke="#60c9e8" stroke-width="1.2" />
+              <circle id="pp-1" cx="98" cy="-3" r="4" fill="#1d242c" stroke="#60c9e8" stroke-width="1.2" />
+              <circle id="pp-2" cx="114" cy="-3" r="4" fill="#1d242c" stroke="#60c9e8" stroke-width="1.2" />
+            </g>
+
+            <!-- Cumulative vertical light trace -->
+            <line
+              id="plat-trail"
+              x1="198"
+              y1="356"
+              x2="198"
+              y2="356"
+              stroke="rgba(96, 201, 232, 0.65)"
+              stroke-width="2.4"
+            />
+            <!-- Flash ring on mirror bounce -->
+            <circle id="plat-flash" cx="198" cy="356" r="6" fill="none" stroke="#60c9e8" stroke-width="1.6" opacity="0" />
+            <!-- Single photon dot -->
+            <circle id="plat-photon" cx="198" cy="356" r="6.5" fill="#d8f8ff" stroke="#60c9e8" stroke-width="2" filter="url(#glowCyan)" />
+          </g>
+
+          <!-- ===================== MOVING RAILCAR CLOCK (track y=384) ===================== -->
+          <g id="railcar-stage">
+            <!-- Horizontal steel railbed -->
+            <line x1="398" y1="384" x2="1198" y2="384" stroke="#6f7a85" stroke-width="2.4" />
+            <line x1="398" y1="390" x2="1198" y2="390" stroke="#39414a" stroke-width="1" stroke-dasharray="10 10" />
+            <!-- Subtle distance markers along railbed -->
+            <text x="593" y="402" text-anchor="middle" font-size="8" font-weight="600" fill="#7d8792">x = 0</text>
+            <text x="801" y="402" text-anchor="middle" font-size="8" font-weight="600" fill="#7d8792">x = 4</text>
+            <text x="1009" y="402" text-anchor="middle" font-size="8" font-weight="600" fill="#7d8792">x = 8</text>
+
+            <!-- Ghost outlines of start (x=593) & mid apex (x=801) railcar positions -->
+            <rect
+              x="519"
+              y="191"
+              width="148"
+              height="174"
+              rx="3"
+              fill="none"
+              stroke="rgba(242, 238, 230, 0.14)"
+              stroke-width="1"
+              stroke-dasharray="4 5"
+            />
+            <rect
+              id="ghost-mid"
+              x="727"
+              y="191"
+              width="148"
+              height="174"
+              rx="3"
+              fill="none"
+              stroke="rgba(242, 238, 230, 0.18)"
+              stroke-width="1"
+              stroke-dasharray="4 5"
+              opacity="0"
+            />
+
+            <!-- 3-4-5 Right Triangle proof shaded inside the diagonal chevron -->
+            <polygon
+              id="tri-shade"
+              points="593,356 801,200 801,356"
+              fill="rgba(255, 106, 43, 0.085)"
+              opacity="0"
+            />
+            <line
+              id="tri-alt"
+              x1="801"
+              y1="200"
+              x2="801"
+              y2="356"
+              stroke="rgba(242, 238, 230, 0.48)"
+              stroke-width="1.2"
+              stroke-dasharray="4 4"
+              opacity="0"
+            />
+            <rect
+              id="tri-corner"
+              x="789"
+              y="344"
+              width="12"
+              height="12"
+              fill="none"
+              stroke="rgba(242, 238, 230, 0.45)"
+              stroke-width="1"
+              opacity="0"
+            />
+            <g id="tri-labels" opacity="0" font-size="10" font-weight="700">
+              <text x="684" y="264" text-anchor="end" fill="#ff8f5c" transform="rotate(-36.87, 684, 264)">
+                cΔt = 5
+              </text>
+              <text x="812" y="282" fill="#d8dde2">L = 3</text>
+              <text x="697" y="346" text-anchor="middle" fill="#b4bec8">vΔt = 4</text>
+            </g>
+
+            <!-- Crisp diagonal photon path polyline -->
+            <polyline
+              id="car-path"
+              points="593,356"
+              fill="none"
+              stroke="#ff6a2b"
+              stroke-width="2.6"
+              stroke-linejoin="round"
+              stroke-linecap="round"
+            />
+
+            <!-- Moving Railcar Assembly (translates horizontally via JS) -->
+            <g id="railcar" transform="translate(593, 0)">
+              <!-- Frame chassis -->
+              <rect
+                x="-74"
+                y="191"
+                width="148"
+                height="174"
+                rx="3"
+                fill="url(#railcarBody)"
+                stroke="rgba(255, 106, 43, 0.62)"
+                stroke-width="1.4"
+              />
+              <!-- Undercarriage beam -->
+              <rect x="-80" y="365" width="160" height="8" rx="1.5" fill="#2c333c" stroke="#535e69" stroke-width="0.9" />
+              <!-- Twin steel wheels -->
+              <circle cx="-46" cy="378" r="7" fill="#181c22" stroke="#8b95a1" stroke-width="1.8" />
+              <circle cx="46" cy="378" r="7" fill="#181c22" stroke="#8b95a1" stroke-width="1.8" />
+              <circle cx="-46" cy="378" r="2.2" fill="#ff6a2b" />
+              <circle cx="46" cy="378" r="2.2" fill="#ff6a2b" />
+              <!-- Interior mirrors (matching exact spacing L = 156px) -->
+              <rect x="-54" y="191" width="108" height="9" rx="1.5" fill="#ffe4d6" stroke="#ff6a2b" stroke-width="1.2" />
+              <rect x="-54" y="356" width="108" height="9" rx="1.5" fill="#ffe4d6" stroke="#ff6a2b" stroke-width="1.2" />
+              <!-- Local vertical reference axis inside moving car -->
+              <line x1="0" y1="200" x2="0" y2="356" stroke="rgba(255, 106, 43, 0.25)" stroke-width="1" stroke-dasharray="3 4" />
+              <!-- Subtle velocity arrow above roof -->
+              <g transform="translate(0, 180)">
+                <line x1="-22" y1="0" x2="22" y2="0" stroke="#ff6a2b" stroke-width="1.5" />
+                <polygon points="22,-3.5 30,0 22,3.5" fill="#ff6a2b" />
+              </g>
+            </g>
+
+            <!-- Flash ring on railcar mirror bounce -->
+            <circle id="car-flash" cx="593" cy="356" r="6" fill="none" stroke="#ff6a2b" stroke-width="1.6" opacity="0" />
+            <!-- Single photon dot riding diagonal light path -->
+            <circle id="car-photon" cx="593" cy="356" r="6.5" fill="#fff0e6" stroke="#ff6a2b" stroke-width="2" filter="url(#glowAmber)" />
+          </g>
+
+          <!-- Divider rule separating light clocks from twin world-lines panel -->
+          <line x1="56" y1="422" x2="1224" y2="422" stroke="rgba(242, 238, 230, 0.14)" stroke-width="1" />
+
+          <!-- ===================== LOWER LEFT: TWIN WORLD-LINES (MINKOWSKI) ===================== -->
+          <g id="minkowski-panel">
+            <rect
+              x="56"
+              y="436"
+              width="588"
+              height="242"
+              rx="3"
+              fill="rgba(19, 24, 31, 0.65)"
+              stroke="rgba(242, 238, 230, 0.14)"
+              stroke-width="1"
+            />
+            <text
+              x="76"
+              y="458"
+              font-size="9.5"
+              font-weight="700"
+              letter-spacing="0.16em"
+              fill="#c7ced6"
+            >
+              SPACETIME WORLD-LINES · SPLIT PROPER TIME
+            </text>
+
+            <!-- Axes origin at (190, 646) -->
+            <g stroke="rgba(242, 238, 230, 0.36)" stroke-width="1.1">
+              <line x1="120" y1="646" x2="466" y2="646" />
+              <line x1="190" y1="658" x2="190" y2="468" />
+            </g>
+            <text x="476" y="650" font-size="10" font-weight="600" fill="#9aa3ad">x</text>
+            <text x="176" y="476" text-anchor="end" font-size="10" font-weight="600" fill="#9aa3ad">ct</text>
+
+            <!-- Dashed 45-deg light cone boundary -->
+            <line
+              x1="190"
+              y1="646"
+              x2="372"
+              y2="464"
+              stroke="rgba(242, 238, 230, 0.25)"
+              stroke-width="1.1"
+              stroke-dasharray="4 5"
+            />
+            <text x="378" y="468" font-size="8.5" font-weight="600" fill="#7d8792">LIGHT CONE (c)</text>
+
+            <!-- Invariant hyperbola c^2 t^2 - x^2 = 1 (s = 1 tick, unit = 96px) -->
+            <path
+              id="hyperbola"
+              d=""
+              fill="none"
+              stroke="rgba(242, 238, 230, 0.42)"
+              stroke-width="1.3"
+              stroke-dasharray="5 4"
+              opacity="0"
+            />
+
+            <!-- Simultaneity tie-line connecting t'=1.0 (318,486) across to tau=1.67 (190,486) -->
+            <line
+              id="sim-line"
+              x1="190"
+              y1="486"
+              x2="318"
+              y2="486"
+              stroke="#f2eee6"
+              stroke-width="1.2"
+              stroke-dasharray="3 3"
+              opacity="0"
+            />
+
+            <!-- Twin diverging world-lines -->
+            <line id="wl-plat" x1="190" y1="646" x2="190" y2="646" stroke="#60c9e8" stroke-width="2.6" />
+            <line id="wl-car" x1="190" y1="646" x2="190" y2="646" stroke="#ff6a2b" stroke-width="2.6" />
+
+            <!-- Origin dot -->
+            <circle cx="190" cy="646" r="4" fill="#f2eee6" />
+            <text x="176" y="662" text-anchor="end" font-size="9" font-weight="600" fill="#8b95a1">O (0, 0)</text>
+
+            <!-- Live tip dots -->
+            <circle id="wl-plat-dot" cx="190" cy="646" r="4.8" fill="#60c9e8" />
+            <circle id="wl-car-dot" cx="190" cy="646" r="4.8" fill="#ff6a2b" />
+
+            <!-- Platform world-line tick marks (tau = 0.5, 1.0, 1.67) -->
+            <g id="wl-ticks-plat" opacity="0">
+              <line x1="184" y1="598" x2="196" y2="598" stroke="#60c9e8" stroke-width="1.4" />
+              <line x1="184" y1="550" x2="196" y2="550" stroke="#60c9e8" stroke-width="1.4" />
+              <text x="176" y="553" text-anchor="end" font-size="9" font-weight="600" fill="#60c9e8">τ = 1.0</text>
+            </g>
+
+            <!-- End-state crisp annotations -->
+            <g id="wl-end-labels" opacity="0">
+              <text x="176" y="490" text-anchor="end" font-size="9.5" font-weight="700" fill="#60c9e8">
+                τ = 1.67
+              </text>
+              <text x="330" y="502" font-size="9.5" font-weight="700" fill="#ff6a2b">
+                t′ = 1.00
+              </text>
+              <text x="330" y="514" font-size="8.2" font-weight="600" fill="#b8846a">
+                RAILCAR
+              </text>
+              <text x="488" y="558" font-size="9" font-weight="600" fill="#c7ced6">
+                INVARIANT CURVE
+              </text>
+              <text x="488" y="572" font-size="8.5" fill="#8b95a1">
+                c²t² − x² = 1²
+              </text>
+              <line x1="482" y1="560" x2="310" y2="506" stroke="rgba(242,238,230,0.28)" stroke-width="0.9" stroke-dasharray="2 3" />
+            </g>
+          </g>
+
+          <!-- ===================== LOWER RIGHT: PATH & EQUATION COMPARISON ===================== -->
+          <g id="comparison-panel">
+            <rect
+              x="672"
+              y="436"
+              width="552"
+              height="242"
+              rx="3"
+              fill="rgba(19, 24, 31, 0.65)"
+              stroke="rgba(242, 238, 230, 0.14)"
+              stroke-width="1"
+            />
+            <text
+              x="696"
+              y="458"
+              font-size="9.5"
+              font-weight="700"
+              letter-spacing="0.16em"
+              fill="#c7ced6"
+            >
+              LIGHT PATH LENGTH &amp; DILATION RATIO
+            </text>
+
+            <!-- Bar 1: Platform path -->
+            <g transform="translate(696, 488)">
+              <text y="0" font-size="10" font-weight="600" fill="#60c9e8">
+                PLATFORM VERTICAL PATH (2L)
+              </text>
+              <text x="502" y="0" text-anchor="end" font-size="10.5" font-weight="600" font-variant-numeric="tabular-nums" fill="#d8f8ff" id="bar-plat-val">
+                0.00 / 6.00
+              </text>
+              <rect x="0" y="10" width="502" height="14" rx="2" fill="rgba(242, 238, 230, 0.08)" />
+              <rect id="bar-plat-fill" x="0" y="10" width="0" height="14" rx="2" fill="#60c9e8" />
+            </g>
+
+            <!-- Bar 2: Railcar diagonal path -->
+            <g transform="translate(696, 540)">
+              <text y="0" font-size="10" font-weight="600" fill="#ff6a2b">
+                RAILCAR DIAGONAL PATH (2√(L² + (vΔt)²))
+              </text>
+              <text x="502" y="0" text-anchor="end" font-size="10.5" font-weight="600" font-variant-numeric="tabular-nums" fill="#ffe4d6" id="bar-car-val">
+                0.00 / 10.00
+              </text>
+              <rect x="0" y="10" width="502" height="14" rx="2" fill="rgba(242, 238, 230, 0.08)" />
+              <rect id="bar-car-fill" x="0" y="10" width="0" height="14" rx="2" fill="#ff6a2b" />
+            </g>
+
+            <!-- Equation footer card -->
+            <g transform="translate(696, 594)">
+              <rect
+                x="0"
+                y="0"
+                width="502"
+                height="62"
+                rx="2"
+                fill="rgba(12, 16, 21, 0.85)"
+                stroke="rgba(242, 238, 230, 0.14)"
+                stroke-width="1"
+              />
+              <text x="20" y="27" font-size="14" font-weight="600" fill="#f2eee6">
+                Δt = γ · Δt′
+              </text>
+              <text x="20" y="46" font-size="10" fill="#8b95a1">
+                γ = 1 / √(1 − v²/c²) = 1 / √(1 − 0.64) = 5/3 ≈ 1.667
+              </text>
+              <line x1="342" y1="12" x2="342" y2="50" stroke="rgba(242, 238, 230, 0.14)" stroke-width="1" />
+              <text x="364" y="26" font-size="9" font-weight="600" letter-spacing="0.14em" fill="#8b95a1">
+                TICK RATIO
+              </text>
+              <text x="364" y="46" font-size="15" font-weight="700" fill="#ff6a2b">
+                1.67 : 1.00
+              </text>
+            </g>
+          </g>
+        </svg>
+
+        <footer class="footer-bar">
+          <span id="phase-caption">Stage 01 — Photons poised at launch mirrors, t = 0</span>
+          <div class="progress-track" aria-hidden="true">
+            <div class="progress-fill" id="progress-fill"></div>
+          </div>
+        </footer>
+      </section>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

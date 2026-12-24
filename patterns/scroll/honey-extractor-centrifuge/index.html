@@ -1,0 +1,445 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Honey Extractor Centrifuge</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --bg: #15120e;
+        --bg-glow: #2a2016;
+        --cream: #f4ead6;
+        --muted: #b3a48d;
+        --amber: #e2961e;
+        --amber-bright: #ffb938;
+        --hair: rgba(244, 234, 214, 0.14);
+      }
+
+      html,
+      body {
+        background: var(--bg);
+        color: var(--cream);
+        overflow-x: hidden;
+      }
+
+      .scroll-track {
+        height: 460vh;
+        position: relative;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        background:
+          radial-gradient(62% 76% at 52% 48%, var(--bg-glow) 0%, #1b1611 46%, var(--bg) 100%);
+      }
+
+      .scene-canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+
+      .hud {
+        position: relative;
+        z-index: 2;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+      }
+
+      /* Left editorial block */
+      .editorial {
+        position: absolute;
+        top: 54px;
+        left: 54px;
+        width: 310px;
+      }
+
+      .eyebrow {
+        font-family: var(--sans);
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--amber-bright);
+        margin: 0 0 14px;
+      }
+
+      h1 {
+        font-family: var(--wide);
+        font-weight: 700;
+        font-stretch: 112%;
+        font-size: clamp(34px, 3.8vw, 50px);
+        line-height: 0.96;
+        letter-spacing: -0.025em;
+        margin: 0 0 16px;
+        color: var(--cream);
+      }
+
+      .lead {
+        font-family: var(--serif);
+        font-size: 14.5px;
+        line-height: 1.56;
+        color: var(--muted);
+        margin: 0 0 22px;
+        max-width: 290px;
+      }
+
+      .phase-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 9px;
+        padding: 7px 12px;
+        border: 1px solid var(--hair);
+        border-radius: 999px;
+        background: rgba(21, 18, 14, 0.72);
+        font-size: 11px;
+        font-weight: 500;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--cream);
+      }
+
+      .phase-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--amber-bright);
+        box-shadow: 0 0 10px rgba(255, 185, 56, 0.7);
+      }
+
+      /* Analog RPM gauge bottom-left */
+      .gauge-card {
+        position: absolute;
+        left: 54px;
+        bottom: 44px;
+        width: 210px;
+        padding: 16px 18px 14px;
+        border: 1px solid var(--hair);
+        border-radius: 14px;
+        background: rgba(20, 16, 12, 0.76);
+        backdrop-filter: blur(8px);
+      }
+
+      .card-label {
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--muted);
+        margin: 0 0 8px;
+        display: flex;
+        justify-content: space-between;
+      }
+
+      .gauge-svg {
+        width: 174px;
+        height: 116px;
+        margin: 0 auto;
+        display: block;
+      }
+
+      .rpm-readout {
+        text-align: center;
+        margin-top: -8px;
+        font-family: var(--wide);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .rpm-num {
+        font-size: 28px;
+        font-weight: 700;
+        color: var(--cream);
+        letter-spacing: -0.02em;
+      }
+
+      .rpm-unit {
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.12em;
+        color: var(--amber-bright);
+        margin-left: 5px;
+      }
+
+      /* Right jar fill counter card (well above the jar on the lower right) */
+      .jar-card {
+        position: absolute;
+        top: 64px;
+        right: 54px;
+        width: 224px;
+        padding: 18px 20px;
+        border: 1px solid var(--hair);
+        border-radius: 14px;
+        background: rgba(20, 16, 12, 0.78);
+        backdrop-filter: blur(8px);
+      }
+
+      .jar-metric {
+        display: flex;
+        align-items: baseline;
+        gap: 4px;
+        font-family: var(--wide);
+        font-variant-numeric: tabular-nums;
+        margin: 6px 0 4px;
+      }
+
+      .jar-pct {
+        font-size: 46px;
+        font-weight: 700;
+        line-height: 1;
+        letter-spacing: -0.03em;
+        color: var(--cream);
+      }
+
+      .jar-sym {
+        font-size: 20px;
+        font-weight: 500;
+        color: var(--amber-bright);
+      }
+
+      .jar-sub {
+        font-size: 12px;
+        font-variant-numeric: tabular-nums;
+        color: var(--muted);
+        margin: 0 0 14px;
+      }
+
+      .level-track {
+        width: 100%;
+        height: 8px;
+        border-radius: 99px;
+        background: rgba(244, 234, 214, 0.1);
+        overflow: hidden;
+      }
+
+      .level-fill {
+        height: 100%;
+        width: 0%;
+        border-radius: 99px;
+        background: linear-gradient(90deg, #b8670a, #f2aa24, #ffd978);
+      }
+
+      .spec-list {
+        margin: 16px 0 0;
+        padding: 12px 0 0;
+        border-top: 1px solid var(--hair);
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 6px 12px;
+        font-size: 11px;
+      }
+
+      .spec-list dt {
+        color: var(--muted);
+      }
+
+      .spec-list dd {
+        margin: 0;
+        font-variant-numeric: tabular-nums;
+        color: var(--cream);
+        font-weight: 600;
+      }
+
+      /* Scroll progress hairline neatly under the right jar card */
+      .cycle-note {
+        position: absolute;
+        top: 358px;
+        right: 54px;
+        width: 224px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        font-size: 10px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+
+      .cycle-bar {
+        flex: 1;
+        height: 2px;
+        background: rgba(244, 234, 214, 0.14);
+        position: relative;
+      }
+
+      .cycle-bar-fill {
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 0%;
+        background: var(--amber-bright);
+      }
+
+      @media (max-width: 900px) {
+        .editorial {
+          top: 22px;
+          left: 22px;
+          width: 220px;
+        }
+        .lead,
+        .spec-list,
+        .cycle-note {
+          display: none;
+        }
+        .gauge-card {
+          left: 20px;
+          bottom: 18px;
+          width: 140px;
+          padding: 10px;
+        }
+        .gauge-svg {
+          width: 118px;
+          height: 78px;
+        }
+        .rpm-num {
+          font-size: 18px;
+        }
+        .jar-card {
+          top: 22px;
+          right: 20px;
+          width: 132px;
+          padding: 10px 12px;
+        }
+        .jar-pct {
+          font-size: 28px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="scroll-track" aria-label="Scroll to spin the honey extractor">
+      <section class="stage">
+        <canvas id="scene" class="scene-canvas" aria-hidden="true"></canvas>
+
+        <div class="hud">
+          <header class="editorial">
+            <p class="eyebrow">Apiary Works · 4-Frame Radial</p>
+            <h1>Honey<br />Extractor</h1>
+            <p class="lead">
+              Centrifugal spin draws warm nectar free of uncapped comb, sheeting
+              stainless walls before draining clean through the brass gate.
+            </p>
+            <div class="phase-pill">
+              <span class="phase-dot"></span>
+              <span id="phaseLabel">01 · Frames Loaded</span>
+            </div>
+          </header>
+
+          <aside class="gauge-card" aria-label="Rotor RPM gauge">
+            <div class="card-label">
+              <span>Rotor Speed</span>
+              <span>MAX 400</span>
+            </div>
+            <svg class="gauge-svg" viewBox="0 0 180 116" aria-hidden="true">
+              <defs>
+                <linearGradient id="arcGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="#8c7a62" />
+                  <stop offset="55%" stop-color="#e59a24" />
+                  <stop offset="100%" stop-color="#ff5a1f" />
+                </linearGradient>
+              </defs>
+              <!-- Background arc -->
+              <path
+                d="M 22 98 A 68 68 0 1 1 158 98"
+                fill="none"
+                stroke="rgba(244,234,214,0.14)"
+                stroke-width="8"
+                stroke-linecap="round"
+              />
+              <!-- Active sweet-spot arc -->
+              <path
+                id="gaugeArc"
+                d="M 22 98 A 68 68 0 1 1 158 98"
+                fill="none"
+                stroke="url(#arcGrad)"
+                stroke-width="8"
+                stroke-linecap="round"
+                stroke-dasharray="285"
+                stroke-dashoffset="285"
+              />
+              <!-- Tick marks -->
+              <g id="gaugeTicks" stroke="rgba(244,234,214,0.45)" stroke-width="1.5"></g>
+              <!-- Needle -->
+              <g id="gaugeNeedle" transform="rotate(-120 90 92)">
+                <line
+                  x1="90"
+                  y1="92"
+                  x2="90"
+                  y2="34"
+                  stroke="#ffd374"
+                  stroke-width="2.5"
+                  stroke-linecap="round"
+                />
+              </g>
+              <circle cx="90" cy="92" r="7" fill="#2c241b" stroke="#ffd374" stroke-width="2" />
+            </svg>
+            <div class="rpm-readout">
+              <span class="rpm-num" id="rpmValue">0</span><span class="rpm-unit">RPM</span>
+            </div>
+          </aside>
+
+          <aside class="jar-card" aria-label="Jar fill readout">
+            <div class="card-label">
+              <span>Jar Fill</span>
+              <span id="valveBadge">GATE SHUT</span>
+            </div>
+            <div class="jar-metric">
+              <span class="jar-pct" id="jarPct">0</span><span class="jar-sym">%</span>
+            </div>
+            <p class="jar-sub"><span id="jarGrams">0</span> g / 500 g raw wildflower</p>
+            <div class="level-track">
+              <div class="level-fill" id="levelFill"></div>
+            </div>
+            <dl class="spec-list">
+              <dt>Comb Temp</dt>
+              <dd>34 °C</dd>
+              <dt>Drum Steel</dt>
+              <dd>304 SS</dd>
+              <dt>Flow Gate</dt>
+              <dd id="gateReadout">0% open</dd>
+            </dl>
+          </aside>
+
+          <div class="cycle-note">
+            <span>Spin Cycle</span>
+            <div class="cycle-bar"><div class="cycle-bar-fill" id="cycleFill"></div></div>
+            <span id="cyclePct">0%</span>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

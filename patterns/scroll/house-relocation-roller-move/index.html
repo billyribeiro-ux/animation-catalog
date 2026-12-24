@@ -1,0 +1,471 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>House Relocation on Rollers</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --hr-sky: #ede5d4;
+        --hr-ink: #1d1915;
+        --hr-muted: rgba(29, 25, 21, 0.68);
+        --hr-rust: #a34935;
+        --hr-rule: rgba(29, 25, 21, 0.16);
+      }
+
+      body {
+        background: var(--hr-sky);
+        color: var(--hr-ink);
+        overflow-x: hidden;
+      }
+
+      .scroll-track {
+        position: relative;
+        height: 460vh;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        background: linear-gradient(180deg, #eae2d2 0%, #f1e3ca 54%, #e2d1b4 74%, #26201a 74%);
+      }
+
+      #scene {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+
+      .copy {
+        position: absolute;
+        top: clamp(20px, 3.6vh, 34px);
+        left: clamp(24px, 3.4vw, 44px);
+        max-width: min(500px, 52vw);
+        z-index: 3;
+        pointer-events: none;
+      }
+
+      .kicker {
+        font-family: var(--sans);
+        font-size: 10.5px;
+        font-weight: 700;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--hr-rust);
+        margin: 0 0 8px;
+        display: flex;
+        align-items: center;
+        gap: 9px;
+      }
+
+      .kicker::before {
+        content: '';
+        width: 22px;
+        height: 1.5px;
+        background: var(--hr-rust);
+      }
+
+      h1 {
+        font-family: var(--serif);
+        font-weight: 600;
+        font-size: clamp(26px, 3.4vw, 42px);
+        line-height: 1.02;
+        letter-spacing: -0.02em;
+        margin: 0 0 8px;
+        color: var(--hr-ink);
+      }
+
+      .deck {
+        font-family: var(--sans);
+        font-size: clamp(12px, 1.05vw, 13.5px);
+        line-height: 1.45;
+        color: var(--hr-muted);
+        margin: 0;
+        max-width: 460px;
+      }
+
+      .hud-chip {
+        position: absolute;
+        top: clamp(22px, 3.8vh, 34px);
+        right: clamp(24px, 3.4vw, 44px);
+        background: rgba(244, 238, 226, 0.9);
+        border: 1px solid var(--hr-rule);
+        padding: 9px 14px;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        z-index: 3;
+        pointer-events: none;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .hud-item {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+
+      .hud-label {
+        font-size: 9px;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: rgba(29, 25, 21, 0.52);
+      }
+
+      .hud-val {
+        font-family: var(--wide);
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--hr-ink);
+      }
+
+      .hud-val.alert {
+        color: var(--hr-rust);
+      }
+
+      .hud-sep {
+        width: 1px;
+        height: 22px;
+        background: var(--hr-rule);
+      }
+
+      .svg-dim {
+        font-family: var(--sans);
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        fill: #efe6d4;
+      }
+
+      .svg-tag {
+        font-family: var(--sans);
+        font-size: 9.5px;
+        font-weight: 700;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        fill: rgba(29, 25, 21, 0.68);
+      }
+
+      .svg-ruler {
+        font-family: var(--sans);
+        font-size: 9.5px;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        fill: rgba(240, 232, 216, 0.66);
+      }
+
+      @media (max-width: 720px) {
+        .deck,
+        .hud-chip .hud-sep:last-of-type,
+        .hud-chip .hud-item:last-of-type {
+          display: none;
+        }
+        .copy {
+          max-width: 60vw;
+        }
+        .hud-chip {
+          padding: 6px 9px;
+          gap: 8px;
+        }
+        .hud-val {
+          font-size: 11px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="scroll-track" aria-label="Whole-house relocation sequence">
+      <div class="stage">
+        <header class="copy">
+          <p class="kicker">Maple Street · Relocation Plan</p>
+          <h1>Whole house<br />on timber rollers</h1>
+          <p class="deck">
+            Lifted onto box cribbing, rolled across plank skids while overhead lines unhook ahead
+            of the brick chimneys, and seated onto fresh concrete walls.
+          </p>
+        </header>
+
+        <aside class="hud-chip">
+          <div class="hud-item">
+            <span class="hud-label">Stage</span>
+            <span class="hud-val alert" id="hud-stage">Perched</span>
+          </div>
+          <span class="hud-sep"></span>
+          <div class="hud-item">
+            <span class="hud-label">Travel</span>
+            <span class="hud-val" id="hud-travel">0 ft</span>
+          </div>
+          <span class="hud-sep"></span>
+          <div class="hud-item">
+            <span class="hud-label">Overhead</span>
+            <span class="hud-val" id="hud-wires">Taut</span>
+          </div>
+        </aside>
+
+        <svg id="scene" viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Elevation cross-section of a clapboard house rolling down the street onto a new foundation">
+          <defs>
+            <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#e5dfd0" />
+              <stop offset="56%" stop-color="#f2e4ca" />
+              <stop offset="100%" stop-color="#e6cfa8" />
+            </linearGradient>
+            <linearGradient id="earthGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#4d3d30" />
+              <stop offset="100%" stop-color="#2b221a" />
+            </linearGradient>
+            <linearGradient id="cellarGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#1e1814" />
+              <stop offset="100%" stop-color="#352a22" />
+            </linearGradient>
+            <linearGradient id="houseWall" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#567585" />
+              <stop offset="100%" stop-color="#415b6a" />
+            </linearGradient>
+            <linearGradient id="roofGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#42474c" />
+              <stop offset="100%" stop-color="#2b2f33" />
+            </linearGradient>
+            <pattern id="cellarHatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+              <line x1="0" y1="0" x2="0" y2="8" stroke="rgba(235,224,204,0.06)" stroke-width="1" />
+            </pattern>
+            <pattern id="stonePattern" width="22" height="12" patternUnits="userSpaceOnUse">
+              <rect width="22" height="12" fill="#7c7366" />
+              <line x1="0" y1="6" x2="22" y2="6" stroke="#534b40" stroke-width="1" />
+              <line x1="11" y1="0" x2="11" y2="6" stroke="#534b40" stroke-width="1" />
+              <line x1="0" y1="6" x2="0" y2="12" stroke="#534b40" stroke-width="1" />
+            </pattern>
+          </defs>
+
+          <!-- Warm daylight sky & soft horizon haze -->
+          <rect x="0" y="0" width="1280" height="534" fill="url(#skyGrad)" />
+          <ellipse cx="960" cy="400" rx="340" ry="120" fill="rgba(255, 240, 208, 0.45)" />
+          <path d="M 60 368 Q 112 342 174 358 Q 222 336 276 358 Q 312 368 60 368 Z" fill="rgba(255,250,240,0.48)" />
+          <path d="M 690 218 Q 748 194 812 208 Q 860 188 920 210 Q 950 218 690 218 Z" fill="rgba(255,250,240,0.42)" />
+
+          <!-- Distant horizon trees / town silhouettes (subtle editorial depth) -->
+          <path d="M0 532 L0 478 Q28 456 62 470 Q86 446 118 474 L118 532 Z" fill="#cec5b2" />
+          <path d="M398 532 L398 486 Q430 462 468 480 Q494 456 530 478 L590 478 L590 532 Z" fill="#c7beab" />
+          <path d="M770 532 L770 474 Q808 452 848 470 Q874 446 908 476 L908 532 Z" fill="#cbc2af" />
+          <path d="M1168 532 L1168 468 Q1210 448 1252 466 Q1268 454 1280 464 L1280 532 Z" fill="#c4bba8" />
+
+          <!-- Ghost footprint of original house (fades in after house departs) -->
+          <g id="ghost-house" opacity="0">
+            <path d="M 134 532 L 134 420 L 252 344 L 370 420 L 370 532" fill="none" stroke="rgba(163,73,53,0.45)" stroke-width="1.6" stroke-dasharray="6 5" />
+            <text x="252" y="438" text-anchor="middle" class="svg-tag" style="fill:#a34935">Original Site</text>
+          </g>
+
+          <!-- Dimension line linking old cellar to fresh foundation (shows at end) -->
+          <g id="reloc-dim" opacity="0">
+            <line x1="252" y1="308" x2="1030" y2="308" stroke="#a34935" stroke-width="1.3" stroke-dasharray="4 4" />
+            <line x1="252" y1="298" x2="252" y2="318" stroke="#a34935" stroke-width="1.5" />
+            <line x1="1030" y1="298" x2="1030" y2="318" stroke="#a34935" stroke-width="1.5" />
+            <rect x="572" y="295" width="136" height="24" rx="2" fill="#ede5d4" stroke="#a34935" stroke-width="1.1" />
+            <text x="640" y="311" text-anchor="middle" class="svg-tag" style="fill:#a34935">284 ft relocated</text>
+          </g>
+
+          <!-- Overhead utility poles (behind house) -->
+          <g id="utility-poles">
+            <!-- Pole 1 -->
+            <rect x="519" y="232" width="10" height="302" fill="#6b5139" stroke="#36281c" stroke-width="1.2" />
+            <rect x="488" y="246" width="72" height="8" fill="#7d6044" stroke="#36281c" stroke-width="1.1" />
+            <rect x="498" y="239" width="7" height="7" rx="2" fill="#69a2a8" stroke="#2c4a4e" stroke-width="0.9" />
+            <rect x="520" y="239" width="7" height="7" rx="2" fill="#69a2a8" stroke="#2c4a4e" stroke-width="0.9" />
+            <rect x="542" y="239" width="7" height="7" rx="2" fill="#69a2a8" stroke="#2c4a4e" stroke-width="0.9" />
+            <!-- Pole 2 -->
+            <rect x="763" y="232" width="10" height="302" fill="#6b5139" stroke="#36281c" stroke-width="1.2" />
+            <rect x="732" y="246" width="72" height="8" fill="#7d6044" stroke="#36281c" stroke-width="1.1" />
+            <rect x="742" y="239" width="7" height="7" rx="2" fill="#69a2a8" stroke="#2c4a4e" stroke-width="0.9" />
+            <rect x="764" y="239" width="7" height="7" rx="2" fill="#69a2a8" stroke="#2c4a4e" stroke-width="0.9" />
+            <rect x="786" y="239" width="7" height="7" rx="2" fill="#69a2a8" stroke="#2c4a4e" stroke-width="0.9" />
+          </g>
+
+          <!-- Subterranean earth cutaway & street pavement -->
+          <rect x="0" y="532" width="1280" height="136" fill="url(#earthGrad)" />
+          <rect x="0" y="532" width="1280" height="18" fill="#666058" />
+          <line x1="0" y1="532" x2="1280" y2="532" stroke="#2b2620" stroke-width="2" />
+          <line x1="0" y1="550" x2="1280" y2="550" stroke="#383028" stroke-width="1.5" />
+
+          <!-- Old stone foundation & exposed cellar (left) -->
+          <g id="old-foundation">
+            <rect x="124" y="532" width="256" height="106" fill="url(#cellarGrad)" />
+            <rect x="124" y="532" width="256" height="106" fill="url(#cellarHatch)" />
+            <!-- Left & right fieldstone cellar walls -->
+            <rect x="114" y="532" width="20" height="110" fill="url(#stonePattern)" stroke="#383128" stroke-width="1.2" />
+            <rect x="370" y="532" width="20" height="110" fill="url(#stonePattern)" stroke="#383128" stroke-width="1.2" />
+            <!-- Cellar floor slab & basement wooden stairs -->
+            <rect x="114" y="636" width="276" height="10" fill="#595045" stroke="#2d2620" stroke-width="1" />
+            <g id="cellar-stairs" stroke="#8f6c47" stroke-width="3">
+              <line x1="146" y1="544" x2="218" y2="634" stroke="#6d5134" stroke-width="4" />
+              <line x1="148" y1="558" x2="162" y2="558" />
+              <line x1="160" y1="572" x2="174" y2="572" />
+              <line x1="172" y1="586" x2="186" y2="586" />
+              <line x1="184" y1="600" x2="198" y2="600" />
+              <line x1="196" y1="614" x2="210" y2="614" />
+            </g>
+            <!-- Central masonry support piers -->
+            <rect x="272" y="592" width="16" height="44" fill="url(#stonePattern)" stroke="#383128" stroke-width="1" />
+            <text x="252" y="576" text-anchor="middle" class="svg-dim" id="cellar-open-label" opacity="0">Open Cellar</text>
+          </g>
+
+          <!-- Fresh poured concrete foundation (right) -->
+          <g id="new-foundation">
+            <rect x="902" y="532" width="256" height="106" fill="#23201c" />
+            <rect x="902" y="532" width="256" height="106" fill="url(#cellarHatch)" />
+            <rect x="892" y="528" width="22" height="114" fill="#c9c4b8" stroke="#5d584f" stroke-width="1.2" />
+            <rect x="1146" y="528" width="22" height="114" fill="#c9c4b8" stroke="#5d584f" stroke-width="1.2" />
+            <!-- Form tie dots on concrete walls -->
+            <g fill="#7c766b">
+              <circle cx="903" cy="554" r="1.8" /><circle cx="903" cy="588" r="1.8" /><circle cx="903" cy="622" r="1.8" />
+              <circle cx="1157" cy="554" r="1.8" /><circle cx="1157" cy="588" r="1.8" /><circle cx="1157" cy="622" r="1.8" />
+            </g>
+            <!-- Clean gravel footing bed -->
+            <rect x="886" y="636" width="288" height="12" fill="#b4ae9f" stroke="#5c564c" stroke-width="1" />
+            <!-- Anchor sill bolts protruding from fresh walls -->
+            <line x1="900" y1="521" x2="900" y2="528" stroke="#a34935" stroke-width="2.4" />
+            <line x1="1158" y1="521" x2="1158" y2="528" stroke="#a34935" stroke-width="2.4" />
+            <text x="1030" y="576" text-anchor="middle" class="svg-dim">Fresh Walls</text>
+          </g>
+
+          <!-- Timber plank skids running down the street -->
+          <g id="skid-track">
+            <rect x="118" y="524" width="1044" height="8" fill="#8b6236" stroke="#3c2814" stroke-width="1.1" />
+          </g>
+
+          <!-- Dynamic timber rollers layer -->
+          <g id="rollers-layer"></g>
+
+          <!-- Dynamic box cribbing stacks beneath house (Stop 0) -->
+          <g id="cribbing-layer"></g>
+
+          <!-- Stacked leftover cribbing along curb (appears when house settles) -->
+          <g id="stacked-crib" opacity="0">
+            <rect x="424" y="514" width="66" height="10" fill="#a8743c" stroke="#3c2814" stroke-width="1" />
+            <rect x="428" y="504" width="58" height="10" fill="#8a5a2a" stroke="#3c2814" stroke-width="1" />
+            <rect x="432" y="494" width="50" height="10" fill="#b48046" stroke="#3c2814" stroke-width="1" />
+            <circle cx="426" cy="524" r="6" fill="#c4945a" stroke="#3c2814" stroke-width="1" />
+            <circle cx="440" cy="524" r="6" fill="#c4945a" stroke="#3c2814" stroke-width="1" />
+          </g>
+
+          <!-- The moving house -->
+          <g id="house-group" transform="translate(122 472)">
+            <!-- Steel carrying I-beams underneath sill -->
+            <g id="steel-beams">
+              <rect x="-12" y="-8" width="284" height="9" fill="#3a3d42" stroke="#1b1d20" stroke-width="1.1" />
+              <line x1="-10" y1="-4" x2="270" y2="-4" stroke="rgba(220,224,228,0.34)" stroke-width="1" />
+            </g>
+
+            <!-- Twin terracotta brick chimneys rising to wire zone -->
+            <rect x="44" y="-238" width="26" height="106" fill="#9c4b39" stroke="#4d2219" stroke-width="1.3" />
+            <rect x="40" y="-244" width="34" height="8" fill="#bfb5a4" stroke="#4d2219" stroke-width="1.1" />
+            <rect x="190" y="-238" width="26" height="106" fill="#9c4b39" stroke="#4d2219" stroke-width="1.3" />
+            <rect x="186" y="-244" width="34" height="8" fill="#bfb5a4" stroke="#4d2219" stroke-width="1.1" />
+
+            <!-- Clapboard two-story body -->
+            <rect x="12" y="-116" width="236" height="108" fill="url(#houseWall)" stroke="#23313a" stroke-width="1.5" />
+            <!-- Clapboard horizontal siding lines -->
+            <g stroke="rgba(235, 240, 242, 0.14)" stroke-width="0.9">
+              <line x1="14" y1="-104" x2="246" y2="-104" />
+              <line x1="14" y1="-92" x2="246" y2="-92" />
+              <line x1="14" y1="-80" x2="246" y2="-80" />
+              <line x1="14" y1="-68" x2="246" y2="-68" />
+              <line x1="14" y1="-56" x2="246" y2="-56" />
+              <line x1="14" y1="-44" x2="246" y2="-44" />
+              <line x1="14" y1="-32" x2="246" y2="-32" />
+              <line x1="14" y1="-20" x2="246" y2="-20" />
+            </g>
+            <!-- Cream corner trim boards & fascia -->
+            <rect x="12" y="-116" width="8" height="108" fill="#f0e8d8" />
+            <rect x="240" y="-116" width="8" height="108" fill="#f0e8d8" />
+            <rect x="10" y="-13" width="240" height="5" fill="#e6dcc8" />
+
+            <!-- Windows with warm amber interior glow -->
+            <g id="windows">
+              <!-- Ground left -->
+              <rect x="38" y="-52" width="32" height="36" fill="#f5c96e" stroke="#f2ebdc" stroke-width="3" />
+              <line x1="54" y1="-52" x2="54" y2="-16" stroke="#f2ebdc" stroke-width="1.5" />
+              <line x1="38" y1="-34" x2="70" y2="-34" stroke="#f2ebdc" stroke-width="1.5" />
+              <!-- Ground right -->
+              <rect x="190" y="-52" width="32" height="36" fill="#f5c96e" stroke="#f2ebdc" stroke-width="3" />
+              <line x1="206" y1="-52" x2="206" y2="-16" stroke="#f2ebdc" stroke-width="1.5" />
+              <line x1="190" y1="-34" x2="222" y2="-34" stroke="#f2ebdc" stroke-width="1.5" />
+              <!-- Upper left -->
+              <rect x="38" y="-102" width="32" height="32" fill="#e8be6c" stroke="#f2ebdc" stroke-width="3" />
+              <line x1="54" y1="-102" x2="54" y2="-70" stroke="#f2ebdc" stroke-width="1.5" />
+              <line x1="38" y1="-86" x2="70" y2="-86" stroke="#f2ebdc" stroke-width="1.5" />
+              <!-- Upper center -->
+              <rect x="114" y="-102" width="32" height="32" fill="#f5c96e" stroke="#f2ebdc" stroke-width="3" />
+              <line x1="130" y1="-102" x2="130" y2="-70" stroke="#f2ebdc" stroke-width="1.5" />
+              <line x1="114" y1="-86" x2="146" y2="-86" stroke="#f2ebdc" stroke-width="1.5" />
+              <!-- Upper right -->
+              <rect x="190" y="-102" width="32" height="32" fill="#d9b266" stroke="#f2ebdc" stroke-width="3" />
+              <line x1="206" y1="-102" x2="206" y2="-70" stroke="#f2ebdc" stroke-width="1.5" />
+              <line x1="190" y1="-86" x2="222" y2="-86" stroke="#f2ebdc" stroke-width="1.5" />
+            </g>
+
+            <!-- Paneled front door & fanlight -->
+            <rect x="114" y="-54" width="32" height="46" fill="#82382b" stroke="#f2ebdc" stroke-width="2.6" />
+            <rect x="116" y="-54" width="28" height="10" fill="#f5cf7f" />
+            <circle cx="140" cy="-30" r="2.2" fill="#e5c173" />
+
+            <!-- Steep slate gable roof -->
+            <polygon points="-4,-114 130,-198 264,-114" fill="url(#roofGrad)" stroke="#1d2024" stroke-width="1.6" />
+            <polyline points="-6,-114 130,-200 266,-114" fill="none" stroke="#f2ebdc" stroke-width="4.5" stroke-linejoin="round" />
+
+            <!-- Center attic dormer window -->
+            <polygon points="108,-146 130,-164 152,-146" fill="#f0e8d8" stroke="#2d3136" stroke-width="1.2" />
+            <rect x="114" y="-146" width="32" height="26" fill="#f5c96e" stroke="#f2ebdc" stroke-width="2.8" />
+            <line x1="130" y1="-146" x2="130" y2="-120" stroke="#f2ebdc" stroke-width="1.3" />
+          </g>
+
+          <!-- Overhead utility wires (in front of house so unhooking reads unmistakably) -->
+          <g id="wires-layer"></g>
+
+          <!-- Bottom elevation ruler band -->
+          <g id="ruler-bar">
+            <rect x="0" y="668" width="1280" height="52" fill="#1e1a16" />
+            <line x1="0" y1="668" x2="1280" y2="668" stroke="rgba(235,224,204,0.22)" stroke-width="1" />
+            <line x1="120" y1="690" x2="1160" y2="690" stroke="rgba(235,224,204,0.28)" stroke-width="1" />
+            <g id="ruler-ticks"></g>
+            <!-- Travel progress marker along ruler -->
+            <line id="ruler-prog" x1="252" y1="690" x2="252" y2="690" stroke="#e09a4c" stroke-width="3" />
+            <circle id="ruler-dot" cx="252" cy="690" r="5" fill="#e09a4c" stroke="#1e1a16" stroke-width="1.5" />
+          </g>
+        </svg>
+      </div>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

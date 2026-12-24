@@ -1,0 +1,425 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Elastic Thread Callouts</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --cream: #f5efe2;
+        --cream-line: rgba(27, 30, 36, 0.055);
+        --ink-line: #1b1e24;
+        --ink-soft: #4e535e;
+        --blueprint: #1854c9;
+        --orange: #e65519;
+        --orange-deep: #c3400d;
+      }
+
+      html,
+      body {
+        margin: 0;
+        background: var(--cream);
+        color: var(--ink-line);
+        font-family: var(--sans);
+        overflow-x: clip;
+      }
+
+      .track {
+        height: 460vh;
+        position: relative;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background-color: var(--cream);
+        background-image:
+          linear-gradient(var(--cream-line) 1px, transparent 1px),
+          linear-gradient(90deg, var(--cream-line) 1px, transparent 1px);
+        background-size: 32px 32px;
+        overflow: hidden;
+      }
+
+      /* Logical 1280x720 drafting sheet guarantees exact SVG thread-to-card alignment at all sizes */
+      .sheet {
+        position: relative;
+        width: 1280px;
+        height: 720px;
+        flex-shrink: 0;
+        transform-origin: center center;
+      }
+
+      .sheet-svg {
+        position: absolute;
+        inset: 0;
+        width: 1280px;
+        height: 720px;
+        pointer-events: none;
+      }
+
+      .sheet-header {
+        position: absolute;
+        left: 56px;
+        right: 56px;
+        top: 28px;
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        padding-bottom: 12px;
+        border-bottom: 1.5px solid rgba(27, 30, 36, 0.2);
+      }
+
+      .sheet-title {
+        font-family: var(--wide);
+        font-size: 13px;
+        font-weight: 800;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--ink-line);
+      }
+
+      .sheet-meta {
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--ink-soft);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .stack-label {
+        position: absolute;
+        left: 64px;
+        top: 500px;
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--ink-soft);
+      }
+
+      /* Orange technical callout cards */
+      .card {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 244px;
+        height: 98px;
+        background: var(--orange);
+        color: #fff8f0;
+        padding: 14px 18px 14px 18px;
+        border-radius: 6px;
+        border: 1.5px solid #1b1e24;
+        box-shadow: 0 8px 20px rgba(27, 30, 36, 0.16), 4px 4px 0 rgba(27, 30, 36, 0.1);
+        transform-origin: center center;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        will-change: transform;
+      }
+
+      .card-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: rgba(255, 248, 240, 0.86);
+      }
+
+      .card-num {
+        font-family: var(--wide);
+        font-weight: 800;
+        font-size: 12px;
+        background: #1b1e24;
+        color: #fff8f0;
+        padding: 2px 7px;
+        border-radius: 3px;
+        letter-spacing: 0.08em;
+      }
+
+      .card-name {
+        font-family: var(--wide);
+        font-size: 18px;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        line-height: 1.05;
+        margin-top: 2px;
+      }
+
+      .card-spec {
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.06em;
+        color: #fff8f0;
+        opacity: 0.92;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .card-socket {
+        position: absolute;
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: var(--cream);
+        border: 2.2px solid var(--blueprint);
+        top: 44px;
+      }
+
+      .card[data-side='left'] .card-socket {
+        right: -6px;
+      }
+
+      .card[data-side='right'] .card-socket {
+        left: -6px;
+      }
+
+      .sheet-footer {
+        position: absolute;
+        left: 56px;
+        right: 56px;
+        bottom: 20px;
+        display: flex;
+        justify-content: space-between;
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--ink-soft);
+        font-variant-numeric: tabular-nums;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="track">
+      <section class="stage" aria-label="Espresso machine blueprint callouts">
+        <div class="sheet" id="sheet">
+          <header class="sheet-header">
+            <span class="sheet-title">Fig. 04 · E61 Lever Espresso Machine</span>
+            <span class="sheet-meta" id="phaseLabel">Annotations Queued · 0 / 3</span>
+          </header>
+
+          <svg class="sheet-svg" viewBox="0 0 1280 720" aria-hidden="true">
+            <!-- Ground datum line -->
+            <line x1="365" y1="600" x2="885" y2="600" stroke="#1b1e24" stroke-width="2" />
+            <line x1="395" y1="608" x2="855" y2="608" stroke="rgba(27,30,36,0.28)" stroke-width="1" stroke-dasharray="4 6" />
+            <!-- Subtle vertical axis centerline -->
+            <line x1="600" y1="90" x2="600" y2="620" stroke="rgba(24,84,201,0.16)" stroke-width="1" stroke-dasharray="6 8" />
+
+            <!-- Espresso machine architectural ink line drawing -->
+            <g stroke="#1b1e24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none">
+              <!-- Cup warming rail & top cups -->
+              <rect x="448" y="128" width="284" height="10" rx="2" fill="#f5efe2" />
+              <path d="M448 138 L448 118 L732 118 L732 138" stroke-width="1.6" />
+              <line x1="485" y1="118" x2="485" y2="128" stroke-width="1.4" />
+              <line x1="590" y1="118" x2="590" y2="128" stroke-width="1.4" />
+              <line x1="695" y1="118" x2="695" y2="128" stroke-width="1.4" />
+              <!-- Demitasse cup 1 & 2 on tray -->
+              <path d="M510 128 L514 106 L546 106 L550 128 Z" fill="#efe6d4" stroke-width="1.8" />
+              <path d="M548 112 C558 112, 558 122, 549 123" stroke-width="1.6" />
+              <path d="M516 106 L520 88 L540 88 L544 106 Z" fill="#f5efe2" stroke-width="1.6" />
+              <path d="M542 93 C550 93, 550 101, 543 102" stroke-width="1.4" />
+
+              <!-- Main stainless upper housing -->
+              <rect x="438" y="138" width="304" height="222" rx="8" fill="#faf6ed" />
+              <!-- Subtle vertical brushed hatch lines -->
+              <g stroke="rgba(27,30,36,0.16)" stroke-width="1">
+                <line x1="464" y1="154" x2="464" y2="344" />
+                <line x1="472" y1="154" x2="472" y2="344" />
+                <line x1="708" y1="154" x2="708" y2="344" />
+                <line x1="716" y1="154" x2="716" y2="344" />
+              </g>
+              <!-- Front horizontal panel seam -->
+              <line x1="438" y1="268" x2="742" y2="268" stroke-width="1.5" />
+              <!-- Rear lower chassis column -->
+              <rect x="450" y="360" width="280" height="172" fill="#f0e8d8" />
+              <!-- Inset shadow recess behind grouphead -->
+              <rect x="488" y="360" width="204" height="172" fill="#e9dfcc" stroke-width="1.5" />
+
+              <!-- Stepped plinth base & drip tray -->
+              <rect x="406" y="532" width="368" height="46" rx="4" fill="#faf6ed" />
+              <rect x="414" y="532" width="352" height="10" fill="#e7ddca" stroke-width="1.5" />
+              <!-- Slotted drip grate lines -->
+              <g stroke-width="1.4">
+                <line x1="440" y1="537" x2="468" y2="537" />
+                <line x1="482" y1="537" x2="510" y2="537" />
+                <line x1="524" y1="537" x2="552" y2="537" />
+                <line x1="566" y1="537" x2="594" y2="537" />
+                <line x1="608" y1="537" x2="636" y2="537" />
+                <line x1="650" y1="537" x2="678" y2="537" />
+                <line x1="692" y1="537" x2="720" y2="537" />
+              </g>
+              <!-- Rubber leveling feet -->
+              <rect x="430" y="578" width="34" height="22" rx="4" fill="#1b1e24" />
+              <rect x="716" y="578" width="34" height="22" rx="4" fill="#1b1e24" />
+
+              <!-- Dual analog pressure gauges -->
+              <circle cx="520" cy="204" r="30" fill="#fffdf8" stroke-width="2" />
+              <circle cx="520" cy="204" r="24" stroke-width="1" stroke="rgba(27,30,36,0.35)" />
+              <line x1="520" y1="204" x2="536" y2="188" stroke="#e65519" stroke-width="2.2" />
+              <circle cx="520" cy="204" r="3" fill="#1b1e24" />
+
+              <circle cx="660" cy="204" r="30" fill="#fffdf8" stroke-width="2" />
+              <circle cx="660" cy="204" r="24" stroke-width="1" stroke="rgba(27,30,36,0.35)" />
+              <line x1="660" y1="204" x2="646" y2="186" stroke="#1854c9" stroke-width="2.2" />
+              <circle cx="660" cy="204" r="3" fill="#1b1e24" />
+
+              <!-- Center PID readout window -->
+              <rect x="564" y="188" width="52" height="32" rx="3" fill="#1b1e24" />
+              <text x="590" y="209" text-anchor="middle" fill="#f5efe2" stroke="none" font-family="Mona Sans Var, Inter Var, sans-serif" font-size="13" font-weight="700">93.0</text>
+
+              <!-- E61 Chrome Grouphead protruding center -->
+              <rect x="540" y="294" width="100" height="58" rx="6" fill="#faf6ed" />
+              <rect x="526" y="352" width="128" height="24" rx="4" fill="#efe6d4" />
+              <!-- Brew chamber cylinder & exhaust trumpet -->
+              <rect x="556" y="376" width="68" height="44" rx="4" fill="#faf6ed" />
+              <path d="M568 420 L562 454 L618 454 L612 420" fill="#efe6d4" />
+              <!-- Grouphead bolt caps -->
+              <circle cx="552" cy="306" r="2.8" fill="#1b1e24" stroke="none" />
+              <circle cx="628" cy="306" r="2.8" fill="#1b1e24" stroke="none" />
+              <circle cx="552" cy="340" r="2.8" fill="#1b1e24" stroke="none" />
+              <circle cx="628" cy="340" r="2.8" fill="#1b1e24" stroke="none" />
+
+              <!-- Brew lever arm protruding to right of grouphead -->
+              <path d="M640 326 L686 306 L690 314 L644 334 Z" fill="#faf6ed" />
+              <circle cx="696" cy="304" r="10" fill="#1b1e24" />
+
+              <!-- Portafilter handle extending forward-left -->
+              <rect x="530" y="388" width="120" height="18" rx="4" fill="#faf6ed" stroke-width="2" />
+              <path d="M530 392 L462 396 L458 408 L530 404 Z" fill="#1b1e24" />
+              <!-- Double espresso spout -->
+              <path d="M582 406 L582 424 L570 432" stroke-width="2" />
+              <path d="M598 406 L598 424 L610 432" stroke-width="2" />
+
+              <!-- Espresso cup sitting on drip tray grate -->
+              <path d="M558 486 L565 532 L615 532 L622 486 Z" fill="#fffdf8" stroke-width="2" />
+              <path d="M620 496 C638 496, 638 518, 618 519" stroke-width="2" />
+              <!-- Subtle steam curl rising from cup -->
+              <path d="M578 476 C572 464, 584 456, 578 446" stroke="rgba(27,30,36,0.4)" stroke-width="1.3" />
+              <path d="M600 478 C606 466, 594 458, 600 448" stroke="rgba(27,30,36,0.4)" stroke-width="1.3" />
+
+              <!-- Right-side rotary steam valve knob -->
+              <rect x="742" y="294" width="22" height="36" rx="3" fill="#faf6ed" />
+              <rect x="764" y="280" width="18" height="64" rx="5" fill="#1b1e24" />
+              <!-- Articulated curved steam wand -->
+              <path d="M754 330 C772 368, 766 418, 796 474" stroke-width="5.5" stroke="#1b1e24" />
+              <path d="M754 330 C772 368, 766 418, 796 474" stroke-width="2.2" stroke="#faf6ed" />
+              <circle cx="798" cy="478" r="5" fill="#1b1e24" />
+
+              <!-- Left-side hot water toggle lever -->
+              <rect x="416" y="298" width="22" height="28" rx="3" fill="#faf6ed" />
+              <line x1="416" y1="312" x2="392" y2="328" stroke-width="4" />
+              <circle cx="388" cy="331" r="6" fill="#1b1e24" />
+
+              <!-- Dimension leader brackets -->
+              <g stroke="rgba(27,30,36,0.42)" stroke-width="1">
+                <line x1="406" y1="630" x2="774" y2="630" />
+                <line x1="406" y1="622" x2="406" y2="638" />
+                <line x1="774" y1="622" x2="774" y2="638" />
+              </g>
+              <text x="590" y="646" text-anchor="middle" stroke="none" fill="rgba(27,30,36,0.58)" font-family="Inter Var, sans-serif" font-size="10" font-weight="600" letter-spacing="0.14em">310 MM CHASSIS</text>
+            </g>
+
+            <!-- Elastic equilibrium dashed reference lines (shown briefly while wobbling) -->
+            <line id="eq-0" stroke="rgba(24,84,201,0.3)" stroke-width="1.2" stroke-dasharray="4 5" opacity="0" />
+            <line id="eq-1" stroke="rgba(24,84,201,0.3)" stroke-width="1.2" stroke-dasharray="4 5" opacity="0" />
+            <line id="eq-2" stroke="rgba(24,84,201,0.3)" stroke-width="1.2" stroke-dasharray="4 5" opacity="0" />
+
+            <!-- Blueprint-blue elastic SVG threads -->
+            <path id="thread-0" fill="none" stroke="#1854c9" stroke-width="2.6" stroke-linecap="round" />
+            <path id="thread-1" fill="none" stroke="#1854c9" stroke-width="2.6" stroke-linecap="round" />
+            <path id="thread-2" fill="none" stroke="#1854c9" stroke-width="2.6" stroke-linecap="round" />
+
+            <!-- Anchor target pins on machine -->
+            <g id="pins">
+              <g transform="translate(476, 232)">
+                <circle r="11" fill="#f5efe2" stroke="#1854c9" stroke-width="2.4" />
+                <circle r="4.5" fill="#1854c9" />
+              </g>
+              <g transform="translate(696, 304)">
+                <circle r="11" fill="#f5efe2" stroke="#1854c9" stroke-width="2.4" />
+                <circle r="4.5" fill="#1854c9" />
+              </g>
+              <g transform="translate(798, 478)">
+                <circle r="11" fill="#f5efe2" stroke="#1854c9" stroke-width="2.4" />
+                <circle r="4.5" fill="#1854c9" />
+              </g>
+            </g>
+          </svg>
+
+          <span class="stack-label" id="stackLabel">Waiting Stack</span>
+
+          <!-- Three orange callout cards -->
+          <article class="card" id="card-0" data-side="left" style="z-index: 6">
+            <div class="card-top">
+              <span>Thermal Core</span>
+              <span class="card-num">01</span>
+            </div>
+            <div class="card-name">PID Boiler</div>
+            <div class="card-spec">93.0 °C ± 0.1 · Dual 1.8 L</div>
+            <span class="card-socket"></span>
+          </article>
+
+          <article class="card" id="card-1" data-side="right" style="z-index: 5">
+            <div class="card-top">
+              <span>Pressure Valve</span>
+              <span class="card-num">02</span>
+            </div>
+            <div class="card-name">E61 Grouphead</div>
+            <div class="card-spec">9.0 Bar · 58 mm Brass</div>
+            <span class="card-socket"></span>
+          </article>
+
+          <article class="card" id="card-2" data-side="right" style="z-index: 4">
+            <div class="card-top">
+              <span>No-Burn Wand</span>
+              <span class="card-num">03</span>
+            </div>
+            <div class="card-name">Steam Circuit</div>
+            <div class="card-spec">1.4 Bar · Dry Microfoam</div>
+            <span class="card-socket"></span>
+          </article>
+
+          <footer class="sheet-footer">
+            <span>Scale 1:4 · Elevation Front</span>
+            <span id="tensionReadout">Thread Tension · Slack</span>
+          </footer>
+        </div>
+      </section>
+    </div>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

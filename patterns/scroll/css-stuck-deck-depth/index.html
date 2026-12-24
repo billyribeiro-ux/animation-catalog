@@ -1,0 +1,491 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>CSS Stuck Deck Depth</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --bg: #0e0e11;
+        --vermilion: #d63f26;
+        --vermilion-ink: #fbf4ec;
+        --ochre: #cf8c19;
+        --ochre-ink: #191309;
+        --teal: #116b70;
+        --teal-ink: #eff6f5;
+        --slate: #15171c;
+        --slate-ink: #f4f1ea;
+        --lip-h: 54px;
+        --radius-stuck: 28px;
+      }
+
+      html {
+        background: var(--bg);
+        scroll-behavior: auto;
+      }
+
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--slate-ink);
+        font-family: var(--sans);
+        overflow-x: clip;
+      }
+
+      /* Pure CSS stacking deck — zero JavaScript */
+      .deck {
+        position: relative;
+        width: 100%;
+      }
+
+      .slot {
+        position: sticky;
+        top: 0;
+        height: 100vh;
+        width: 100%;
+        container-type: scroll-state;
+        container-name: deck-slot;
+        overflow: hidden;
+        pointer-events: auto;
+      }
+
+      .slot-1 { z-index: 1; }
+      .slot-2 { z-index: 2; }
+      .slot-3 { z-index: 3; }
+      .slot-4 { z-index: 4; }
+
+      .panel {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        transform-origin: 50% 0%;
+        overflow: hidden;
+        will-change: transform, filter, border-radius;
+        box-shadow: 0 -2px 0 rgba(255, 255, 255, 0.08) inset, 0 -24px 60px rgba(0, 0, 0, 0.34);
+      }
+
+      .panel-1 {
+        background: var(--vermilion);
+        color: var(--vermilion-ink);
+      }
+
+      .panel-2 {
+        background: var(--ochre);
+        color: var(--ochre-ink);
+      }
+
+      .panel-3 {
+        background: var(--teal);
+        color: var(--teal-ink);
+      }
+
+      .panel-4 {
+        background: var(--slate);
+        color: var(--slate-ink);
+      }
+
+      /* Header strip doubles as the exposed index lip when cards stack */
+      .panel-head {
+        height: var(--lip-h);
+        flex-shrink: 0;
+        display: grid;
+        grid-template-columns: 1fr auto 1fr;
+        align-items: center;
+        padding: 0 clamp(18px, 3vw, 40px);
+        font-size: 12px;
+        font-weight: 600;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        border-bottom: 1px solid currentColor;
+        border-bottom-color: color-mix(in srgb, currentColor 22%, transparent);
+      }
+
+      .panel-head .left {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .panel-head .idx {
+        font-family: var(--wide);
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .panel-head .center {
+        font-family: var(--wide);
+        font-weight: 800;
+        letter-spacing: 0.2em;
+        font-size: 11px;
+        opacity: 0.9;
+      }
+
+      .panel-head .right {
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+        opacity: 0.8;
+      }
+
+      /* Main centered display word */
+      .panel-body {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: clamp(16px, 3vh, 36px) clamp(16px, 3vw, 40px);
+        text-align: center;
+        position: relative;
+      }
+
+      /* Offset optical center upward on panel 4 so word sits centered in the exposed card */
+      .panel-4 .panel-body {
+        padding-bottom: calc(var(--lip-h) * 3 + 22px + 2vh);
+      }
+
+      .word {
+        margin: 0;
+        font-family: var(--wide);
+        font-weight: 900;
+        font-stretch: 112%;
+        font-size: clamp(56px, 13.8vw, 188px);
+        line-height: 0.86;
+        letter-spacing: -0.045em;
+        text-transform: uppercase;
+        user-select: none;
+      }
+
+      .panel-2 .word,
+      .panel-3 .word,
+      .panel-4 .word {
+        font-size: clamp(64px, 15.5vw, 212px);
+      }
+
+      .subline {
+        margin: clamp(14px, 2.2vh, 26px) 0 0;
+        max-width: 44ch;
+        font-family: var(--serif);
+        font-size: clamp(14px, 1.45vw, 19px);
+        line-height: 1.45;
+        opacity: 0.86;
+      }
+
+      .swatch-bar {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        padding: 0 clamp(18px, 3vw, 40px) clamp(18px, 3vh, 34px);
+        font-size: 11px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        opacity: 0.78;
+        font-variant-numeric: tabular-nums;
+      }
+
+      /* Panel 4 footer stays visible when seated above the bottom edge */
+      .panel-4 .swatch-bar {
+        padding-bottom: calc(var(--lip-h) * 3 + 38px);
+      }
+
+      .swatch-bar .rule {
+        flex: 1;
+        height: 1px;
+        margin: 0 20px 4px;
+        background: currentColor;
+        opacity: 0.25;
+      }
+
+      /* Subtle tonal sheen inside each field */
+      .panel::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background: radial-gradient(120% 90% at 50% 0%, rgba(255, 255, 255, 0.1), transparent 55%),
+          linear-gradient(180deg, transparent 58%, rgba(0, 0, 0, 0.16) 100%);
+      }
+
+      /* Scroll-state query: immediate elevation & corner cue while stuck at top */
+      @supports (container-type: scroll-state) {
+        @container deck-slot scroll-state(stuck: top) {
+          .panel {
+            border-top-left-radius: 20px;
+            border-top-right-radius: 20px;
+            box-shadow:
+              0 1px 0 rgba(255, 255, 255, 0.18) inset,
+              0 28px 64px rgba(0, 0, 0, 0.5);
+          }
+        }
+      }
+
+      /* Genuine CSS scroll-driven depth stepping (one step per panel arriving above) */
+      @supports (animation-timeline: scroll()) {
+        .panel-1 {
+          animation: depth-1 linear both;
+          animation-timeline: scroll(root block);
+          animation-range: 0% 100%;
+        }
+
+        .panel-2 {
+          animation: depth-2 linear both;
+          animation-timeline: scroll(root block);
+          animation-range: 0% 100%;
+        }
+
+        .panel-3 {
+          animation: depth-3 linear both;
+          animation-timeline: scroll(root block);
+          animation-range: 0% 100%;
+        }
+
+        .panel-4 {
+          animation: depth-4 linear both;
+          animation-timeline: scroll(root block);
+          animation-range: 0% 100%;
+        }
+      }
+
+      /* Panel 1: full & sharp at 0%, shrinks + dulls + rounds each time panels 2, 3, 4 arrive */
+      @keyframes depth-1 {
+        0% {
+          transform: translate3d(0, 0, 0) scale(1);
+          border-radius: 0px;
+          filter: saturate(1) brightness(1);
+        }
+        25% {
+          transform: translate3d(0, 22px, 0) scale(0.945);
+          border-radius: 24px;
+          filter: saturate(0.56) brightness(0.84);
+        }
+        33.333% {
+          transform: translate3d(0, 22px, 0) scale(0.935);
+          border-radius: 26px;
+          filter: saturate(0.52) brightness(0.82);
+        }
+        66.666% {
+          transform: translate3d(0, 22px, 0) scale(0.885);
+          border-radius: 28px;
+          filter: saturate(0.36) brightness(0.72);
+        }
+        100% {
+          transform: translate3d(0, 22px, 0) scale(0.835);
+          border-radius: 32px;
+          filter: saturate(0.24) brightness(0.62);
+        }
+      }
+
+      /* Panel 2: enters crisp over panel 1, then steps back when panels 3 & 4 arrive */
+      @keyframes depth-2 {
+        0% {
+          transform: translate3d(0, 0, 0) scale(1);
+          border-radius: 24px 24px 0 0;
+          filter: saturate(1) brightness(1);
+        }
+        33.333% {
+          transform: translate3d(0, 0, 0) scale(1);
+          border-radius: 22px 22px 0 0;
+          filter: saturate(1) brightness(1);
+        }
+        66.666% {
+          transform: translate3d(0, 76px, 0) scale(0.94);
+          border-radius: 26px;
+          filter: saturate(0.56) brightness(0.83);
+        }
+        100% {
+          transform: translate3d(0, 76px, 0) scale(0.89);
+          border-radius: 30px;
+          filter: saturate(0.38) brightness(0.72);
+        }
+      }
+
+      /* Panel 3: enters crisp over panel 2, then steps back once when panel 4 arrives */
+      @keyframes depth-3 {
+        0%,
+        66.666% {
+          transform: translate3d(0, 0, 0) scale(1);
+          border-radius: 22px 22px 0 0;
+          filter: saturate(1) brightness(1);
+        }
+        100% {
+          transform: translate3d(0, 130px, 0) scale(0.945);
+          border-radius: 28px;
+          filter: saturate(0.6) brightness(0.84);
+        }
+      }
+
+      /* Panel 4: seats cleanly as the crisp foreground plate */
+      @keyframes depth-4 {
+        0%,
+        66.666% {
+          transform: translate3d(0, 0, 0) scale(1);
+          border-radius: 24px 24px 0 0;
+        }
+        100% {
+          transform: translate3d(0, 184px, 0) scale(1);
+          border-radius: 26px 26px 0 0;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .panel-1,
+        .panel-2,
+        .panel-3,
+        .panel-4 {
+          animation: none !important;
+          transform: none !important;
+          filter: none !important;
+          border-radius: 0 !important;
+        }
+      }
+
+      /* Compact viewport guard (gallery card thumbnails) */
+      @media (max-width: 520px) {
+        :root {
+          --lip-h: 30px;
+        }
+        .panel-head {
+          font-size: 8px;
+          padding: 0 12px;
+        }
+        .panel-head .center {
+          display: none;
+        }
+        .subline,
+        .swatch-bar {
+          display: none;
+        }
+        .panel-4 .panel-body {
+          padding-bottom: calc(var(--lip-h) * 3 + 12px);
+        }
+        @keyframes depth-1 {
+          0% { transform: translate3d(0, 0, 0) scale(1); border-radius: 0; filter: saturate(1) brightness(1); }
+          33.333% { transform: translate3d(0, 8px, 0) scale(0.94); border-radius: 10px; filter: saturate(0.55) brightness(0.82); }
+          66.666% { transform: translate3d(0, 8px, 0) scale(0.885); border-radius: 12px; filter: saturate(0.36) brightness(0.72); }
+          100% { transform: translate3d(0, 8px, 0) scale(0.835); border-radius: 14px; filter: saturate(0.24) brightness(0.62); }
+        }
+        @keyframes depth-2 {
+          0%, 33.333% { transform: translate3d(0, 0, 0) scale(1); border-radius: 10px 10px 0 0; filter: saturate(1) brightness(1); }
+          66.666% { transform: translate3d(0, 38px, 0) scale(0.94); border-radius: 12px; filter: saturate(0.56) brightness(0.83); }
+          100% { transform: translate3d(0, 38px, 0) scale(0.89); border-radius: 14px; filter: saturate(0.38) brightness(0.72); }
+        }
+        @keyframes depth-3 {
+          0%, 66.666% { transform: translate3d(0, 0, 0) scale(1); border-radius: 10px 10px 0 0; filter: saturate(1) brightness(1); }
+          100% { transform: translate3d(0, 68px, 0) scale(0.945); border-radius: 14px; filter: saturate(0.6) brightness(0.84); }
+        }
+        @keyframes depth-4 {
+          0%, 66.666% { transform: translate3d(0, 0, 0) scale(1); border-radius: 12px 12px 0 0; }
+          100% { transform: translate3d(0, 98px, 0) scale(1); border-radius: 12px 12px 0 0; }
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="deck" aria-label="Color field stacking deck">
+      <section class="slot slot-1">
+        <article class="panel panel-1">
+          <header class="panel-head">
+            <div class="left"><span class="idx">01</span><span>Vermilion</span></div>
+            <div class="center">Pigment Monograph</div>
+            <div class="right">Plate 01 / 04</div>
+          </header>
+          <div class="panel-body">
+            <h1 class="word">Vermilion</h1>
+            <p class="subline">Mineral red ground from cinnabar ore; bright at the front of the stack, receding softly beneath each arriving layer.</p>
+          </div>
+          <footer class="swatch-bar">
+            <span>#D63F26 · 625 nm</span>
+            <span class="rule"></span>
+            <span>PR106 · Opaque</span>
+          </footer>
+        </article>
+      </section>
+
+      <section class="slot slot-2">
+        <article class="panel panel-2">
+          <header class="panel-head">
+            <div class="left"><span class="idx">02</span><span>Ochre</span></div>
+            <div class="center">Pigment Monograph</div>
+            <div class="right">Plate 02 / 04</div>
+          </header>
+          <div class="panel-body">
+            <h2 class="word">Ochre</h2>
+            <p class="subline">Sun-baked iron clay pressed into a warm field that overtakes the vermilion plane and seats the second register.</p>
+          </div>
+          <footer class="swatch-bar">
+            <span>#CF8C19 · 584 nm</span>
+            <span class="rule"></span>
+            <span>PY43 · Earth</span>
+          </footer>
+        </article>
+      </section>
+
+      <section class="slot slot-3">
+        <article class="panel panel-3">
+          <header class="panel-head">
+            <div class="left"><span class="idx">03</span><span>Teal</span></div>
+            <div class="center">Pigment Monograph</div>
+            <div class="right">Plate 03 / 04</div>
+          </header>
+          <div class="panel-body">
+            <h2 class="word">Teal</h2>
+            <p class="subline">Copper-tinted mineral blue-green that cools the deck before settling beneath the final carbon sheet.</p>
+          </div>
+          <footer class="swatch-bar">
+            <span>#116B70 · 492 nm</span>
+            <span class="rule"></span>
+            <span>PB16 · Glaze</span>
+          </footer>
+        </article>
+      </section>
+
+      <section class="slot slot-4">
+        <article class="panel panel-4">
+          <header class="panel-head">
+            <div class="left"><span class="idx">04</span><span>Ink</span></div>
+            <div class="center">Pigment Monograph</div>
+            <div class="right">Plate 04 / 04</div>
+          </header>
+          <div class="panel-body">
+            <h2 class="word">Ink</h2>
+            <p class="subline">Dense lampblack closing the stack, holding three progressively smaller, duller, and rounder pigment plates above its edge.</p>
+          </div>
+          <footer class="swatch-bar">
+            <span>#15171C · Carbon</span>
+            <span class="rule"></span>
+            <span>PBk7 · Archive</span>
+          </footer>
+        </article>
+      </section>
+    </main>
+  </body>
+</html>

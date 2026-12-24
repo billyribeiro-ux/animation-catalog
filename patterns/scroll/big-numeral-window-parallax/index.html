@@ -1,0 +1,432 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Big Numeral Window Parallax</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --bg: #f4f1ea;
+        --ink-dark: #14161b;
+        --ink-muted: #565b65;
+        --cobalt: #1b4bff;
+        --hair: rgba(20, 22, 27, 0.14);
+      }
+
+      html,
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink-dark);
+        font-family: var(--sans);
+        overflow-x: clip;
+      }
+
+      /* Fixed crisp architectural top bar */
+      .topbar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 52px;
+        z-index: 20;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 clamp(20px, 3.6vw, 48px);
+        background: rgba(244, 241, 234, 0.92);
+        backdrop-filter: blur(8px);
+        border-bottom: 1px solid var(--hair);
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+      }
+
+      .brand {
+        font-family: var(--wide);
+        color: var(--ink-dark);
+      }
+
+      .progress-nav {
+        display: flex;
+        align-items: center;
+        gap: 18px;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .progress-pill {
+        color: var(--cobalt);
+        font-family: var(--wide);
+        font-weight: 800;
+      }
+
+      /* Normal document flow — 3 studio chapters */
+      .monograph {
+        padding-top: 160px;
+        padding-bottom: 140px;
+      }
+
+      .chapter {
+        height: 620px;
+        margin-bottom: 140px;
+        padding: 0 clamp(20px, 3.6vw, 48px);
+        display: grid;
+        grid-template-columns: minmax(0, 1.85fr) minmax(260px, 1fr);
+        align-items: stretch;
+        gap: clamp(20px, 3.2vw, 48px);
+        position: relative;
+      }
+
+      .chapter:last-child {
+        margin-bottom: 0;
+      }
+
+      /* Subtle bottom section rule */
+      .chapter::after {
+        content: '';
+        position: absolute;
+        left: clamp(20px, 3.6vw, 48px);
+        right: clamp(20px, 3.6vw, 48px);
+        bottom: -70px;
+        height: 1px;
+        background: var(--hair);
+      }
+
+      .chapter:last-child::after {
+        display: none;
+      }
+
+      /* Massive ~600px outlined numeral window */
+      .numeral-frame {
+        display: flex;
+        align-items: flex-end;
+        justify-content: flex-start;
+        min-width: 0;
+        padding-top: 28px;
+      }
+
+      .chapter:nth-child(2) .numeral-frame,
+      .chapter:nth-child(3) .numeral-frame {
+        align-items: center;
+      }
+
+      .numeral-svg {
+        width: 100%;
+        height: 580px;
+        max-height: 82vh;
+        overflow: visible;
+      }
+
+      .numeral-glyph {
+        font-family: 'Mona Sans Var', 'Inter Var', sans-serif;
+        font-weight: 900;
+        font-stretch: 92%;
+        font-size: 620px;
+        letter-spacing: -0.04em;
+      }
+
+      /* Editorial copy column — completely clear of the numeral */
+      .chapter-copy {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 46px 0 54px;
+        border-left: 1px solid var(--hair);
+        padding-left: clamp(20px, 2.6vw, 36px);
+      }
+
+      .chapter-eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--ink-muted);
+      }
+
+      .chapter-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--ink-dark);
+        flex-shrink: 0;
+      }
+
+      .chapter-title {
+        margin: 18px 0 0;
+        font-family: var(--wide);
+        font-size: clamp(28px, 3vw, 44px);
+        font-weight: 800;
+        line-height: 0.96;
+        letter-spacing: -0.03em;
+        color: var(--ink-dark);
+      }
+
+      .chapter-desc {
+        margin: 18px 0 0;
+        font-family: var(--serif);
+        font-size: clamp(15px, 1.3vw, 18px);
+        line-height: 1.55;
+        color: #363940;
+        max-width: 30ch;
+      }
+
+      .chapter-meta {
+        border-top: 1px solid var(--hair);
+        padding-top: 16px;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+        font-size: 11px;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--ink-muted);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .chapter-meta strong {
+        display: block;
+        margin-top: 4px;
+        color: var(--ink-dark);
+        font-size: 12px;
+        letter-spacing: 0.08em;
+      }
+
+      .focus-bar {
+        grid-column: 1 / -1;
+        height: 2px;
+        background: var(--hair);
+        margin-top: 4px;
+        overflow: hidden;
+      }
+
+      .focus-bar span {
+        display: block;
+        height: 100%;
+        width: 100%;
+        background: var(--cobalt);
+        transform-origin: 0% 50%;
+        transform: scaleX(0);
+      }
+
+      @media (max-width: 720px) {
+        .chapter {
+          height: 220px;
+          margin-bottom: 18px;
+          grid-template-columns: 1fr;
+          padding: 0 16px;
+        }
+        .chapter::after {
+          bottom: -9px;
+        }
+        .chapter-copy {
+          display: none;
+        }
+        .numeral-svg {
+          height: 196px;
+        }
+        .topbar {
+          height: 28px;
+          font-size: 8px;
+          padding: 0 14px;
+        }
+        .monograph {
+          padding-top: 34px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <span class="brand">Kantor Studio</span>
+      <nav class="progress-nav" aria-label="Section index">
+        <span>Practice Monograph</span>
+        <span class="progress-pill" id="navCounter">01 / 03</span>
+      </nav>
+    </header>
+
+    <main class="monograph" id="monograph">
+      <section class="chapter" data-chapter="0" id="ch-01">
+        <div class="numeral-frame">
+          <svg class="numeral-svg" viewBox="0 0 820 600" role="img" aria-label="Section 01">
+            <defs>
+              <clipPath id="clip-01">
+                <text class="numeral-glyph" x="14" y="516">01</text>
+              </clipPath>
+            </defs>
+            <g clip-path="url(#clip-01)">
+              <image
+                class="parallax-img"
+                href="/assets/abstract-01.jpg"
+                x="-40"
+                y="-190"
+                width="900"
+                height="980"
+                preserveAspectRatio="xMidYMid slice"
+              />
+              <rect class="cobalt-wash" x="0" y="0" width="820" height="600" fill="#1b4bff" opacity="0" />
+            </g>
+            <text
+              class="numeral-glyph numeral-outline"
+              x="14"
+              y="516"
+              fill="none"
+              stroke="#14161b"
+              stroke-width="3.5"
+              stroke-linejoin="round"
+            >01</text>
+          </svg>
+        </div>
+        <aside class="chapter-copy">
+          <div>
+            <div class="chapter-eyebrow">
+              <span class="chapter-dot"></span>
+              <span>Discipline · Atmosphere</span>
+            </div>
+            <h1 class="chapter-title">Spatial<br />Light</h1>
+            <p class="chapter-desc">
+              Daylight chambers, acoustic horizons, and softened thresholds tuned across public galleries and civic interiors.
+            </p>
+          </div>
+          <div class="chapter-meta">
+            <div>Project<span></span><strong>Nordic Wing</strong></div>
+            <div>Location<span></span><strong>Oslo, NO</strong></div>
+            <div class="focus-bar"><span class="focus-fill"></span></div>
+          </div>
+        </aside>
+      </section>
+
+      <section class="chapter" data-chapter="1" id="ch-02">
+        <div class="numeral-frame">
+          <svg class="numeral-svg" viewBox="0 0 820 600" role="img" aria-label="Section 02">
+            <defs>
+              <clipPath id="clip-02">
+                <text class="numeral-glyph" x="14" y="516">02</text>
+              </clipPath>
+            </defs>
+            <g clip-path="url(#clip-02)">
+              <image
+                class="parallax-img"
+                href="/assets/abstract-02.jpg"
+                x="-40"
+                y="-190"
+                width="900"
+                height="980"
+                preserveAspectRatio="xMidYMid slice"
+              />
+              <rect class="cobalt-wash" x="0" y="0" width="820" height="600" fill="#1b4bff" opacity="0" />
+            </g>
+            <text
+              class="numeral-glyph numeral-outline"
+              x="14"
+              y="516"
+              fill="none"
+              stroke="#14161b"
+              stroke-width="3.5"
+              stroke-linejoin="round"
+            >02</text>
+          </svg>
+        </div>
+        <aside class="chapter-copy">
+          <div>
+            <div class="chapter-eyebrow">
+              <span class="chapter-dot"></span>
+              <span>Discipline · Systems</span>
+            </div>
+            <h2 class="chapter-title">Radial<br />Craft</h2>
+            <p class="chapter-desc">
+              Concentric timber ribbing, custom brass castings, and repeatable joinery modules proportioned for long-span assembly.
+            </p>
+          </div>
+          <div class="chapter-meta">
+            <div>Project<span></span><strong>Civic Rotunda</strong></div>
+            <div>Location<span></span><strong>Basel, CH</strong></div>
+            <div class="focus-bar"><span class="focus-fill"></span></div>
+          </div>
+        </aside>
+      </section>
+
+      <section class="chapter" data-chapter="2" id="ch-03">
+        <div class="numeral-frame">
+          <svg class="numeral-svg" viewBox="0 0 820 600" role="img" aria-label="Section 03">
+            <defs>
+              <clipPath id="clip-03">
+                <text class="numeral-glyph" x="14" y="516">03</text>
+              </clipPath>
+            </defs>
+            <g clip-path="url(#clip-03)">
+              <image
+                class="parallax-img"
+                href="/assets/abstract-05.jpg"
+                x="-40"
+                y="-190"
+                width="900"
+                height="980"
+                preserveAspectRatio="xMidYMid slice"
+              />
+              <rect class="cobalt-wash" x="0" y="0" width="820" height="600" fill="#1b4bff" opacity="0" />
+            </g>
+            <text
+              class="numeral-glyph numeral-outline"
+              x="14"
+              y="516"
+              fill="none"
+              stroke="#14161b"
+              stroke-width="3.5"
+              stroke-linejoin="round"
+            >03</text>
+          </svg>
+        </div>
+        <aside class="chapter-copy">
+          <div>
+            <div class="chapter-eyebrow">
+              <span class="chapter-dot"></span>
+              <span>Discipline · Ground</span>
+            </div>
+            <h2 class="chapter-title">Earth<br />Form</h2>
+            <p class="chapter-desc">
+              Rammed aggregate walls and warm ochre plaster strata anchored directly into coastal and desert topography.
+            </p>
+          </div>
+          <div class="chapter-meta">
+            <div>Project<span></span><strong>Dune Pavilion</strong></div>
+            <div>Location<span></span><strong>Lisbon, PT</strong></div>
+            <div class="focus-bar"><span class="focus-fill"></span></div>
+          </div>
+        </aside>
+      </section>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>
