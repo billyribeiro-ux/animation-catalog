@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Bleach Discharge Brush Strip</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --bg: #0b0e14;
+        --panel: #0e121a;
+        --rule: rgba(244, 241, 234, 0.12);
+        --muted: rgba(244, 241, 234, 0.56);
+        --bleach: #f2ece0;
+        --amber: #d98236;
+      }
+
+      body {
+        background: var(--bg);
+        color: var(--ink);
+        overflow-x: hidden;
+      }
+
+      .track {
+        height: 450vh;
+        position: relative;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        grid-template-columns: minmax(260px, 320px) 1fr;
+        gap: 32px;
+        align-items: center;
+        padding: 40px 48px;
+        background:
+          radial-gradient(ellipse at 68% 46%, rgba(28, 40, 62, 0.45), transparent 62%),
+          var(--bg);
+      }
+
+      .copy {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        height: min(560px, calc(100vh - 80px));
+        padding-right: 20px;
+        border-right: 1px solid var(--rule);
+        min-width: 0;
+      }
+
+      .eyebrow {
+        font-family: var(--sans);
+        font-size: 11px;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--amber);
+        font-weight: 600;
+        margin: 0 0 18px;
+      }
+
+      h1 {
+        font-family: var(--serif);
+        font-weight: 500;
+        font-size: clamp(32px, 3.6vw, 48px);
+        line-height: 1.04;
+        letter-spacing: -0.02em;
+        margin: 0 0 18px;
+        color: var(--bleach);
+      }
+
+      .lead {
+        font-size: 14px;
+        line-height: 1.6;
+        color: var(--muted);
+        margin: 0;
+        max-width: 26ch;
+      }
+
+      .steps {
+        list-style: none;
+        padding: 0;
+        margin: 28px 0 0;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+
+      .step {
+        display: flex;
+        align-items: baseline;
+        gap: 12px;
+        font-size: 12px;
+        letter-spacing: 0.04em;
+        color: rgba(244, 241, 234, 0.34);
+        transition: color 0.25s ease;
+      }
+
+      .step .idx {
+        font-family: var(--sans);
+        font-variant-numeric: tabular-nums;
+        font-size: 10px;
+        letter-spacing: 0.12em;
+      }
+
+      .step.active {
+        color: var(--bleach);
+      }
+
+      .step.active .idx {
+        color: var(--amber);
+      }
+
+      .telemetry {
+        border-top: 1px solid var(--rule);
+        padding-top: 16px;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px 16px;
+      }
+
+      .metric-label {
+        display: block;
+        font-size: 10px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: rgba(244, 241, 234, 0.44);
+        margin-bottom: 4px;
+      }
+
+      .metric-val {
+        font-family: var(--wide);
+        font-weight: 600;
+        font-size: 16px;
+        letter-spacing: 0.02em;
+        font-variant-numeric: tabular-nums;
+        color: var(--bleach);
+      }
+
+      .progress-rail {
+        grid-column: 1 / -1;
+        height: 2px;
+        background: rgba(244, 241, 234, 0.12);
+        position: relative;
+        overflow: hidden;
+      }
+
+      .progress-fill {
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 100%;
+        background: linear-gradient(90deg, #3c5d8f, var(--amber), var(--bleach));
+        transform-origin: left center;
+        transform: scaleX(0);
+      }
+
+      .plate-zone {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        min-width: 0;
+        position: relative;
+      }
+
+      .plate-frame {
+        position: relative;
+        width: min(100%, 840px);
+        aspect-ratio: 16 / 10;
+        background: #101726;
+        box-shadow:
+          0 30px 70px rgba(0, 0, 0, 0.58),
+          0 0 0 1px rgba(244, 241, 234, 0.09);
+        overflow: visible;
+      }
+
+      .plate-canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+
+      /* Subtle brass registration pins at corners */
+      .pin {
+        position: absolute;
+        width: 10px;
+        height: 10px;
+        border: 1px solid rgba(244, 241, 234, 0.25);
+        pointer-events: none;
+      }
+      .pin.tl { top: -10px; left: -10px; border-right: 0; border-bottom: 0; }
+      .pin.tr { top: -10px; right: -10px; border-left: 0; border-bottom: 0; }
+      .pin.bl { bottom: -10px; left: -10px; border-right: 0; border-top: 0; }
+      .pin.br { bottom: -10px; right: -10px; border-left: 0; border-top: 0; }
+
+      /* Minimalist wooden hake brush silhouette riding active stroke end */
+      .brush {
+        position: absolute;
+        top: 50%;
+        left: 0%;
+        width: clamp(102px, 13vw, 160px);
+        height: 29%;
+        transform: translate(-18%, -50%) rotate(-3deg);
+        pointer-events: none;
+        opacity: 0;
+        transform-origin: 18% 50%;
+        filter: drop-shadow(10px 14px 18px rgba(0, 0, 0, 0.55));
+        will-change: transform, opacity, left, top;
+      }
+
+      .plate-meta {
+        width: min(100%, 840px);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-top: 16px;
+        font-size: 11px;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: rgba(244, 241, 234, 0.44);
+      }
+
+      .plate-meta strong {
+        color: rgba(244, 241, 234, 0.78);
+        font-weight: 500;
+      }
+
+      @media (max-width: 780px) {
+        .stage {
+          grid-template-columns: 1fr;
+          grid-template-rows: auto 1fr;
+          padding: 18px 20px;
+          gap: 14px;
+        }
+        .copy {
+          height: auto;
+          border-right: 0;
+          padding-right: 0;
+          gap: 8px;
+        }
+        .steps,
+        .lead,
+        .telemetry,
+        .plate-meta,
+        .pin {
+          display: none;
+        }
+        .eyebrow {
+          margin-bottom: 6px;
+          font-size: 10px;
+        }
+        h1 {
+          font-size: 24px;
+          margin: 0;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="track" id="track">
+      <div class="stage">
+        <aside class="copy">
+          <div>
+            <p class="eyebrow">Chemical Bath · 04</p>
+            <h1>Bleach<br />Discharge</h1>
+            <p class="lead">
+              Sodium hypochlorite brushed across indigo-dyed rag stock strips colour back to bone white, developing the image in reverse.
+            </p>
+            <ol class="steps" aria-label="Discharge stages">
+              <li class="step active" data-step="0">
+                <span class="idx">01</span>
+                <span>Dyed dark plate</span>
+              </li>
+              <li class="step" data-step="1">
+                <span class="idx">02</span>
+                <span>Brushed discharge &amp; wet bleed</span>
+              </li>
+              <li class="step" data-step="2">
+                <span class="idx">03</span>
+                <span>Stripped cotton image</span>
+              </li>
+            </ol>
+          </div>
+
+          <div class="telemetry">
+            <div>
+              <span class="metric-label">Discharge</span>
+              <span class="metric-val" id="readout-pct">0%</span>
+            </div>
+            <div>
+              <span class="metric-label">Bath State</span>
+              <span class="metric-val" id="readout-state">Dyed</span>
+            </div>
+            <div class="progress-rail">
+              <div class="progress-fill" id="progress-fill"></div>
+            </div>
+          </div>
+        </aside>
+
+        <section class="plate-zone" aria-label="Bleach discharge plate">
+          <div class="plate-frame" id="plate-frame">
+            <canvas class="plate-canvas" id="gl-canvas"></canvas>
+            <span class="pin tl" aria-hidden="true"></span>
+            <span class="pin tr" aria-hidden="true"></span>
+            <span class="pin bl" aria-hidden="true"></span>
+            <span class="pin br" aria-hidden="true"></span>
+
+            <svg class="brush" id="brush" viewBox="0 0 180 120" fill="none" aria-hidden="true">
+              <!-- Wet bristle tips dipping into the stroke edge -->
+              <g>
+                <rect x="6" y="18" width="44" height="84" rx="2" fill="#e9e0cd" opacity="0.92" />
+                <path d="M6 22 H46 M6 28 H44 M6 36 H48 M6 45 H44 M6 54 H48 M6 63 H44 M6 72 H47 M6 80 H45 M6 88 H47 M6 96 H44" stroke="#b98249" stroke-width="2.1" opacity="0.7" />
+                <path d="M4 18 L18 18 L14 102 L4 102 Z" fill="#c96f2d" opacity="0.52" />
+                <path d="M2 20 L11 20 L9 100 L2 100 Z" fill="#f7f2e8" opacity="0.88" />
+              </g>
+              <!-- Brushed brass ferrule -->
+              <rect x="46" y="15" width="22" height="90" rx="2" fill="url(#ferrule)" stroke="rgba(255,255,255,0.2)" stroke-width="1" />
+              <line x1="53" y1="16" x2="53" y2="104" stroke="rgba(0,0,0,0.32)" stroke-width="1.2" />
+              <line x1="60" y1="16" x2="60" y2="104" stroke="rgba(255,244,214,0.35)" stroke-width="1.2" />
+              <!-- Darkened walnut hake handle -->
+              <path d="M68 20 L176 28 Q180 30 180 60 Q180 90 176 92 L68 100 Z" fill="url(#wood)" />
+              <path d="M72 32 Q125 36 172 38" stroke="rgba(255,235,205,0.16)" stroke-width="2" />
+              <path d="M72 86 Q125 83 172 81" stroke="rgba(0,0,0,0.38)" stroke-width="2" />
+              <circle cx="156" cy="60" r="6" fill="#0b0e14" stroke="rgba(255,255,255,0.16)" stroke-width="1" />
+              <defs>
+                <linearGradient id="ferrule" x1="57" y1="15" x2="57" y2="105" gradientUnits="userSpaceOnUse">
+                  <stop stop-color="#8b7040" />
+                  <stop offset="0.3" stop-color="#dcc084" />
+                  <stop offset="0.7" stop-color="#a58247" />
+                  <stop offset="1" stop-color="#5a4523" />
+                </linearGradient>
+                <linearGradient id="wood" x1="124" y1="20" x2="124" y2="100" gradientUnits="userSpaceOnUse">
+                  <stop stop-color="#5a3b28" />
+                  <stop offset="0.45" stop-color="#3f281b" />
+                  <stop offset="1" stop-color="#22140d" />
+                </linearGradient>
+              </defs>
+            </svg>
+          </div>
+
+          <div class="plate-meta">
+            <span>Stock: <strong>300gsm Indigo Rag</strong></span>
+            <span>Reagent: <strong>NaOCl 12%</strong></span>
+            <span id="meta-pass">Pass 0 / 5</span>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,459 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Signal Route</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --bg: #0c0d10;
+        --chassis: #15171c;
+        --bay: #1c1f26;
+        --bezel: #0f1014;
+        --line: rgba(244, 241, 234, 0.12);
+        --muted: rgba(244, 241, 234, 0.62);
+        --amber: #f59e0b;
+        --red: #ef4444;
+        --green: #22c55e;
+        --cobalt: #3b82f6;
+        --teal: #2dd4bf;
+        --cord-orange: #ff5a1f;
+      }
+
+      html,
+      body {
+        background: var(--bg);
+        color: var(--ink);
+        overflow-x: hidden;
+      }
+
+      .track {
+        height: 450vh;
+        position: relative;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100vh;
+        padding: 18px 28px 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        background:
+          radial-gradient(circle at 22% 10%, rgba(255, 90, 31, 0.08), transparent 44%),
+          radial-gradient(circle at 82% 18%, rgba(59, 130, 246, 0.07), transparent 42%),
+          linear-gradient(180deg, #101216 0%, #090a0d 100%);
+      }
+
+      .masthead {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 24px;
+        padding: 0 6px;
+        flex: 0 0 auto;
+      }
+
+      .title-block {
+        display: flex;
+        align-items: baseline;
+        gap: 16px;
+        min-width: 0;
+      }
+
+      .title-block h1 {
+        margin: 0;
+        font-family: var(--wide);
+        font-weight: 700;
+        font-stretch: 108%;
+        font-size: clamp(22px, 2.3vw, 31px);
+        letter-spacing: -0.025em;
+        line-height: 1;
+        white-space: nowrap;
+      }
+
+      .title-block p {
+        margin: 0;
+        font-family: var(--serif);
+        font-size: clamp(12px, 1.05vw, 14px);
+        color: var(--muted);
+        white-space: nowrap;
+      }
+
+      .status-strip {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        flex: 0 0 auto;
+      }
+
+      .metric-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 12px;
+        border-radius: 4px;
+        background: rgba(24, 27, 33, 0.92);
+        border: 1px solid var(--line);
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.09em;
+        text-transform: uppercase;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+
+      .tally-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--amber);
+        box-shadow: 0 0 10px var(--amber);
+        transition: background 180ms ease, box-shadow 180ms ease;
+      }
+
+      .rack-shell {
+        position: relative;
+        flex: 1 1 auto;
+        min-height: 0;
+        background: var(--chassis);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        border-radius: 8px;
+        box-shadow:
+          0 24px 64px rgba(0, 0, 0, 0.62),
+          inset 0 1px 0 rgba(255, 255, 255, 0.08);
+        display: grid;
+        grid-template-columns: 28px minmax(0, 1fr) 28px;
+        overflow: hidden;
+      }
+
+      .rack-ear {
+        background:
+          repeating-linear-gradient(
+            180deg,
+            rgba(255, 255, 255, 0.04) 0px,
+            rgba(255, 255, 255, 0.04) 2px,
+            rgba(0, 0, 0, 0.25) 2px,
+            rgba(0, 0, 0, 0.25) 5px
+          ),
+          #101216;
+        border-right: 1px solid rgba(255, 255, 255, 0.08);
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        align-items: center;
+        padding: 18px 0;
+      }
+
+      .rack-ear.right {
+        border-right: 0;
+        border-left: 1px solid rgba(255, 255, 255, 0.08);
+      }
+
+      .screw {
+        width: 11px;
+        height: 11px;
+        border-radius: 50%;
+        background: radial-gradient(circle at 35% 30%, #7d828d, #262930 72%);
+        box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.35), 0 1px 2px rgba(0, 0, 0, 0.8);
+        position: relative;
+      }
+
+      .screw::after {
+        content: '';
+        position: absolute;
+        inset: 4.5px 2px;
+        background: rgba(0, 0, 0, 0.65);
+        transform: rotate(-28deg);
+      }
+
+      .rack-bays {
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        padding: 12px 14px;
+        gap: 10px;
+      }
+
+      .monitor-bay {
+        flex: 1.55 1 0;
+        min-height: 0;
+        background: linear-gradient(180deg, #1b1e25 0%, #14161b 100%);
+        border: 1px solid rgba(255, 255, 255, 0.09);
+        border-radius: 5px;
+        padding: 10px 12px;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 14px;
+      }
+
+      .mon-unit {
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        gap: 7px;
+      }
+
+      .mon-frame {
+        position: relative;
+        flex: 1 1 auto;
+        min-height: 0;
+        background: #060708;
+        border-radius: 5px;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        box-shadow: inset 0 0 28px rgba(0, 0, 0, 0.85);
+        overflow: hidden;
+      }
+
+      .mon-frame canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+
+      .mon-bezel-meta {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 0 2px;
+        flex: 0 0 auto;
+      }
+
+      .mon-name {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.11em;
+        text-transform: uppercase;
+        color: #ebe7de;
+      }
+
+      .mon-led {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--amber);
+        box-shadow: 0 0 7px var(--amber);
+      }
+
+      .mon-readout {
+        font-size: 11px;
+        letter-spacing: 0.08em;
+        color: var(--muted);
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+
+      .patch-bay {
+        flex: 1 1 0;
+        min-height: 0;
+        position: relative;
+        background:
+          linear-gradient(180deg, rgba(255, 255, 255, 0.04) 0%, transparent 18%, transparent 82%, rgba(0, 0, 0, 0.28) 100%),
+          #161920;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 5px;
+        overflow: visible;
+      }
+
+      #patch-svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+        user-select: none;
+        touch-action: none;
+      }
+
+      .jack-hit {
+        cursor: pointer;
+      }
+
+      .cord-handle {
+        cursor: grab;
+      }
+
+      .cord-handle:active {
+        cursor: grabbing;
+      }
+
+      .footer-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 6px;
+        font-size: 11px;
+        letter-spacing: 0.08em;
+        color: var(--muted);
+        text-transform: uppercase;
+        flex: 0 0 auto;
+      }
+
+      .progress-rail {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .stage-pill {
+        padding: 2px 8px;
+        border-radius: 3px;
+        border: 1px solid transparent;
+        transition: color 200ms ease, border-color 200ms ease, background 200ms ease;
+      }
+
+      .stage-pill.active {
+        color: var(--ink);
+        border-color: rgba(255, 255, 255, 0.24);
+        background: rgba(255, 255, 255, 0.08);
+      }
+
+      @media (max-width: 700px) {
+        .stage {
+          padding: 10px;
+        }
+        .title-block p,
+        .footer-bar {
+          display: none;
+        }
+        .rack-shell {
+          grid-template-columns: 14px minmax(0, 1fr) 14px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="track" id="track">
+      <section class="stage" aria-label="Broadcast patchbay rack">
+        <header class="masthead">
+          <div class="title-block">
+            <h1>Signal Route</h1>
+            <p>Physical patchbay routing across standby, fault, and genlock.</p>
+          </div>
+          <div class="status-strip">
+            <div class="metric-chip" id="snr-chip">SNR —42 dB</div>
+            <div class="metric-chip" id="state-chip">
+              <span class="tally-dot" id="tally-dot"></span>
+              <span id="state-label">Standby · Open Bus</span>
+            </div>
+          </div>
+        </header>
+
+        <div class="rack-shell">
+          <div class="rack-ear" aria-hidden="true">
+            <span class="screw"></span>
+            <span class="screw"></span>
+            <span class="screw"></span>
+          </div>
+
+          <div class="rack-bays">
+            <div class="monitor-bay">
+              <div class="mon-unit">
+                <div class="mon-frame">
+                  <canvas id="mon-a"></canvas>
+                </div>
+                <div class="mon-bezel-meta">
+                  <span class="mon-name"><span class="mon-led" id="led-a"></span>Mon A · Program</span>
+                  <span class="mon-readout" id="meta-a">BARS · NO INPUT</span>
+                </div>
+              </div>
+              <div class="mon-unit">
+                <div class="mon-frame">
+                  <canvas id="mon-b"></canvas>
+                </div>
+                <div class="mon-bezel-meta">
+                  <span class="mon-name"><span class="mon-led" id="led-b"></span>Mon B · Preview / Scope</span>
+                  <span class="mon-readout" id="meta-b">REF UNLOCKED</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="patch-bay" id="patch-bay">
+              <svg id="patch-svg" viewBox="0 0 1120 228" preserveAspectRatio="xMidYMid meet" aria-label="TT Bantam patchbay">
+                <defs>
+                  <linearGradient id="brass" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stop-color="#f2d68d" />
+                    <stop offset="48%" stop-color="#a88339" />
+                    <stop offset="100%" stop-color="#5c461a" />
+                  </linearGradient>
+                  <linearGradient id="nickel" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#d4d8df" />
+                    <stop offset="50%" stop-color="#767d88" />
+                    <stop offset="100%" stop-color="#3a3f47" />
+                  </linearGradient>
+                  <filter id="cord-shadow" x="-20%" y="-20%" width="140%" height="160%">
+                    <feDropShadow dx="0" dy="9" stdDeviation="5" flood-color="#000000" flood-opacity="0.62" />
+                  </filter>
+                  <filter id="glow-green" x="-80%" y="-80%" width="260%" height="260%">
+                    <feGaussianBlur stdDeviation="5" result="b" />
+                    <feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge>
+                  </filter>
+                  <filter id="glow-red" x="-80%" y="-80%" width="260%" height="260%">
+                    <feGaussianBlur stdDeviation="5" result="b" />
+                    <feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge>
+                  </filter>
+                </defs>
+                <g id="bay-silkscreen"></g>
+                <g id="bay-jacks"></g>
+                <g id="bay-cords" filter="url(#cord-shadow)"></g>
+                <g id="bay-plugs"></g>
+              </svg>
+            </div>
+          </div>
+
+          <div class="rack-ear right" aria-hidden="true">
+            <span class="screw"></span>
+            <span class="screw"></span>
+            <span class="screw"></span>
+          </div>
+        </div>
+
+        <footer class="footer-bar">
+          <span>Scroll or drag cable ends between jacks to re-route feeds</span>
+          <div class="progress-rail">
+            <span class="stage-pill active" id="pill-0">01 Standby</span>
+            <span class="stage-pill" id="pill-1">02 Sync Fault</span>
+            <span class="stage-pill" id="pill-2">03 Genlock</span>
+          </div>
+        </footer>
+      </section>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

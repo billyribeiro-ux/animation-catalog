@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Telephoto Compression Stack Layers</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --bg: #181116;
+        --ink: #fbf2e4;
+        --muted: rgba(251, 242, 228, 0.72);
+        --amber: #f3b56a;
+        --rule: rgba(251, 242, 228, 0.16);
+      }
+
+      html,
+      body {
+        background: var(--bg);
+        color: var(--ink);
+        overflow-x: clip;
+      }
+
+      .track {
+        position: relative;
+        height: 460vh;
+        width: 100%;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+        background: var(--bg);
+      }
+
+      #scene {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+
+      /* Gentle edge scrims guarantee crisp legibility across bright sky and dark telephoto peaks */
+      .scrim-top {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 190px;
+        background: linear-gradient(to bottom, rgba(20, 12, 16, 0.72) 0%, rgba(20, 12, 16, 0.34) 55%, rgba(20, 12, 16, 0) 100%);
+        pointer-events: none;
+        z-index: 2;
+      }
+
+      .scrim-bottom {
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        height: 136px;
+        background: linear-gradient(to top, rgba(16, 10, 14, 0.88) 0%, rgba(16, 10, 14, 0.45) 60%, rgba(16, 10, 14, 0) 100%);
+        pointer-events: none;
+        z-index: 2;
+      }
+
+      .hud-top {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        padding: clamp(20px, 2.8vw, 34px) clamp(24px, 4vw, 48px);
+        pointer-events: none;
+        z-index: 4;
+      }
+
+      .headline-block {
+        max-width: min(440px, 56vw);
+      }
+
+      .kicker {
+        font-family: var(--sans);
+        font-size: 10.5px;
+        font-weight: 600;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: var(--amber);
+        margin: 0 0 6px;
+      }
+
+      h1 {
+        font-family: var(--wide);
+        font-size: clamp(26px, 3.2vw, 44px);
+        font-weight: 700;
+        font-stretch: 112%;
+        line-height: 1.02;
+        letter-spacing: -0.02em;
+        margin: 0;
+        color: var(--ink);
+      }
+
+      .sub {
+        font-family: var(--sans);
+        font-size: clamp(12px, 1.08vw, 13.5px);
+        line-height: 1.45;
+        color: var(--muted);
+        margin: 8px 0 0;
+        max-width: 38ch;
+      }
+
+      .focal-badge {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        padding: 8px 14px;
+        background: rgba(20, 13, 17, 0.56);
+        border: 1px solid var(--rule);
+        border-radius: 3px;
+        backdrop-filter: blur(6px);
+      }
+
+      .focal-k {
+        font-family: var(--sans);
+        font-size: 9.5px;
+        font-weight: 600;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+
+      .focal-v {
+        font-family: var(--wide);
+        font-size: clamp(26px, 3.1vw, 38px);
+        font-weight: 700;
+        font-stretch: 106%;
+        font-variant-numeric: tabular-nums;
+        line-height: 1.04;
+        color: var(--ink);
+      }
+
+      .hud-bottom {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 24px;
+        padding: clamp(16px, 2.2vw, 26px) clamp(24px, 4vw, 48px);
+        pointer-events: none;
+        z-index: 4;
+      }
+
+      .optical-stats {
+        display: flex;
+        align-items: center;
+        gap: 28px;
+      }
+
+      .stat {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+
+      .stat-k {
+        font-family: var(--sans);
+        font-size: 9.5px;
+        font-weight: 600;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: rgba(251, 242, 228, 0.62);
+      }
+
+      .stat-v {
+        font-family: var(--sans);
+        font-size: 14px;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        color: var(--ink);
+      }
+
+      .diagram-wrap {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 4px;
+      }
+
+      .diagram-label {
+        font-family: var(--sans);
+        font-size: 9px;
+        font-weight: 600;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: rgba(251, 242, 228, 0.62);
+      }
+
+      #diagram {
+        width: 240px;
+        height: 46px;
+        border: 1px solid rgba(251, 242, 228, 0.16);
+        background: rgba(16, 10, 14, 0.56);
+        border-radius: 2px;
+      }
+
+      @media (max-width: 640px) {
+        .sub,
+        .diagram-wrap,
+        .optical-stats .stat:nth-child(3) {
+          display: none;
+        }
+        .hud-top {
+          padding: 12px 14px;
+        }
+        .hud-bottom {
+          padding: 10px 14px;
+        }
+        .focal-badge {
+          padding: 5px 8px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="track" aria-label="Scroll to rack from 24mm wide angle to 400mm telephoto compression">
+      <div class="stage">
+        <canvas id="scene"></canvas>
+        <div class="scrim-top"></div>
+        <div class="scrim-bottom"></div>
+
+        <header class="hud-top">
+          <div class="headline-block">
+            <p class="kicker">Perspective Compression &middot; Dolly Zoom</p>
+            <h1>Telephoto Stack</h1>
+            <p class="sub">Dollying backward while racking from 24 mm to 400 mm locks the foreground ridge while distant mountain planes stack monumentally.</p>
+          </div>
+          <div class="focal-badge">
+            <span class="focal-k" id="lens-class">Wide Field</span>
+            <span class="focal-v" id="focal-readout">24 mm</span>
+          </div>
+        </header>
+
+        <footer class="hud-bottom">
+          <div class="optical-stats">
+            <div class="stat">
+              <span class="stat-k">Field of View</span>
+              <span class="stat-v" id="fov-readout">84.1&deg;</span>
+            </div>
+            <div class="stat">
+              <span class="stat-k">Camera Distance</span>
+              <span class="stat-v" id="dist-readout">14 m</span>
+            </div>
+            <div class="stat">
+              <span class="stat-k">Compression</span>
+              <span class="stat-v" id="comp-readout">1.0&times; Baseline</span>
+            </div>
+          </div>
+
+          <div class="diagram-wrap">
+            <span class="diagram-label">Optical Elevation &middot; 6 Planes</span>
+            <canvas id="diagram"></canvas>
+          </div>
+        </footer>
+      </div>
+    </div>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

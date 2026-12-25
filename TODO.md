@@ -1,6 +1,6 @@
 # Motion Catalog: what is left
 
-_5,243 of 5,306 patterns pass the gate. Generated 2026-12-25 00:16 UTC by `node tools/progress.mjs`; `node tools/build.mjs` refreshes this file on every build, so it stays current while the gallery is served._
+_5,264 of 5,306 patterns pass the gate. Generated 2026-12-25 00:22 UTC by `node tools/progress.mjs`; `node tools/build.mjs` refreshes this file on every build, so it stays current while the gallery is served._
 
 **Working order: one category at a time, top to bottom.** A category is finished when every pattern in it passes the gate; each new wave of authors works on the first category that still has something left. `node tools/backlog.mjs assign current 6` hands out the next patterns from that category.
 
@@ -9,12 +9,12 @@ _5,243 of 5,306 patterns pass the gate. Generated 2026-12-25 00:16 UTC by `node 
 | done | scroll | 684 | 0 | 0 | 0 | 0 | 684 | 100% |
 | done | gl | 626 | 0 | 0 | 0 | 0 | 626 | 100% |
 | done | text | 677 | 0 | 0 | 0 | 0 | 677 | 100% |
-| **now** | image | 633 | 0 | 0 | 0 | 63 | 696 | 91% |
+| **now** | image | 654 | 0 | 0 | 0 | 42 | 696 | 94% |
 | done | transition | 642 | 0 | 0 | 0 | 0 | 642 | 100% |
 | done | canvas | 655 | 0 | 0 | 0 | 0 | 655 | 100% |
 | done | pointer | 661 | 0 | 0 | 0 | 0 | 661 | 100% |
 | done | ui | 665 | 0 | 0 | 0 | 0 | 665 | 100% |
-| | **All** | 5,243 | 0 | 0 | 0 | 63 | 5,306 | 99% |
+| | **All** | 5,264 | 0 | 0 | 0 | 42 | 5,306 | 99% |
 
 Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in italics) · `[~]` written, awaiting the gate · `[>]` assigned to an author · `[ ]` not started.
 
@@ -2032,29 +2032,8 @@ _Nothing left._
 
 </details>
 
-## 4. image — 63 to do of 696
+## 4. image — 42 to do of 696
 
-- [ ] `image.patchbay-rack-re-route` — A broadcast rack with a patchbay: drag patch cords between jacks and the photograph re-routes between monitors — wrong patch, noisy feed; right patch, clean plate. Signal path as physical craft across three wiring states.
-- [ ] `image.reversed-lens-flip-macro` — A lens mounted backwards flips the scene and balloons it into extreme macro; depth of field collapses to a paper-thin sliver. Stills: normal view, mid flip zoom, giant inverted detail with cream bokeh.
-- [ ] `image.solder-iron-joint-flow` — A circuit-board plate: touch the iron to a joint, the solder bead flows molten silver across the pad, and that zone of the photograph lights up. Bridges close circuits — the image assembled by heat and tin.
-- [ ] `image.gyotaku-sumi-rub-print` — A fish is inked in sumi, washi is laid over it and rubbed with the palm; the print develops under rubbing pressure, scale by scale. Stills: inked specimen, rubbing hand, lifted ghost print. Black sumi on warm paper, fin flicks.
-- [ ] `image.red-filter-sky-darken` — A red contrast filter factors over a black-and-white landscape: as it turns, sky darkens toward black, clouds blaze white, foliage drops dark. Stills: flat grey scene, mid factor, blazing Ansel print. Silver gelatin tone curve.
-- [ ] `image.telephoto-compression-stack-layers` — Racking from wide to telephoto compresses the scene: mountains stack up behind the subject as perspective flattens. Stills: wide field, mid compression, stacked telephoto layers. Warm haze grading between planes.
-- [ ] `image.bleach-discharge-brush-strip` — Bleach is brushed across dark-dyed stock in broad strokes, stripping colour to white where it lands; the discharge develops the photograph in reverse. Stills: dyed dark plate, brushed discharge, stripped image. Wet bleed at stroke ends.
-- [ ] `image.attribute-clash-color-cells` — ZX Spectrum attribute clash, lovingly rebuilt: monochrome detail at pixel resolution, colour constrained to chunky 8x8 cells. Scroll re-balances the two layers and the plate resolves from retro mess to readable image.
-- [ ] `image.aerosol-can-fade-passes` — A spray can works the plate in passes: mist clouds land translucent, tone builds layer over layer, and the photograph resolves out of the fog. Stills: bare plate, first mist pass, fully fogged-in image. Overspray drift, cap rattle.
-- [ ] `image.kirlian-corona-aura-bloom` — Kirlian photography: the plate sits on a live electrode and a corona discharge blooms electric blue-violet around the subject's silhouette, filaments crackling and settling. High voltage as aura — three stills of the discharge.
-- [ ] `image.colorimeter-patch-calibration-sweep` — A colorimeter sucked to the glass while the screen runs a calibration patch march: primary flashes tick readings, the profile computes, and the plate's grade snaps from drifted to true. Display colour management, staged.
-- [ ] `image.carbon-arc-ignite-projector` — Two carbon electrodes draw together and the arc ignites; brilliance blooms across the screen and the frame snaps from grey to full. Stills: cold lamp, arc strike bloom, blazing projected plate. Violet-white core light.
-- [ ] `image.dust-cloth-polish-reveal` — A dusty plate hides the photograph; a cloth wipes broad smearing strokes and the dust lifts in clouds, each pass leaving sharper glass behind. Stills: fully dusted, mid-wipe smears, clean image. Grey dust gradients, lint in the light.
-- [ ] `image.tempest-rf-screen-rebuild` — The TEMPEST attack, staged: radio gear rebuilds a stolen monitor image from its leaking emanations — noisy scan strips resolving line by line into the plate. Surveillance made visible, phosphor coaxed out of static.
-- [ ] `image.soot-wipe-finger-clear` — Candle soot blackens the glass over the photograph; finger wipes open broad strokes of the image while the remaining soot holds the frame in darkness. Stills: fully sooted, half-wiped strokes, soot-framed image. Soft smudge gradients.
-- [ ] `image.colorblind-vision-simulate-toggle` — Toggle through trichromat, protanopia, deuteranopia, tritanopia: the plate re-renders through cone-response matrices while an Ishihara numeral fades in and out of a dot plate. Seeing the same picture through other eyes.
-- [ ] `image.inked-thumb-press-whorl` — An inked thumb presses the plate and lifts; within the whorl of ridges the photograph resolves in transferred ink, ridge by ridge. Stills: inked pad, pressed whorl, resolved print. Papillary ridge texture, ink pooling in the valleys.
-- [ ] `image.coded-aperture-mask-decode` — The lens is replaced by a coded mask: through the hexagonal hole-pattern the plate is soft-coded blur. Scroll runs the deconvolution and sharp image plus depth separate out of the patterned shadow. Lensless imaging, decoded.
-- [ ] `image.pitch-lap-rouge-polish-clear` — A pitch lap polishes a lens blank with cerium rouge: frost clears in swirls and the scene behind snaps into focus through the glass. Stills: frosted blur, mid-polish swirl, clear lens with fringe bloom. Deep red polishing slurry.
-- [ ] `image.pitch-chalker-lime-lines` — A field chalker lays crisp white lime lines across the plate, dust pluming off each pass; the chalked zones develop the photograph between them. Stills: bare turf plate, chalker mid-line, chalked image. Lime dust haze on green.
-- [ ] `image.eidophor-oil-light-valve` — An Eidophor projector: an electron beam sculpts a rippling oil film inside a vacuum tube, and a xenon beam reads the deformation, throwing the photograph huge and shivering onto a cinema screen. Television's lost giant.
 - [ ] `image.porcelain-decal-kiln-vitrify` — A photo decal slides off its backing onto glazed porcelain and the kiln fires: the image vitrifies into the glaze with a glassy sheen. Stills: wet decal, fired glow, glossy plate on velvet. Kiln-orange to cobalt gradient.
 - [ ] `image.fourier-frequency-ring-synth` — The photograph rebuilt from its Fourier spectrum: a glowing ring-plane of frequency data, scroll admitting low bands first — the plate resolving from soft phase-true blur to full detail as each ring joins.
 - [ ] `image.stereotype-flong-lead-cast` — A flong molds a page of the plate; molten lead casts the curved stereotype and the metal plate lifts with a mirror-image printing face. Stills: paper mold peel, lead pour, cast plate on the press. Hot metal sheen.
@@ -2098,7 +2077,7 @@ _Nothing left._
 - [ ] `image.astro-dark-frame-subtract` — A deep-sky plate calibrates: hot pixels map as red specks, a dark frame subtracts, the flat field divides the vignette away, and the nebula blooms from noise. Stills: raw speckled frame, calibration flash, clean stacked nebula.
 - [ ] `image.geiger-survey-hotspot-map` — A Geiger wand surveys the plate: sweeping the cursor raises the click rate, hot zones bloom speckled red on a contamination overlay stamped with counts. Stills: quiet plate, wand mid-sweep over one hotspot, mapped field of glowing readings.
 
-<details><summary>Done (633)</summary>
+<details><summary>Done (654)</summary>
 
 - [x] `image.liquid-transition` — Reference pattern. A WebGL plane pours one image into the next with a noise-bent seam and RGB split.
 - [x] `image.reveal-clip-scale` — An image reveals through a clip-path inset while scaling from 1.25 down to 1, scrubbed as it enters.
@@ -2675,18 +2654,39 @@ _Nothing left._
 - [x] `image.frottage-charcoal-rub-plate` — Paper is laid over a carved relief and the side of a charcoal stick rubs across; the plate's tonal relief develops through the sheet in graphite strokes. Stills: laid blank sheet, mid-rub strokes, developed rubbing. Side-of-stick streaks.
 - [x] `image.dvd-screensaver-bounce-trail` — The DVD-logo screensaver, weaponised: the plate bounces corner to corner leaving a phosphor ghost trail, each bounce pasting a faint copy. Will it hit the corner? Three stills catch the suspense mid-flight.
 - [x] `image.anamorphic-squeeze-unsqueeze` — A 2x anamorphic squeeze un-squeezes on click: oval bokeh blooms round, faces stretch to true proportion, flare streaks horizontalise. Stills: squeezed frame, mid stretch, full widescreen with blue horizontal flare.
+- [x] `image.patchbay-rack-re-route` — A broadcast rack with a patchbay: drag patch cords between jacks and the photograph re-routes between monitors — wrong patch, noisy feed; right patch, clean plate. Signal path as physical craft across three wiring states.
 - [x] `image.split-diopter-two-plane-seam` — A split diopter holds near and far sharp at once with a visible seam bisecting the frame; the seam glides as the diopter shifts. Stills: blurred far, split focus, both planes crisp with seam shimmer. Cinematic teal grading.
 - [x] `image.pounce-bag-prick-dust` — A prick-hole cartoon lies over the plate; the pounce bag dusts charcoal through the perforations, outlines surface first, then tone fills between. Stills: perforated sheet, dusted outline, developed image. Drifting charcoal dust.
 - [x] `image.dynamo-crank-charge-glow` — A hand-crank dynamo feeds the plate: spin the handle against resistance and the image brightens, charge meter climbing; stop and it decays back to black. The photograph powered by your own arm, three stills of effort.
+- [x] `image.reversed-lens-flip-macro` — A lens mounted backwards flips the scene and balloons it into extreme macro; depth of field collapses to a paper-thin sliver. Stills: normal view, mid flip zoom, giant inverted detail with cream bokeh.
 - [x] `image.blotting-paper-absorb-lift` — Wet ink pools over the plate in a glossy flood; blotting paper presses down and drinks it, lifting to reveal the crisp photograph beneath. Stills: flooded sheen, blotted press, lifted crisp image. Blotter's mottled saturation.
+- [x] `image.solder-iron-joint-flow` — A circuit-board plate: touch the iron to a joint, the solder bead flows molten silver across the pad, and that zone of the photograph lights up. Bridges close circuits — the image assembled by heat and tin.
 - [x] `image.dome-port-over-under-split` — A dome port dips past the waterline and splits the frame half above, half below with real refraction bend. Stills: dry frame, waterline rising, split over-under with surface mirror. Turquoise gradient into deep blue.
+- [x] `image.gyotaku-sumi-rub-print` — A fish is inked in sumi, washi is laid over it and rubbed with the palm; the print develops under rubbing pressure, scale by scale. Stills: inked specimen, rubbing hand, lifted ghost print. Black sumi on warm paper, fin flicks.
+- [x] `image.red-filter-sky-darken` — A red contrast filter factors over a black-and-white landscape: as it turns, sky darkens toward black, clouds blaze white, foliage drops dark. Stills: flat grey scene, mid factor, blazing Ansel print. Silver gelatin tone curve.
 - [x] `image.blink-comparator-transient-pop` — Tombaugh's blink comparator: two glass plates of the same star field flicker at two hertz, and the one thing that moves pops violently between positions. The eye finds the planet — scroll sets the blink rate.
+- [x] `image.telephoto-compression-stack-layers` — Racking from wide to telephoto compresses the scene: mountains stack up behind the subject as perspective flattens. Stills: wide field, mid compression, stacked telephoto layers. Warm haze grading between planes.
+- [x] `image.bleach-discharge-brush-strip` — Bleach is brushed across dark-dyed stock in broad strokes, stripping colour to white where it lands; the discharge develops the photograph in reverse. Stills: dyed dark plate, brushed discharge, stripped image. Wet bleed at stroke ends.
+- [x] `image.attribute-clash-color-cells` — ZX Spectrum attribute clash, lovingly rebuilt: monochrome detail at pixel resolution, colour constrained to chunky 8x8 cells. Scroll re-balances the two layers and the plate resolves from retro mess to readable image.
 - [x] `image.photogrammetry-stereo-plot-contours` — Two overlapping aerial frames sit on a plotting table; a floating dot fuses the terrain in stereo while contour lines draw and lift into relief. Stills: flat frames, fused dot, contoured relief map. Cartographic ivory and ink.
+- [x] `image.aerosol-can-fade-passes` — A spray can works the plate in passes: mist clouds land translucent, tone builds layer over layer, and the photograph resolves out of the fog. Stills: bare plate, first mist pass, fully fogged-in image. Overspray drift, cap rattle.
+- [x] `image.kirlian-corona-aura-bloom` — Kirlian photography: the plate sits on a live electrode and a corona discharge blooms electric blue-violet around the subject's silhouette, filaments crackling and settling. High voltage as aura — three stills of the discharge.
 - [x] `image.privacy-filter-viewing-cone` — A monitor fitted with a privacy filter: the plate is illegibly dark from the side. Move the pointer into the viewing cone and the image clears within its narrow corridor, fading to black again at the shoulders.
 - [x] `image.marquetry-veneer-inlay-press` — Veneer tiles in the photograph's tones are laid into the bed, the press clamps the panel, and sanding flushes the seams until the inlaid image glows. Stills: scattered veneer, pressed panel, polished marquetry. Grain direction per tile.
+- [x] `image.colorimeter-patch-calibration-sweep` — A colorimeter sucked to the glass while the screen runs a calibration patch march: primary flashes tick readings, the profile computes, and the plate's grade snaps from drifted to true. Display colour management, staged.
+- [x] `image.carbon-arc-ignite-projector` — Two carbon electrodes draw together and the arc ignites; brilliance blooms across the screen and the frame snaps from grey to full. Stills: cold lamp, arc strike bloom, blazing projected plate. Violet-white core light.
 - [x] `image.leather-tool-stamp-relief` — Swivel knife and stamps work the plate: the photograph is tooled into cased veg-tan leather, each pass darkening the hide in relief. Stills: plain cased hide, tooled lines and stamps, finished relief image. Saddle sheen, mallet thud.
 - [x] `image.portrait-lighting-patterns-cycle` — Named portrait setups cycle on a sitter: butterfly, Rembrandt, loop and split, each shadow shape swinging across the face with its catchlight. Stills: butterfly, Rembrandt triangle, split shadow. Chiaroscuro studio black.
+- [x] `image.dust-cloth-polish-reveal` — A dusty plate hides the photograph; a cloth wipes broad smearing strokes and the dust lifts in clouds, each pass leaving sharper glass behind. Stills: fully dusted, mid-wipe smears, clean image. Grey dust gradients, lint in the light.
+- [x] `image.tempest-rf-screen-rebuild` — The TEMPEST attack, staged: radio gear rebuilds a stolen monitor image from its leaking emanations — noisy scan strips resolving line by line into the plate. Surveillance made visible, phosphor coaxed out of static.
 - [x] `image.solvent-clean-varnish-yellow-lift` — Conservation swabs lift aged varnish in trails: the yellow veil parts where the cotton passes, revealing the original print beneath. Stills: ambered print, mid-clean trails, restored vivid plate. Wet sheen on cleaned swaths.
+- [x] `image.soot-wipe-finger-clear` — Candle soot blackens the glass over the photograph; finger wipes open broad strokes of the image while the remaining soot holds the frame in darkness. Stills: fully sooted, half-wiped strokes, soot-framed image. Soft smudge gradients.
+- [x] `image.colorblind-vision-simulate-toggle` — Toggle through trichromat, protanopia, deuteranopia, tritanopia: the plate re-renders through cone-response matrices while an Ishihara numeral fades in and out of a dot plate. Seeing the same picture through other eyes.
+- [x] `image.inked-thumb-press-whorl` — An inked thumb presses the plate and lifts; within the whorl of ridges the photograph resolves in transferred ink, ridge by ridge. Stills: inked pad, pressed whorl, resolved print. Papillary ridge texture, ink pooling in the valleys.
+- [x] `image.coded-aperture-mask-decode` — The lens is replaced by a coded mask: through the hexagonal hole-pattern the plate is soft-coded blur. Scroll runs the deconvolution and sharp image plus depth separate out of the patterned shadow. Lensless imaging, decoded.
+- [x] `image.pitch-lap-rouge-polish-clear` — A pitch lap polishes a lens blank with cerium rouge: frost clears in swirls and the scene behind snaps into focus through the glass. Stills: frosted blur, mid-polish swirl, clear lens with fringe bloom. Deep red polishing slurry.
+- [x] `image.pitch-chalker-lime-lines` — A field chalker lays crisp white lime lines across the plate, dust pluming off each pass; the chalked zones develop the photograph between them. Stills: bare turf plate, chalker mid-line, chalked image. Lime dust haze on green.
+- [x] `image.eidophor-oil-light-valve` — An Eidophor projector: an electron beam sculpts a rippling oil film inside a vacuum tube, and a xenon beam reads the deformation, throwing the photograph huge and shivering onto a cinema screen. Television's lost giant.
 - [x] `image.chroma-subsampling-420-smear` — 4:2:0 chroma subsampling, dramatised: luma detail stays razor sharp while colour dissolves into soft blocks that lag the edges. Drag the sampling ratio and watch hue smear and re-register while outlines never wobble.
 - [x] `image.buckle-folder-signature-fold` — A sheet runs into the buckle folder: the web buckles, knives and crease blades strike, and an eight-page signature emerges folded. Stills: flat sheet, buckle forming, folded signature with crisp crease shadows.
 - [x] `image.gamut-clamp-press-proof` — An RGB to press conversion sweeps the plate: saturated hues clamp inside the gamut and a magenta alarm mask marks out-of-range sky. Stills: vivid screen colour, clamp sweep, press-proof print with tamed saturation.

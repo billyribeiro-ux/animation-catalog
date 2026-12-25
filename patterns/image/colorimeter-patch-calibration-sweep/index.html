@@ -1,0 +1,387 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Colorimeter Calibration Sweep</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --bg: #101216;
+        --panel: #161920;
+        --ink: #eef1f6;
+        --muted: #8b93a4;
+        --rule: rgba(255, 255, 255, 0.12);
+        --ok: #3cd07d;
+        --warn: #f0a846;
+        --accent-blue: #6aa4ff;
+      }
+
+      html,
+      body {
+        background: var(--bg);
+        color: var(--ink);
+        overflow-x: hidden;
+      }
+
+      .scroll-track {
+        height: 450vh;
+        position: relative;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        background:
+          radial-gradient(ellipse 75% 70% at 38% 50%, #1c2028 0%, #111318 62%, #0b0c10 100%);
+      }
+
+      canvas#cal-canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+
+      .rail {
+        position: absolute;
+        top: 32px;
+        right: 36px;
+        bottom: 32px;
+        width: 318px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        pointer-events: none;
+        z-index: 4;
+        padding: 20px 22px;
+        border: 1px solid var(--rule);
+        background: rgba(18, 21, 27, 0.88);
+        backdrop-filter: blur(8px);
+      }
+
+      .kicker {
+        font-size: 10.5px;
+        font-weight: 600;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--accent-blue);
+        margin-bottom: 8px;
+      }
+
+      h1 {
+        margin: 0;
+        font-family: var(--wide);
+        font-weight: 650;
+        font-stretch: 105%;
+        font-size: 28px;
+        line-height: 1.05;
+        letter-spacing: -0.02em;
+        color: var(--ink);
+      }
+
+      .lead {
+        margin: 10px 0 0;
+        font-size: 12.5px;
+        line-height: 1.5;
+        color: var(--muted);
+      }
+
+      .steps {
+        margin-top: 18px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        padding-top: 14px;
+        border-top: 1px solid var(--rule);
+      }
+
+      .step {
+        font-size: 10.5px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: rgba(139, 147, 164, 0.56);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .step .num {
+        font-variant-numeric: tabular-nums;
+        font-weight: 600;
+      }
+
+      .step.active {
+        color: var(--ink);
+      }
+
+      .step.active .num {
+        color: var(--ok);
+      }
+
+      .cie-box {
+        margin: 14px 0;
+        padding: 10px 12px;
+        border: 1px solid var(--rule);
+        background: rgba(11, 13, 18, 0.72);
+      }
+
+      .cie-head {
+        display: flex;
+        justify-content: space-between;
+        font-size: 9.5px;
+        letter-spacing: 0.15em;
+        text-transform: uppercase;
+        color: var(--muted);
+        margin-bottom: 8px;
+      }
+
+      canvas#cie-canvas {
+        width: 100%;
+        height: 142px;
+        display: block;
+      }
+
+      .telemetry {
+        border-top: 1px solid var(--rule);
+        padding-top: 14px;
+      }
+
+      .status-line {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 10px;
+        letter-spacing: 0.15em;
+        text-transform: uppercase;
+        margin-bottom: 10px;
+      }
+
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-weight: 600;
+        color: var(--warn);
+      }
+
+      .badge-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--warn);
+      }
+
+      .metrics {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+        margin-bottom: 12px;
+      }
+
+      .m-lbl {
+        font-size: 9px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #7c8496;
+        margin-bottom: 2px;
+      }
+
+      .m-val {
+        font-family: var(--wide);
+        font-size: 16px;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        color: var(--ink);
+      }
+
+      .rgb-bars {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        margin-bottom: 12px;
+      }
+
+      .rgb-row {
+        display: grid;
+        grid-template-columns: 14px 1fr 34px;
+        align-items: center;
+        gap: 8px;
+        font-size: 9.5px;
+        font-variant-numeric: tabular-nums;
+        color: var(--muted);
+      }
+
+      .bar-track {
+        height: 4px;
+        background: rgba(255, 255, 255, 0.1);
+        position: relative;
+      }
+
+      .bar-fill {
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 50%;
+      }
+
+      .lut-track {
+        height: 3px;
+        background: rgba(255, 255, 255, 0.12);
+        position: relative;
+      }
+
+      .lut-fill {
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 0%;
+        background: linear-gradient(90deg, #5a96ff, #c964e8, #3cd07d);
+      }
+
+      .lut-foot {
+        margin-top: 7px;
+        display: flex;
+        justify-content: space-between;
+        font-size: 9.5px;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+
+      @media (max-width: 860px) {
+        .rail {
+          top: 16px;
+          right: 16px;
+          left: 16px;
+          bottom: auto;
+          width: auto;
+          padding: 12px 14px;
+        }
+        .lead,
+        .steps,
+        .cie-box,
+        .telemetry {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="scroll-track" id="track">
+      <section class="stage" aria-label="Colorimeter calibration patch sweep on reference display">
+        <canvas id="cal-canvas"></canvas>
+
+        <aside class="rail">
+          <div>
+            <div class="kicker">Spectra Lab · Display P3</div>
+            <h1>Colorimeter<br />Calibration</h1>
+            <p class="lead">
+              A suction sensor reads primary patch flashes directly off the glass,
+              computing a 3D LUT that pulls the monitor from drifted cyan-green
+              into locked D65 reference colour.
+            </p>
+            <div class="steps">
+              <div class="step active" data-step="0">
+                <span class="num">01</span> Uncalibrated Drift
+              </div>
+              <div class="step" data-step="1">
+                <span class="num">02</span> Patch Verification
+              </div>
+              <div class="step" data-step="2">
+                <span class="num">03</span> True D65 Profile
+              </div>
+            </div>
+          </div>
+
+          <div class="cie-box">
+            <div class="cie-head">
+              <span>CIE 1931 xy Gamut</span>
+              <span id="xy-readout">x 0.289 · y 0.342</span>
+            </div>
+            <canvas id="cie-canvas"></canvas>
+          </div>
+
+          <div class="telemetry">
+            <div class="status-line">
+              <span class="badge" id="status-badge">
+                <span class="badge-dot" id="status-dot"></span>
+                <span id="status-text">Drifted Output</span>
+              </span>
+              <span id="patch-readout">00 / 24</span>
+            </div>
+
+            <div class="metrics">
+              <div>
+                <div class="m-lbl">Delta E</div>
+                <div class="m-val" id="de-val">11.4</div>
+              </div>
+              <div>
+                <div class="m-lbl">White Pt</div>
+                <div class="m-val" id="k-val">5140K</div>
+              </div>
+              <div>
+                <div class="m-lbl">Gamma</div>
+                <div class="m-val" id="g-val">1.78</div>
+              </div>
+            </div>
+
+            <div class="rgb-bars">
+              <div class="rgb-row">
+                <span>R</span>
+                <div class="bar-track"><div class="bar-fill" id="bar-r" style="background:#ef5350"></div></div>
+                <span id="val-r">78%</span>
+              </div>
+              <div class="rgb-row">
+                <span>G</span>
+                <div class="bar-track"><div class="bar-fill" id="bar-g" style="background:#3cd07d"></div></div>
+                <span id="val-g">114%</span>
+              </div>
+              <div class="rgb-row">
+                <span>B</span>
+                <div class="bar-track"><div class="bar-fill" id="bar-b" style="background:#4b9bff"></div></div>
+                <span id="val-b">109%</span>
+              </div>
+            </div>
+
+            <div class="lut-track">
+              <div class="lut-fill" id="lut-fill"></div>
+            </div>
+            <div class="lut-foot">
+              <span id="lut-label">3D LUT Idle</span>
+              <span id="lut-pct">0%</span>
+            </div>
+          </div>
+        </aside>
+      </section>
+    </div>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

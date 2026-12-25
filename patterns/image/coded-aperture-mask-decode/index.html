@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Coded Aperture</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --bg: #080b10;
+        --panel: rgba(10, 14, 21, 0.84);
+        --line: rgba(140, 178, 214, 0.22);
+        --ink: #f3f0e9;
+        --muted: #98a9bb;
+        --cyan: #4cd4eb;
+        --amber: #f3a63b;
+      }
+
+      html,
+      body {
+        background: var(--bg);
+        color: var(--ink);
+        overflow-x: hidden;
+      }
+
+      .preload-assets {
+        position: fixed;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        opacity: 0;
+        pointer-events: none;
+      }
+
+      .scroll-track {
+        height: 450vh;
+        position: relative;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        background:
+          radial-gradient(ellipse 72% 76% at 68% 50%, #151f2d 0%, #0a0f17 56%, #06080d 100%);
+      }
+
+      canvas#scene {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+
+      .rail {
+        position: absolute;
+        top: 38px;
+        left: 42px;
+        bottom: 38px;
+        width: 288px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        pointer-events: none;
+        z-index: 4;
+      }
+
+      .eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 10.5px;
+        font-weight: 600;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: var(--cyan);
+        margin-bottom: 12px;
+      }
+
+      .eyebrow::before {
+        content: '';
+        width: 18px;
+        height: 1px;
+        background: var(--cyan);
+      }
+
+      h1 {
+        margin: 0 0 14px;
+        font-family: var(--wide);
+        font-size: 48px;
+        font-weight: 720;
+        font-stretch: 92%;
+        line-height: 0.96;
+        letter-spacing: -0.03em;
+        color: var(--ink);
+      }
+
+      .deck {
+        margin: 0;
+        font-family: var(--serif);
+        font-size: 15px;
+        line-height: 1.5;
+        color: rgba(235, 232, 224, 0.8);
+      }
+
+      .rail-lower {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+
+      .psf-card {
+        display: grid;
+        grid-template-columns: 74px 1fr;
+        gap: 12px;
+        align-items: center;
+        padding: 10px;
+        border: 1px solid var(--line);
+        background: var(--panel);
+        border-radius: 6px;
+      }
+
+      .psf-card canvas {
+        width: 74px;
+        height: 74px;
+        display: block;
+        border-radius: 4px;
+        background: #06090e;
+        border: 1px solid rgba(76, 212, 235, 0.24);
+      }
+
+      .psf-meta {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+
+      .psf-label {
+        font-size: 9.5px;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+
+      .psf-title {
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--ink);
+      }
+
+      .psf-sub {
+        font-size: 11px;
+        color: var(--cyan);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .telemetry {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+
+      .chip {
+        padding: 9px 10px;
+        border: 1px solid var(--line);
+        background: var(--panel);
+        border-radius: 5px;
+      }
+
+      .chip-k {
+        font-size: 9px;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--muted);
+        margin-bottom: 4px;
+      }
+
+      .chip-v {
+        font-size: 13px;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        color: var(--ink);
+      }
+
+      .chip-v.accent {
+        color: var(--amber);
+      }
+
+      .chip-v.cyan {
+        color: var(--cyan);
+      }
+
+      .progress-track {
+        height: 2px;
+        width: 100%;
+        background: rgba(140, 178, 214, 0.18);
+        overflow: hidden;
+        border-radius: 2px;
+      }
+
+      .progress-fill {
+        height: 100%;
+        width: 0%;
+        background: linear-gradient(90deg, var(--amber), var(--cyan));
+      }
+
+      .phase-badge {
+        position: absolute;
+        top: 38px;
+        right: 44px;
+        padding: 7px 12px;
+        border: 1px solid var(--line);
+        background: var(--panel);
+        border-radius: 999px;
+        font-size: 10.5px;
+        font-weight: 600;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--ink);
+        font-variant-numeric: tabular-nums;
+        z-index: 4;
+        pointer-events: none;
+      }
+
+      .phase-badge span {
+        color: var(--cyan);
+      }
+
+      @media (max-width: 720px) {
+        .rail {
+          top: 14px;
+          left: 14px;
+          bottom: 14px;
+          width: 165px;
+        }
+        h1 {
+          font-size: 20px;
+          margin-bottom: 6px;
+        }
+        .deck,
+        .psf-card,
+        .telemetry,
+        .phase-badge {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="preload-assets" aria-hidden="true">
+      <img id="img-color" src="/assets/depth-color.jpg" alt="" />
+      <img id="img-depth" src="/assets/depth-map.jpg" alt="" />
+    </div>
+
+    <div class="scroll-track">
+      <div class="stage">
+        <canvas id="scene"></canvas>
+
+        <aside class="rail">
+          <div>
+            <div class="eyebrow">Optical Bench / Lensless</div>
+            <h1>Coded Aperture</h1>
+            <p class="deck">
+              A hexagonal mask replaces the glass lens. Scroll runs the deconvolution until sharp
+              ridge planes and depth lift out of the overlapping shadowgram.
+            </p>
+          </div>
+
+          <div class="rail-lower">
+            <div class="psf-card">
+              <canvas id="psf-canvas" width="148" height="148"></canvas>
+              <div class="psf-meta">
+                <div class="psf-label">MURA Mask · PSF</div>
+                <div class="psf-title" id="psf-title">19-Pin Hex Array</div>
+                <div class="psf-sub" id="psf-sub">σ = 14.0 px spread</div>
+              </div>
+            </div>
+
+            <div class="telemetry">
+              <div class="chip">
+                <div class="chip-k">Deconvolution</div>
+                <div class="chip-v accent" id="val-iter">ITER 00 / 24</div>
+              </div>
+              <div class="chip">
+                <div class="chip-k">Residual</div>
+                <div class="chip-v" id="val-res">68.4%</div>
+              </div>
+              <div class="chip">
+                <div class="chip-k">Depth Planes</div>
+                <div class="chip-v cyan" id="val-z">LOCKED · 1Z</div>
+              </div>
+              <div class="chip">
+                <div class="chip-k">Aperture</div>
+                <div class="chip-v" id="val-ap">HEX-MURA 47%</div>
+              </div>
+            </div>
+
+            <div class="progress-track">
+              <div class="progress-fill" id="progress-fill"></div>
+            </div>
+          </div>
+        </aside>
+
+        <div class="phase-badge" id="phase-badge">
+          STATE · <span id="phase-text">RAW SHADOWGRAM</span>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

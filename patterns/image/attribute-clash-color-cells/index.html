@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Attribute Clash Color Cells</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --bg: #0c0d11;
+        --rule: rgba(244, 241, 234, 0.12);
+        --muted: rgba(244, 241, 234, 0.56);
+        --cyan: #2de2e6;
+        --magenta: #f72585;
+        --amber: #ffd166;
+      }
+
+      body {
+        background: var(--bg);
+        color: var(--ink);
+        overflow-x: hidden;
+      }
+
+      .track {
+        height: 450vh;
+        position: relative;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        grid-template-columns: minmax(260px, 320px) 1fr;
+        gap: 32px;
+        align-items: center;
+        padding: 40px 48px;
+        background:
+          radial-gradient(ellipse at 65% 48%, rgba(30, 36, 56, 0.42), transparent 64%),
+          var(--bg);
+      }
+
+      .copy {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        height: min(560px, calc(100vh - 80px));
+        padding-right: 20px;
+        border-right: 1px solid var(--rule);
+        min-width: 0;
+      }
+
+      .eyebrow {
+        font-size: 11px;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--cyan);
+        font-weight: 600;
+        margin: 0 0 18px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .rainbow-bar {
+        display: inline-flex;
+        width: 22px;
+        height: 8px;
+        transform: skewX(-18deg);
+        overflow: hidden;
+      }
+      .rainbow-bar i { flex: 1; display: block; }
+
+      h1 {
+        font-family: var(--wide);
+        font-weight: 700;
+        font-size: clamp(30px, 3.3vw, 44px);
+        line-height: 1.02;
+        letter-spacing: -0.025em;
+        margin: 0 0 18px;
+        color: var(--ink);
+      }
+
+      .lead {
+        font-size: 14px;
+        line-height: 1.6;
+        color: var(--muted);
+        margin: 0;
+        max-width: 27ch;
+      }
+
+      .layers {
+        margin-top: 28px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+
+      .layer-row {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      .layer-head {
+        display: flex;
+        justify-content: space-between;
+        font-size: 10px;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: rgba(244, 241, 234, 0.58);
+      }
+
+      .layer-head strong {
+        color: var(--ink);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .meter {
+        height: 4px;
+        background: rgba(244, 241, 234, 0.1);
+        position: relative;
+        overflow: hidden;
+      }
+
+      .meter > span {
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 100%;
+        transform-origin: left center;
+        transform: scaleX(0);
+      }
+
+      #meter-bitmap { background: var(--ink); }
+      #meter-clash { background: linear-gradient(90deg, var(--cyan), var(--magenta), var(--amber)); }
+
+      .telemetry {
+        border-top: 1px solid var(--rule);
+        padding-top: 16px;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px 16px;
+      }
+
+      .metric-label {
+        display: block;
+        font-size: 10px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: rgba(244, 241, 234, 0.44);
+        margin-bottom: 4px;
+      }
+
+      .metric-val {
+        font-family: var(--wide);
+        font-weight: 600;
+        font-size: 15px;
+        letter-spacing: 0.02em;
+        font-variant-numeric: tabular-nums;
+        color: var(--ink);
+      }
+
+      .plate-zone {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        min-width: 0;
+      }
+
+      .crt-bezel {
+        position: relative;
+        width: min(100%, 840px);
+        padding: 14px;
+        background: linear-gradient(180deg, #1b1d24, #12141a);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        box-shadow:
+          0 32px 72px rgba(0, 0, 0, 0.62),
+          inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      }
+
+      .screen-wrap {
+        position: relative;
+        width: 100%;
+        aspect-ratio: 16 / 10;
+        background: #050608;
+        overflow: hidden;
+      }
+
+      #display {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+
+      .chip {
+        position: absolute;
+        top: 12px;
+        padding: 4px 8px;
+        font-size: 10px;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        font-weight: 600;
+        background: rgba(12, 13, 17, 0.84);
+        border: 1px solid rgba(244, 241, 234, 0.18);
+        color: var(--ink);
+        pointer-events: none;
+        white-space: nowrap;
+        transition: opacity 0.2s ease;
+      }
+
+      .chip-left { left: 12px; border-left: 2px solid var(--magenta); }
+      .chip-right { right: 12px; border-right: 2px solid var(--cyan); }
+
+      .plate-meta {
+        width: min(100%, 840px);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-top: 14px;
+        font-size: 11px;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: rgba(244, 241, 234, 0.44);
+      }
+
+      .plate-meta strong {
+        color: rgba(244, 241, 234, 0.82);
+        font-weight: 500;
+      }
+
+      @media (max-width: 780px) {
+        .stage {
+          grid-template-columns: 1fr;
+          grid-template-rows: auto 1fr;
+          padding: 16px 18px;
+          gap: 12px;
+        }
+        .copy {
+          height: auto;
+          border-right: 0;
+          padding-right: 0;
+          gap: 6px;
+        }
+        .layers,
+        .lead,
+        .telemetry,
+        .plate-meta,
+        .chip {
+          display: none;
+        }
+        .eyebrow {
+          margin-bottom: 4px;
+          font-size: 10px;
+        }
+        h1 {
+          font-size: 22px;
+          margin: 0;
+        }
+        .crt-bezel {
+          padding: 6px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="track" id="track">
+      <div class="stage">
+        <aside class="copy">
+          <div>
+            <p class="eyebrow">
+              <span class="rainbow-bar" aria-hidden="true">
+                <i style="background:#d70000"></i>
+                <i style="background:#d7d700"></i>
+                <i style="background:#00d700"></i>
+                <i style="background:#00d7d7"></i>
+              </span>
+              ULA Display · 1982
+            </p>
+            <h1>Attribute<br />Clash</h1>
+            <p class="lead">
+              Pixel-sharp monochrome detail locked inside chunky 8×8 colour cells. Scroll re-balances both planes until the plate resolves cleanly.
+            </p>
+
+            <div class="layers" aria-label="Layer balance">
+              <div class="layer-row">
+                <div class="layer-head">
+                  <span>Monochrome Bitmap</span>
+                  <strong id="val-bitmap">18%</strong>
+                </div>
+                <div class="meter"><span id="meter-bitmap"></span></div>
+              </div>
+              <div class="layer-row">
+                <div class="layer-head">
+                  <span>Attribute Constraint</span>
+                  <strong id="val-clash">100%</strong>
+                </div>
+                <div class="meter"><span id="meter-clash"></span></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="telemetry">
+            <div>
+              <span class="metric-label">Cell Grid</span>
+              <span class="metric-val" id="readout-cell">8×8 px</span>
+            </div>
+            <div>
+              <span class="metric-label">Signal</span>
+              <span class="metric-val" id="readout-state">Clashed</span>
+            </div>
+            <div>
+              <span class="metric-label">Ink / Paper</span>
+              <span class="metric-val" id="readout-colours">2 / cell</span>
+            </div>
+            <div>
+              <span class="metric-label">Resolve</span>
+              <span class="metric-val" id="readout-pct">0%</span>
+            </div>
+          </div>
+        </aside>
+
+        <section class="plate-zone" aria-label="ZX Spectrum attribute clash plate">
+          <div class="crt-bezel">
+            <div class="screen-wrap" id="screen-wrap">
+              <canvas id="display"></canvas>
+              <span class="chip chip-left" id="chip-left">8×8 Cell Clash</span>
+              <span class="chip chip-right" id="chip-right">1-Bit Pixel Lock</span>
+            </div>
+          </div>
+
+          <div class="plate-meta">
+            <span>Matrix: <strong>256 × 160 px</strong></span>
+            <span>Blocks: <strong>32 × 20 cells</strong></span>
+            <span id="meta-mode">Mode: Bright ULA</span>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>
