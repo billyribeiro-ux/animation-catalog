@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Zero-G Water Blob Drift</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --paper-bg: #f1ede4;
+        --ink-dark: #131619;
+        --ink-muted: rgba(19, 22, 25, 0.72);
+        --rust: #c9541e;
+      }
+
+      body {
+        background: var(--paper-bg);
+        color: var(--ink-dark);
+        overflow-x: hidden;
+      }
+
+      .track {
+        height: 460vh;
+        position: relative;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+        background: var(--paper-bg);
+      }
+
+      #gl-canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+
+      .copy-scrim {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        background: radial-gradient(
+          ellipse 34vw 42vh at 14% 18%,
+          rgba(244, 240, 231, 0.94) 0%,
+          rgba(244, 240, 231, 0.72) 45%,
+          rgba(244, 240, 231, 0.22) 72%,
+          rgba(244, 240, 231, 0.0) 100%
+        );
+        z-index: 2;
+      }
+
+      .editorial {
+        position: fixed;
+        left: clamp(24px, 4.4vw, 58px);
+        top: clamp(24px, 5vh, 48px);
+        width: min(360px, 34vw);
+        pointer-events: none;
+        z-index: 4;
+      }
+
+      .kicker {
+        font-family: var(--sans);
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--rust);
+        margin: 0 0 10px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .kicker::before {
+        content: "";
+        display: inline-block;
+        width: 22px;
+        height: 1.5px;
+        background: var(--rust);
+      }
+
+      .title {
+        font-family: var(--wide);
+        font-weight: 700;
+        font-stretch: 106%;
+        font-size: clamp(32px, 4vw, 52px);
+        line-height: 0.96;
+        letter-spacing: -0.03em;
+        margin: 0 0 12px;
+        color: var(--ink-dark);
+      }
+
+      .deck {
+        font-family: var(--sans);
+        font-size: 13.5px;
+        line-height: 1.5;
+        color: var(--ink-muted);
+        margin: 0;
+        max-width: 28ch;
+      }
+
+      .scroll-cue {
+        position: fixed;
+        right: clamp(24px, 4vw, 48px);
+        top: clamp(26px, 5vh, 46px);
+        z-index: 5;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-family: var(--sans);
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #f4f1ea;
+        background: rgba(18, 20, 24, 0.72);
+        backdrop-filter: blur(8px);
+        padding: 6px 12px;
+        border: 1px solid rgba(244, 241, 234, 0.22);
+        border-radius: 999px;
+        pointer-events: none;
+      }
+
+      .bar-track {
+        width: 44px;
+        height: 2px;
+        background: rgba(244, 241, 234, 0.24);
+        position: relative;
+        overflow: hidden;
+      }
+
+      .bar-fill {
+        position: absolute;
+        inset: 0;
+        background: #ff7e42;
+        transform-origin: left center;
+        transform: scaleX(0);
+      }
+
+      .readout-chip {
+        position: fixed;
+        right: clamp(24px, 4vw, 48px);
+        bottom: clamp(22px, 4.2vh, 40px);
+        z-index: 5;
+        display: flex;
+        align-items: center;
+        gap: 18px;
+        padding: 11px 17px;
+        background: rgba(246, 242, 234, 0.86);
+        backdrop-filter: blur(10px);
+        border: 1px solid rgba(19, 22, 25, 0.16);
+        border-radius: 3px;
+        color: var(--ink-dark);
+        box-shadow: 0 8px 28px rgba(19, 22, 25, 0.14);
+        pointer-events: none;
+      }
+
+      .metric {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+
+      .metric-label {
+        font-family: var(--sans);
+        font-size: 9px;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: rgba(19, 22, 25, 0.56);
+      }
+
+      .metric-value {
+        font-family: var(--wide);
+        font-size: 14.5px;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        color: var(--ink-dark);
+        white-space: nowrap;
+      }
+
+      .metric-value.accent {
+        color: var(--rust);
+      }
+
+      .divider {
+        width: 1px;
+        height: 24px;
+        background: rgba(19, 22, 25, 0.15);
+      }
+
+      @media (max-width: 720px) {
+        .copy-scrim {
+          width: 96vw;
+          height: 36vh;
+        }
+        .editorial {
+          width: calc(100vw - 36px);
+          left: 18px;
+          top: 18px;
+        }
+        .title {
+          font-size: 28px;
+        }
+        .deck {
+          font-size: 12px;
+        }
+        .readout-chip {
+          right: 14px;
+          bottom: 14px;
+          gap: 12px;
+          padding: 8px 12px;
+        }
+        .scroll-cue {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage" aria-hidden="true">
+      <canvas id="gl-canvas"></canvas>
+      <div class="copy-scrim"></div>
+    </div>
+
+    <header class="editorial">
+      <p class="kicker">Microgravity Optics · n = 1.333</p>
+      <h1 class="title">Zero-G<br />Water Lens</h1>
+      <p class="deck">
+        A weightless drop drifts across the print, swallowing the circles into a wobbling inverting lens before surface tension splits it into two receding spheres.
+      </p>
+    </header>
+
+    <div class="scroll-cue" aria-hidden="true">
+      <span>Drift</span>
+      <span class="bar-track"><span class="bar-fill" id="bar-fill"></span></span>
+    </div>
+
+    <aside class="readout-chip" aria-label="Droplet telemetry">
+      <div class="metric">
+        <span class="metric-label">State</span>
+        <span class="metric-value accent" id="val-state">Clear Plate</span>
+      </div>
+      <span class="divider"></span>
+      <div class="metric">
+        <span class="metric-label">Lobes</span>
+        <span class="metric-value" id="val-lobes">1</span>
+      </div>
+      <span class="divider"></span>
+      <div class="metric">
+        <span class="metric-label">Index</span>
+        <span class="metric-value">1.333</span>
+      </div>
+    </aside>
+
+    <main class="track" aria-label="Scroll to drift and split the zero-g water lens across the print"></main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

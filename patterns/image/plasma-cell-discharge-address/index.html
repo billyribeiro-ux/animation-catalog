@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Plasma Address — Discharge Panel</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --bg: #08070d;
+        --bezel: #12101a;
+        --line: rgba(186, 152, 255, 0.2);
+        --violet: #a970ff;
+        --uv: #d4b8ff;
+        --mint: #5de4c7;
+        --muted: rgba(232, 228, 242, 0.62);
+      }
+      html,
+      body {
+        background: var(--bg);
+        color: var(--ink);
+        overflow-x: hidden;
+      }
+      .scroll-track {
+        height: 450vh;
+        position: relative;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        padding: 18px 28px 16px;
+        gap: 12px;
+        background:
+          radial-gradient(ellipse 80% 55% at 50% 45%, #161124 0%, #09080f 64%, #050408 100%);
+      }
+      .topbar {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 24px;
+        flex-shrink: 0;
+      }
+      .eyebrow {
+        font-size: 9.5px;
+        font-weight: 600;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: var(--violet);
+        margin: 0 0 5px;
+      }
+      h1 {
+        font-family: var(--wide);
+        font-variation-settings: 'wght' 670, 'wdth' 106;
+        font-size: clamp(24px, 2.7vw, 34px);
+        line-height: 0.98;
+        letter-spacing: -0.025em;
+        margin: 0;
+      }
+      .lede {
+        font-family: var(--serif);
+        font-size: 13px;
+        line-height: 1.4;
+        color: var(--muted);
+        margin: 0;
+        max-width: 400px;
+        text-align: right;
+      }
+      .panel-frame {
+        position: relative;
+        flex: 1;
+        min-height: 0;
+        background: var(--bezel);
+        border: 1px solid rgba(196, 174, 244, 0.26);
+        box-shadow:
+          inset 0 0 0 1px rgba(0, 0, 0, 0.8),
+          0 24px 60px rgba(0, 0, 0, 0.65);
+        padding: 10px;
+        display: flex;
+      }
+      .panel-aperture {
+        position: relative;
+        flex: 1;
+        overflow: hidden;
+        background: #06050a;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+      }
+      canvas#glCanvas {
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+      /* Subtle corner anodized fasteners on bezel */
+      .screw {
+        position: absolute;
+        width: 5px;
+        height: 5px;
+        border-radius: 50%;
+        background: radial-gradient(circle at 35% 35%, #5c5470, #1d1926);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        pointer-events: none;
+      }
+      .screw.tl { top: 3px; left: 3px; }
+      .screw.tr { top: 3px; right: 3px; }
+      .screw.bl { bottom: 3px; left: 3px; }
+      .screw.br { bottom: 3px; right: 3px; }
+
+      .bottombar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        flex-shrink: 0;
+      }
+      .chips {
+        display: flex;
+        gap: 10px;
+      }
+      .chip {
+        background: rgba(18, 14, 28, 0.88);
+        border: 1px solid var(--line);
+        padding: 6px 11px;
+        display: flex;
+        align-items: baseline;
+        gap: 9px;
+      }
+      .chip-k {
+        font-size: 9px;
+        letter-spacing: 0.15em;
+        text-transform: uppercase;
+        color: rgba(232, 228, 242, 0.5);
+      }
+      .chip-v {
+        font-size: 12.5px;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        color: var(--ink);
+      }
+      .chip-v.uv {
+        color: var(--uv);
+      }
+      .chip-v.mint {
+        color: var(--mint);
+      }
+      .progress-wrap {
+        flex: 1;
+        max-width: 300px;
+        height: 3px;
+        background: rgba(186, 152, 255, 0.14);
+        position: relative;
+      }
+      .progress-fill {
+        height: 100%;
+        width: 0%;
+        background: linear-gradient(90deg, #6e2cff, #c39bff, #5de4c7);
+      }
+      .state-badge {
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--uv);
+        border: 1px solid var(--line);
+        padding: 6px 12px;
+        background: rgba(24, 16, 40, 0.88);
+      }
+      @media (max-width: 780px) {
+        .stage {
+          padding: 8px;
+          gap: 6px;
+        }
+        .panel-frame {
+          padding: 5px;
+        }
+        h1 {
+          font-size: 16px;
+        }
+        .eyebrow,
+        .lede,
+        .bottombar {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="scroll-track" aria-label="Plasma cell discharge addressing sequence">
+      <section class="stage">
+        <header class="topbar">
+          <div>
+            <p class="eyebrow">PDP-7242 · Xenon–Neon Dielectric Panel</p>
+            <h1>Plasma Address</h1>
+          </div>
+          <p class="lede">
+            Gas cells break down in sweeping violet discharge waves, flashing UV energy
+            into RGB phosphor wells until sustain voltage locks the emissive plate.
+          </p>
+        </header>
+
+        <div class="panel-frame">
+          <span class="screw tl"></span>
+          <span class="screw tr"></span>
+          <span class="screw bl"></span>
+          <span class="screw br"></span>
+          <div class="panel-aperture" id="aperture">
+            <canvas id="glCanvas"></canvas>
+          </div>
+        </div>
+
+        <footer class="bottombar">
+          <div class="chips">
+            <div class="chip">
+              <span class="chip-k">Sustain</span>
+              <span class="chip-v uv" id="sustainVal">000 V</span>
+            </div>
+            <div class="chip">
+              <span class="chip-k">Ionized</span>
+              <span class="chip-v mint" id="ionizedVal">00%</span>
+            </div>
+            <div class="chip">
+              <span class="chip-k">Cells</span>
+              <span class="chip-v" id="cellsVal">0000 / 3024</span>
+            </div>
+          </div>
+          <div class="progress-wrap"><div class="progress-fill" id="progressFill"></div></div>
+          <div class="state-badge" id="stateBadge">Dead Glass</div>
+        </footer>
+      </section>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

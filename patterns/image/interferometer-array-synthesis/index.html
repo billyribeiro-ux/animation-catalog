@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Baseline Array — Aperture Synthesis</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --bg: #070a0f;
+        --panel: rgba(11, 15, 22, 0.84);
+        --line: rgba(212, 220, 232, 0.16);
+        --amber: #f0b05a;
+        --cyan: #7fd4f5;
+        --muted: rgba(236, 232, 224, 0.64);
+      }
+      html,
+      body {
+        background: var(--bg);
+        color: var(--ink);
+        overflow-x: hidden;
+      }
+      .scroll-track {
+        height: 450vh;
+        position: relative;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        background:
+          radial-gradient(ellipse 72% 62% at 40% 50%, #111826 0%, #090d14 58%, #05070b 100%);
+      }
+      canvas.gl-stage {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+      .header-copy {
+        position: absolute;
+        top: 28px;
+        left: 34px;
+        max-width: 390px;
+        z-index: 4;
+        pointer-events: none;
+      }
+      .eyebrow {
+        font-family: var(--sans);
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: var(--amber);
+        margin: 0 0 8px;
+      }
+      h1 {
+        font-family: var(--wide);
+        font-variation-settings: 'wght' 650, 'wdth' 108;
+        font-size: clamp(28px, 3.2vw, 42px);
+        line-height: 0.98;
+        letter-spacing: -0.025em;
+        margin: 0 0 10px;
+        color: var(--ink);
+      }
+      .lede {
+        font-family: var(--serif);
+        font-size: 13.5px;
+        line-height: 1.48;
+        color: var(--muted);
+        margin: 0;
+        max-width: 340px;
+      }
+      .telemetry {
+        position: absolute;
+        left: 34px;
+        bottom: 26px;
+        display: flex;
+        gap: 10px;
+        z-index: 4;
+        pointer-events: none;
+        flex-wrap: wrap;
+      }
+      .chip {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        padding: 9px 13px;
+        backdrop-filter: blur(8px);
+        min-width: 112px;
+      }
+      .chip-label {
+        display: block;
+        font-size: 9px;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: rgba(236, 232, 224, 0.52);
+        margin-bottom: 3px;
+      }
+      .chip-value {
+        display: block;
+        font-family: var(--sans);
+        font-size: 15px;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        color: var(--ink);
+      }
+      .chip-value.accent {
+        color: var(--amber);
+      }
+      .uv-instrument {
+        position: absolute;
+        right: 30px;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 248px;
+        background: var(--panel);
+        border: 1px solid var(--line);
+        padding: 14px 14px 12px;
+        backdrop-filter: blur(10px);
+        z-index: 4;
+        pointer-events: none;
+      }
+      .uv-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        margin-bottom: 10px;
+        border-bottom: 1px solid rgba(212, 220, 232, 0.12);
+        padding-bottom: 7px;
+      }
+      .uv-title {
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--ink);
+      }
+      .uv-unit {
+        font-size: 10px;
+        color: var(--cyan);
+        font-variant-numeric: tabular-nums;
+      }
+      #uvCanvas {
+        width: 220px;
+        height: 220px;
+        display: block;
+      }
+      .uv-foot {
+        margin-top: 9px;
+        display: flex;
+        justify-content: space-between;
+        font-size: 9.5px;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: rgba(236, 232, 224, 0.56);
+        font-variant-numeric: tabular-nums;
+      }
+      .phase-badge {
+        position: absolute;
+        top: 30px;
+        right: 30px;
+        z-index: 4;
+        background: var(--panel);
+        border: 1px solid var(--line);
+        padding: 7px 12px;
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--cyan);
+        backdrop-filter: blur(8px);
+      }
+      .progress-rail {
+        position: absolute;
+        left: 34px;
+        right: 34px;
+        bottom: 10px;
+        height: 2px;
+        background: rgba(255, 255, 255, 0.08);
+        z-index: 4;
+      }
+      .progress-fill {
+        height: 100%;
+        width: 0%;
+        background: linear-gradient(90deg, var(--amber), var(--cyan));
+      }
+      @media (max-width: 900px) {
+        .uv-instrument {
+          width: 126px;
+          padding: 8px;
+          right: 12px;
+          top: auto;
+          bottom: 24px;
+          transform: none;
+        }
+        #uvCanvas {
+          width: 110px;
+          height: 110px;
+        }
+        .header-copy {
+          top: 12px;
+          left: 14px;
+          max-width: 240px;
+        }
+        h1 {
+          font-size: 20px;
+        }
+        .lede,
+        .uv-foot,
+        .telemetry,
+        .phase-badge {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="scroll-track" aria-label="Aperture synthesis scroll sequence">
+      <section class="stage">
+        <canvas class="gl-stage" id="glCanvas"></canvas>
+
+        <header class="header-copy">
+          <p class="eyebrow">Aperture Synthesis · VLBI</p>
+          <h1>Baseline Array</h1>
+          <p class="lede">
+            Orbiting dish stations fill the spatial-frequency plane, sharpening a single
+            unresolved lobe into the full photographic plate.
+          </p>
+        </header>
+
+        <div class="phase-badge" id="phaseBadge">Two-Element Lobe</div>
+
+        <aside class="uv-instrument" aria-label="UV-coverage plot">
+          <div class="uv-head">
+            <span class="uv-title">UV Coverage</span>
+            <span class="uv-unit" id="uvPct">01%</span>
+          </div>
+          <canvas id="uvCanvas" width="440" height="440"></canvas>
+          <div class="uv-foot">
+            <span>λ ±400k</span>
+            <span id="uvArcs">1 Pair</span>
+          </div>
+        </aside>
+
+        <div class="telemetry">
+          <div class="chip">
+            <span class="chip-label">Active Dishes</span>
+            <span class="chip-value accent" id="dishCount">02 / 24</span>
+          </div>
+          <div class="chip">
+            <span class="chip-label">Baselines</span>
+            <span class="chip-value" id="baselineCount">001 / 276</span>
+          </div>
+          <div class="chip">
+            <span class="chip-label">Resolution</span>
+            <span class="chip-value" id="resValue">9.40″</span>
+          </div>
+        </div>
+
+        <div class="progress-rail"><div class="progress-fill" id="progressFill"></div></div>
+      </section>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

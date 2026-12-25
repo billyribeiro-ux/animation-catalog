@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Ferrite Core Plane — Address Wave</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --bg: #0c0805;
+        --panel: rgba(18, 12, 8, 0.86);
+        --line: rgba(235, 168, 92, 0.24);
+        --amber: #ffae4a;
+        --copper: #d17c3a;
+        --muted: rgba(242, 232, 214, 0.65);
+      }
+      html,
+      body {
+        background: var(--bg);
+        color: var(--ink);
+        overflow-x: hidden;
+      }
+      .scroll-track {
+        height: 440vh;
+        position: relative;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        background:
+          radial-gradient(ellipse 78% 72% at 50% 56%, #24160b 0%, #110a06 60%, #080503 100%);
+      }
+      canvas.gl-stage {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+      .topbar {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        padding: 20px 32px 16px;
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 24px;
+        z-index: 4;
+        pointer-events: none;
+        background: linear-gradient(180deg, rgba(10, 6, 4, 0.92) 0%, rgba(10, 6, 4, 0.45) 72%, rgba(10, 6, 4, 0) 100%);
+      }
+      .eyebrow {
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: var(--amber);
+        margin: 0 0 6px;
+      }
+      h1 {
+        font-family: var(--wide);
+        font-variation-settings: 'wght' 680, 'wdth' 106;
+        font-size: clamp(26px, 3vw, 38px);
+        line-height: 0.98;
+        letter-spacing: -0.025em;
+        margin: 0;
+      }
+      .lede {
+        font-family: var(--serif);
+        font-size: 13px;
+        line-height: 1.44;
+        color: var(--muted);
+        margin: 0;
+        max-width: 390px;
+        text-align: right;
+      }
+      .hud-bottom {
+        position: absolute;
+        left: 32px;
+        right: 32px;
+        bottom: 20px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        z-index: 4;
+        pointer-events: none;
+      }
+      .chips {
+        display: flex;
+        gap: 10px;
+      }
+      .chip {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        padding: 7px 12px;
+        backdrop-filter: blur(8px);
+      }
+      .chip-k {
+        display: block;
+        font-size: 8.5px;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: rgba(242, 232, 214, 0.5);
+        margin-bottom: 2px;
+      }
+      .chip-v {
+        display: block;
+        font-size: 13.5px;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        color: var(--ink);
+      }
+      .chip-v.hot {
+        color: var(--amber);
+      }
+      .state-pill {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        padding: 8px 14px;
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--amber);
+      }
+      .rail {
+        position: absolute;
+        left: 32px;
+        right: 32px;
+        bottom: 8px;
+        height: 2px;
+        background: rgba(255, 174, 74, 0.14);
+        z-index: 4;
+      }
+      .rail-fill {
+        height: 100%;
+        width: 0%;
+        background: linear-gradient(90deg, #9a4a16, #ffae4a, #fff0cf);
+      }
+      @media (max-width: 780px) {
+        .topbar {
+          padding: 12px 14px;
+        }
+        h1 {
+          font-size: 19px;
+        }
+        .lede,
+        .hud-bottom {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="scroll-track" aria-label="Ferrite core memory addressing sequence">
+      <section class="stage">
+        <canvas class="gl-stage" id="glCanvas"></canvas>
+
+        <header class="topbar">
+          <div>
+            <p class="eyebrow">Ferrite Matrix · 42×26 Coincident-Current Plane</p>
+            <h1>Core Memory</h1>
+          </div>
+          <p class="lede">
+            Half-select pulses fire across copper X and Y drive lines, flipping woven
+            ferrite tori into a latched amber photograph.
+          </p>
+        </header>
+
+        <footer class="hud-bottom">
+          <div class="chips">
+            <div class="chip">
+              <span class="chip-k">Address Bus</span>
+              <span class="chip-v hot" id="addrBus">X:00 · Y:00</span>
+            </div>
+            <div class="chip">
+              <span class="chip-k">Latched Cores</span>
+              <span class="chip-v" id="latchedVal">0000 / 1092</span>
+            </div>
+            <div class="chip">
+              <span class="chip-k">Sense Pulse</span>
+              <span class="chip-v" id="senseVal">0.0 mV</span>
+            </div>
+          </div>
+          <div class="state-pill" id="statePill">Unaddressed Plane</div>
+        </footer>
+
+        <div class="rail"><div class="rail-fill" id="railFill"></div></div>
+      </section>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

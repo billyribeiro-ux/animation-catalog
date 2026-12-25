@@ -1,0 +1,630 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Signal Compositor — Node Graph</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --bg: #0b0c0f;
+        --panel: #121419;
+        --panel-hi: #181b22;
+        --line: rgba(244, 241, 234, 0.11);
+        --line-strong: rgba(244, 241, 234, 0.22);
+        --muted: rgba(244, 241, 234, 0.56);
+        --c-source: #f2c18d;
+        --c-grade: #ff5a1f;
+        --c-mask: #b9d6f2;
+        --c-blur: #5be0c2;
+        --c-out: #e9f5c8;
+      }
+
+      html,
+      body {
+        background: var(--bg);
+        color: var(--ink);
+        font-family: var(--sans);
+        overflow-x: hidden;
+      }
+
+      .scroll-track {
+        height: 450vh;
+        position: relative;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        grid-template-rows: 42px minmax(0, 1.58fr) minmax(0, 0.96fr);
+        padding: 14px 24px 18px;
+        gap: 12px;
+        background:
+          radial-gradient(1100px 560px at 66% 24%, rgba(56, 78, 108, 0.14), transparent 65%),
+          radial-gradient(760px 400px at 14% 78%, rgba(255, 90, 31, 0.06), transparent 65%),
+          var(--bg);
+      }
+
+      /* Top chrome */
+      .topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        border-bottom: 1px solid var(--line);
+        padding-bottom: 8px;
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        font-size: 11px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+
+      .brand-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--accent);
+        box-shadow: 0 0 10px rgba(255, 90, 31, 0.7);
+      }
+
+      .brand strong {
+        color: var(--ink);
+        font-weight: 600;
+      }
+
+      .status-group {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .chip {
+        font-size: 10.5px;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        padding: 4px 10px;
+        border-radius: 999px;
+        background: rgba(244, 241, 234, 0.05);
+        border: 1px solid var(--line);
+        color: var(--ink);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .chip.accent {
+        border-color: rgba(255, 90, 31, 0.45);
+        background: rgba(255, 90, 31, 0.12);
+        color: #ffbe9d;
+      }
+
+      /* Upper workspace: editorial rail + monitor */
+      .upper {
+        display: grid;
+        grid-template-columns: 270px minmax(0, 1fr);
+        gap: 22px;
+        min-height: 0;
+        align-items: stretch;
+      }
+
+      .rail {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 6px 0 4px;
+        min-height: 0;
+      }
+
+      .eyebrow {
+        font-size: 10px;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--accent);
+        margin: 0 0 10px;
+        font-weight: 600;
+      }
+
+      h1 {
+        font-family: var(--wide);
+        font-weight: 650;
+        font-stretch: 112%;
+        font-size: 46px;
+        line-height: 0.94;
+        letter-spacing: -0.03em;
+        margin: 0 0 12px;
+        color: var(--ink);
+      }
+
+      .lede {
+        margin: 0;
+        font-size: 13px;
+        line-height: 1.5;
+        color: var(--muted);
+        max-width: 245px;
+      }
+
+      .inspector {
+        border-top: 1px solid var(--line);
+        padding-top: 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+      }
+
+      .inspector-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 11px;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .inspector-row .label {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        color: var(--muted);
+      }
+
+      .inspector-row .swatch {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: #3a3f4a;
+        transition: background 0.2s, box-shadow 0.2s;
+      }
+
+      .inspector-row.on .label {
+        color: var(--ink);
+      }
+
+      .inspector-row.on .val {
+        color: var(--ink);
+      }
+
+      .inspector-row .val {
+        color: rgba(244, 241, 234, 0.3);
+        font-weight: 600;
+      }
+
+      /* Output monitor panel */
+      .viewer-frame {
+        background: var(--panel);
+        border: 1px solid var(--line-strong);
+        border-radius: 10px;
+        padding: 10px 12px 12px;
+        display: grid;
+        grid-template-rows: 22px minmax(0, 1fr);
+        gap: 8px;
+        min-height: 0;
+        box-shadow: 0 24px 64px rgba(0, 0, 0, 0.52);
+      }
+
+      .viewer-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 10px;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--muted);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .viewer-bar strong {
+        color: var(--ink);
+        font-weight: 600;
+      }
+
+      .viewer-stage {
+        position: relative;
+        border-radius: 6px;
+        overflow: hidden;
+        background: #060708;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        min-height: 0;
+      }
+
+      #viewerCanvas {
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+
+      .viewer-tag {
+        position: absolute;
+        left: 12px;
+        bottom: 12px;
+        padding: 4px 9px;
+        border-radius: 4px;
+        background: rgba(8, 9, 12, 0.78);
+        border: 1px solid rgba(244, 241, 234, 0.16);
+        font-size: 10px;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--ink);
+        backdrop-filter: blur(6px);
+      }
+
+      .viewer-badge-right {
+        position: absolute;
+        right: 12px;
+        bottom: 12px;
+        padding: 4px 9px;
+        border-radius: 4px;
+        background: rgba(8, 9, 12, 0.78);
+        border: 1px solid rgba(244, 241, 234, 0.16);
+        font-size: 10px;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: rgba(244, 241, 234, 0.85);
+        font-variant-numeric: tabular-nums;
+      }
+
+      /* Lower Node Graph Bay */
+      .graph-bay {
+        position: relative;
+        background-color: #0e1014;
+        background-image: radial-gradient(rgba(244, 241, 234, 0.13) 1px, transparent 1px);
+        background-size: 20px 20px;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        overflow: hidden;
+        padding: 14px 28px;
+      }
+
+      .graph-label {
+        position: absolute;
+        top: 10px;
+        left: 14px;
+        font-size: 9.5px;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: rgba(244, 241, 234, 0.42);
+        pointer-events: none;
+        z-index: 2;
+      }
+
+      .wire-svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        z-index: 3;
+      }
+
+      .nodes-layer {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        z-index: 4;
+      }
+
+      .node {
+        width: 156px;
+        border-radius: 8px;
+        background: #14171d;
+        border: 1px solid rgba(244, 241, 234, 0.14);
+        box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+        position: relative;
+        flex-shrink: 0;
+        transition: border-color 0.25s, opacity 0.25s, box-shadow 0.25s;
+      }
+
+      .node[data-id="source"] { transform: translateY(14px); }
+      .node[data-id="grade"]  { transform: translateY(-14px); }
+      .node[data-id="mask"]   { transform: translateY(18px); }
+      .node[data-id="blur"]   { transform: translateY(-12px); }
+      .node[data-id="output"] { transform: translateY(10px); }
+
+      .node.inactive {
+        opacity: 0.52;
+      }
+
+      .node.active {
+        opacity: 1;
+        border-color: var(--node-color, rgba(244, 241, 234, 0.45));
+        box-shadow:
+          0 12px 30px rgba(0, 0, 0, 0.55),
+          0 0 0 1px color-mix(in srgb, var(--node-color, #fff) 24%, transparent);
+      }
+
+      .node-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 6px 9px;
+        border-bottom: 1px solid rgba(244, 241, 234, 0.08);
+        font-size: 9.5px;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        font-weight: 600;
+        color: rgba(244, 241, 234, 0.72);
+      }
+
+      .node.active .node-head {
+        color: var(--ink);
+      }
+
+      .node-led {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: #303540;
+      }
+
+      .node.active .node-led {
+        background: var(--node-color);
+        box-shadow: 0 0 8px var(--node-color);
+      }
+
+      .node-thumb-wrap {
+        padding: 6px 7px 4px;
+      }
+
+      .node-thumb {
+        width: 100%;
+        height: 76px;
+        display: block;
+        border-radius: 4px;
+        background: #090a0d;
+        border: 1px solid rgba(255, 255, 255, 0.07);
+      }
+
+      .node-foot {
+        padding: 2px 9px 7px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 9.5px;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: rgba(244, 241, 234, 0.45);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .node.active .node-foot {
+        color: rgba(244, 241, 234, 0.78);
+      }
+
+      /* Ports / sockets */
+      .port {
+        position: absolute;
+        top: 50%;
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        transform: translateY(-50%);
+        background: #1b1f27;
+        border: 2px solid rgba(244, 241, 234, 0.28);
+        z-index: 6;
+      }
+
+      .port-in {
+        left: -7px;
+      }
+
+      .port-out {
+        right: -7px;
+      }
+
+      .node.active .port-out,
+      .port.lit {
+        background: var(--node-color, var(--accent));
+        border-color: #0e1014;
+        box-shadow: 0 0 10px var(--node-color, var(--accent));
+      }
+
+      /* Live thumbnail packets riding cables */
+      .packet {
+        position: absolute;
+        width: 58px;
+        padding: 2px;
+        border-radius: 5px;
+        background: #0f1217;
+        border: 1.5px solid var(--pkt-color, #fff);
+        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.72), 0 0 12px color-mix(in srgb, var(--pkt-color, #fff) 40%, transparent);
+        pointer-events: none;
+        z-index: 7;
+        transform: translate(-50%, -50%) scale(0.75);
+        opacity: 0;
+      }
+
+      .packet canvas {
+        width: 100%;
+        height: 34px;
+        display: block;
+        border-radius: 3px;
+      }
+
+      .packet-tag {
+        margin-top: 2px;
+        font-size: 7.5px;
+        line-height: 1;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        text-align: center;
+        color: var(--ink);
+        padding-bottom: 1px;
+      }
+
+      /* Scroll hint */
+      .scroll-hint {
+        position: absolute;
+        right: 14px;
+        top: 10px;
+        font-size: 9.5px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: rgba(244, 241, 234, 0.5);
+        pointer-events: none;
+        z-index: 2;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="scroll-track" aria-hidden="true"></div>
+
+    <main class="stage">
+      <header class="topbar">
+        <div class="brand">
+          <span class="brand-dot"></span>
+          <strong>Signal Compositor</strong>
+          <span>Linear Float · 16-bit ACES</span>
+        </div>
+        <div class="status-group">
+          <span class="chip" id="stageChip">01 / Bare Source</span>
+          <span class="chip accent" id="linksChip">0 / 4 Links</span>
+        </div>
+      </header>
+
+      <section class="upper">
+        <aside class="rail">
+          <div>
+            <p class="eyebrow">Pipeline Graph</p>
+            <h1>Node<br />Graph</h1>
+            <p class="lede">
+              Scroll wires the source plate through grade, iris mask, and optical blur nodes; each link carries a live preview frame into the master output.
+            </p>
+          </div>
+
+          <div class="inspector" id="inspector">
+            <div class="inspector-row on" data-step="0">
+              <span class="label"><i class="swatch" style="background:var(--c-source);box-shadow:0 0 8px var(--c-source)"></i>01 Source</span>
+              <span class="val">PLATE IN</span>
+            </div>
+            <div class="inspector-row" data-step="1">
+              <span class="label"><i class="swatch" data-col="var(--c-grade)"></i>02 Grade</span>
+              <span class="val" id="valGrade">BYPASS</span>
+            </div>
+            <div class="inspector-row" data-step="2">
+              <span class="label"><i class="swatch" data-col="var(--c-mask)"></i>03 Mask</span>
+              <span class="val" id="valMask">BYPASS</span>
+            </div>
+            <div class="inspector-row" data-step="3">
+              <span class="label"><i class="swatch" data-col="var(--c-blur)"></i>04 Blur</span>
+              <span class="val" id="valBlur">BYPASS</span>
+            </div>
+            <div class="inspector-row" data-step="4">
+              <span class="label"><i class="swatch" data-col="var(--c-out)"></i>05 Output</span>
+              <span class="val" id="valOut">STANDBY</span>
+            </div>
+          </div>
+        </aside>
+
+        <div class="viewer-frame">
+          <div class="viewer-bar">
+            <span><strong>OUT — VIEWER A</strong> · depth-color.jpg (1600×1000)</span>
+            <span id="viewerMode">RAW / UNGRADED</span>
+          </div>
+          <div class="viewer-stage">
+            <canvas id="viewerCanvas" width="960" height="540"></canvas>
+            <div class="viewer-tag" id="viewerTag">Input Plate · Neutral</div>
+            <div class="viewer-badge-right" id="viewerMeta">EV 0.0 · MATTE OFF · DOF 0.0mm</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="graph-bay" id="graphBay">
+        <div class="graph-label">Node Flow · Scroll to Route Cables</div>
+        <div class="scroll-hint" id="scrollHint">Scroll ↓</div>
+        <svg class="wire-svg" id="wireSvg"></svg>
+
+        <div class="nodes-layer" id="nodesLayer">
+          <article class="node active" data-id="source" style="--node-color: var(--c-source)">
+            <div class="node-head"><span>01 Source</span><i class="node-led"></i></div>
+            <div class="node-thumb-wrap"><canvas class="node-thumb" id="thumbSource" width="160" height="100"></canvas></div>
+            <div class="node-foot"><span>Plate</span><span>RGB 16f</span></div>
+            <span class="port port-out" id="outSource"></span>
+          </article>
+
+          <article class="node inactive" data-id="grade" style="--node-color: var(--c-grade)">
+            <span class="port port-in" id="inGrade"></span>
+            <div class="node-head"><span>02 Grade</span><i class="node-led"></i></div>
+            <div class="node-thumb-wrap"><canvas class="node-thumb" id="thumbGrade" width="160" height="100"></canvas></div>
+            <div class="node-foot"><span>Lift/Gain</span><span id="footGrade">Unwired</span></div>
+            <span class="port port-out" id="outGrade"></span>
+          </article>
+
+          <article class="node inactive" data-id="mask" style="--node-color: var(--c-mask)">
+            <span class="port port-in" id="inMask"></span>
+            <div class="node-head"><span>03 Mask</span><i class="node-led"></i></div>
+            <div class="node-thumb-wrap"><canvas class="node-thumb" id="thumbMask" width="160" height="100"></canvas></div>
+            <div class="node-foot"><span>Iris Matte</span><span id="footMask">Unwired</span></div>
+            <span class="port port-out" id="outMask"></span>
+          </article>
+
+          <article class="node inactive" data-id="blur" style="--node-color: var(--c-blur)">
+            <span class="port port-in" id="inBlur"></span>
+            <div class="node-head"><span>04 Blur</span><i class="node-led"></i></div>
+            <div class="node-thumb-wrap"><canvas class="node-thumb" id="thumbBlur" width="160" height="100"></canvas></div>
+            <div class="node-foot"><span>Optic DOF</span><span id="footBlur">Unwired</span></div>
+            <span class="port port-out" id="outBlur"></span>
+          </article>
+
+          <article class="node inactive" data-id="output" style="--node-color: var(--c-out)">
+            <span class="port port-in" id="inOutput"></span>
+            <div class="node-head"><span>05 Output</span><i class="node-led"></i></div>
+            <div class="node-thumb-wrap"><canvas class="node-thumb" id="thumbOutput" width="160" height="100"></canvas></div>
+            <div class="node-foot"><span>Master</span><span id="footOutput">Idle</span></div>
+          </article>
+        </div>
+
+        <div class="packet" id="pkt0" style="--pkt-color: var(--c-source)">
+          <canvas width="80" height="50"></canvas>
+          <div class="packet-tag">Raw</div>
+        </div>
+        <div class="packet" id="pkt1" style="--pkt-color: var(--c-grade)">
+          <canvas width="80" height="50"></canvas>
+          <div class="packet-tag">Graded</div>
+        </div>
+        <div class="packet" id="pkt2" style="--pkt-color: var(--c-mask)">
+          <canvas width="80" height="50"></canvas>
+          <div class="packet-tag">Matte</div>
+        </div>
+        <div class="packet" id="pkt3" style="--pkt-color: var(--c-blur)">
+          <canvas width="80" height="50"></canvas>
+          <div class="packet-tag">Comp</div>
+        </div>
+      </section>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

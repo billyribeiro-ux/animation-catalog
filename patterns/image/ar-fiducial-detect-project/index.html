@@ -1,0 +1,604 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Fiducial Plane Projection</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --bg: #17120e;
+        --paper-card: #f2ece0;
+        --signal: #ff5a1f;
+        --lock: #43e0c6;
+        --mono: ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace;
+      }
+
+      html,
+      body {
+        background: var(--bg);
+        color: #f4f0e6;
+        overflow-x: hidden;
+      }
+
+      .scroll-track {
+        height: 450vh;
+        position: relative;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        background:
+          radial-gradient(ellipse 80% 70% at 52% 45%, #3a2a1e 0%, #1d150f 65%, #110c08 100%);
+      }
+
+      .viewport-3d {
+        position: absolute;
+        inset: 0;
+        perspective: 1100px;
+        perspective-origin: 50% 50%;
+        transform-style: preserve-3d;
+        pointer-events: none;
+      }
+
+      .world {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 0;
+        height: 0;
+        transform-style: preserve-3d;
+        will-change: transform;
+      }
+
+      /* Large walnut wood desk plane in world space */
+      .desk-surface {
+        position: absolute;
+        width: 1920px;
+        height: 1320px;
+        left: -960px;
+        top: -660px;
+        transform-style: preserve-3d;
+        box-shadow: 0 0 120px rgba(0, 0, 0, 0.7);
+      }
+
+      .desk-canvas {
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+
+      .desk-sheen {
+        position: absolute;
+        inset: 0;
+        background:
+          radial-gradient(ellipse 56% 52% at 38% 34%, rgba(255, 224, 182, 0.14) 0%, rgba(0, 0, 0, 0) 60%),
+          radial-gradient(ellipse 75% 75% at 50% 50%, rgba(0, 0, 0, 0) 40%, rgba(10, 6, 3, 0.56) 100%);
+        pointer-events: none;
+      }
+
+      /* Faint architectural desk mat grid lines */
+      .desk-grid {
+        position: absolute;
+        inset: 0;
+        background-image:
+          linear-gradient(to right, rgba(255, 232, 200, 0.045) 1px, transparent 1px),
+          linear-gradient(to bottom, rgba(255, 232, 200, 0.045) 1px, transparent 1px);
+        background-size: 64px 64px;
+        opacity: 0.7;
+      }
+
+      /* Grounded contact shadow under the printed paper card */
+      .card-shadow {
+        position: absolute;
+        width: 440px;
+        height: 296px;
+        left: -220px;
+        top: -148px;
+        background: rgba(8, 4, 2, 0.58);
+        filter: blur(18px);
+        transform: translate3d(14px, 22px, 1px);
+        border-radius: 4px;
+      }
+
+      /* Printed archival paper card carrying the AprilTag/ArUco glyph */
+      .marker-card {
+        position: absolute;
+        width: 440px;
+        height: 296px;
+        left: -220px;
+        top: -148px;
+        background:
+          radial-gradient(circle at 30% 25%, #faf6ec 0%, #ede5d4 100%);
+        border-radius: 3px;
+        transform: translate3d(0, 0, 2px);
+        box-shadow:
+          0 1px 0 rgba(255, 255, 255, 0.9) inset,
+          0 -2px 0 rgba(80, 64, 48, 0.16) inset,
+          0 4px 10px rgba(0, 0, 0, 0.34);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 20px 24px;
+        color: #161311;
+      }
+
+      .marker-glyph-wrap {
+        width: 224px;
+        height: 224px;
+        padding: 10px;
+        background: #faf6ed;
+        border: 1px solid rgba(22, 19, 17, 0.16);
+        display: grid;
+        place-items: center;
+      }
+
+      .marker-glyph {
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+
+      .marker-meta {
+        width: 146px;
+        height: 224px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        border-left: 1px solid rgba(22, 19, 17, 0.18);
+        padding-left: 16px;
+        font-family: var(--mono);
+      }
+
+      .marker-meta-top {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      .marker-kicker {
+        font-size: 9px;
+        letter-spacing: 0.18em;
+        color: #6c5f52;
+        text-transform: uppercase;
+      }
+
+      .marker-id {
+        font-family: var(--wide);
+        font-size: 32px;
+        font-weight: 700;
+        letter-spacing: -0.03em;
+        line-height: 1;
+        color: #161311;
+      }
+
+      .marker-sub {
+        font-size: 10px;
+        letter-spacing: 0.08em;
+        color: #3a322b;
+      }
+
+      .marker-reg {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        font-size: 9px;
+        color: #5e5348;
+        letter-spacing: 0.06em;
+      }
+
+      .marker-reg-row {
+        display: flex;
+        justify-content: space-between;
+        border-top: 1px solid rgba(22, 19, 17, 0.12);
+        padding-top: 5px;
+      }
+
+      .marker-scan-bar {
+        position: absolute;
+        left: 0;
+        right: 0;
+        height: 2px;
+        top: 0;
+        background: linear-gradient(90deg, transparent, var(--signal), #fff0e6, var(--signal), transparent);
+        box-shadow: 0 0 18px rgba(255, 90, 31, 0.85);
+        opacity: 0;
+      }
+
+      /* Shadow cast by the hovering projected photograph back onto the desk */
+      .plate-shadow {
+        position: absolute;
+        width: 440px;
+        height: 296px;
+        left: -220px;
+        top: -148px;
+        background: rgba(12, 7, 4, 0.56);
+        filter: blur(22px);
+        transform: translate3d(18px, 30px, 3px);
+        border-radius: 3px;
+        opacity: 0;
+      }
+
+      /* Lifted AR projection plane — starts on marker, peels up in 3D, expands to full bleed */
+      .plate-layer {
+        position: fixed;
+        inset: 0;
+        perspective: 1100px;
+        perspective-origin: 50% 50%;
+        pointer-events: none;
+        transform-style: preserve-3d;
+        z-index: 4;
+      }
+
+      .plate-anchor {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 440px;
+        height: 296px;
+        margin-left: -220px;
+        margin-top: -148px;
+        transform-style: preserve-3d;
+        transform-origin: 50% 50%;
+        will-change: transform, opacity;
+        overflow: hidden;
+        border-radius: 2px;
+        background: #140f0c;
+        box-shadow: 0 24px 70px rgba(0, 0, 0, 0.58);
+      }
+
+      .plate-img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+
+      .plate-rim {
+        position: absolute;
+        inset: 0;
+        border: 1.5px solid rgba(255, 90, 31, 0.85);
+        box-shadow: inset 0 0 28px rgba(255, 90, 31, 0.16);
+        pointer-events: none;
+      }
+
+      .plate-grid-ov {
+        position: absolute;
+        inset: 0;
+        background-image:
+          linear-gradient(to right, rgba(255, 255, 255, 0.16) 1px, transparent 1px),
+          linear-gradient(to bottom, rgba(255, 255, 255, 0.16) 1px, transparent 1px);
+        background-size: 25% 25%;
+        pointer-events: none;
+      }
+
+      /* Full-bleed final plate crossfade for razor-sharp edge-to-edge coverage */
+      .fullbleed-plate {
+        position: fixed;
+        inset: 0;
+        z-index: 5;
+        pointer-events: none;
+        opacity: 0;
+        overflow: hidden;
+      }
+
+      .fullbleed-plate img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transform-origin: 50% 50%;
+      }
+
+      .fullbleed-vignette {
+        position: absolute;
+        inset: 0;
+        background:
+          linear-gradient(to top, rgba(16, 10, 7, 0.72) 0%, rgba(16, 10, 7, 0) 38%),
+          linear-gradient(to bottom, rgba(16, 10, 7, 0.68) 0%, rgba(16, 10, 7, 0) 30%),
+          radial-gradient(ellipse 46% 36% at 0% 0%, rgba(14, 10, 8, 0.62) 0%, rgba(14, 10, 8, 0) 100%);
+      }
+
+      /* Screen-space SVG tracking overlay: brackets, projection beams, pose triad */
+      .hud-svg {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        z-index: 7;
+        pointer-events: none;
+        overflow: visible;
+      }
+
+      /* Mono debug HUD and editorial header */
+      .hud-chrome {
+        position: fixed;
+        inset: 0;
+        z-index: 9;
+        pointer-events: none;
+        font-family: var(--mono);
+      }
+
+      .hud-top-left {
+        position: absolute;
+        top: 26px;
+        left: 30px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      .hud-eyebrow {
+        font-size: 10px;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: rgba(244, 240, 230, 0.78);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .hud-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #f5b642;
+        box-shadow: 0 0 10px rgba(245, 182, 66, 0.8);
+      }
+
+      .hud-title {
+        font-family: var(--wide);
+        font-size: clamp(26px, 3.1vw, 38px);
+        font-weight: 600;
+        font-stretch: 112%;
+        letter-spacing: -0.025em;
+        line-height: 1.02;
+        color: #f6f2e9;
+        text-shadow: 0 2px 18px rgba(0, 0, 0, 0.45);
+        margin: 0;
+      }
+
+      .hud-top-right {
+        position: absolute;
+        top: 26px;
+        right: 30px;
+        background: rgba(14, 11, 9, 0.72);
+        border: 1px solid rgba(244, 240, 230, 0.16);
+        backdrop-filter: blur(8px);
+        padding: 10px 14px;
+        border-radius: 3px;
+        display: grid;
+        grid-template-columns: auto auto;
+        column-gap: 18px;
+        row-gap: 4px;
+        font-size: 10px;
+        letter-spacing: 0.08em;
+        line-height: 1.45;
+      }
+
+      .hud-k {
+        color: rgba(244, 240, 230, 0.56);
+        text-transform: uppercase;
+      }
+
+      .hud-v {
+        color: #f6f2e9;
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .hud-v.signal {
+        color: var(--signal);
+      }
+
+      .hud-v.lock {
+        color: var(--lock);
+      }
+
+      .hud-bottom-left {
+        position: absolute;
+        left: 30px;
+        bottom: 26px;
+        background: rgba(14, 11, 9, 0.76);
+        border: 1px solid rgba(244, 240, 230, 0.16);
+        backdrop-filter: blur(8px);
+        padding: 12px 16px;
+        border-radius: 3px;
+        min-width: 260px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      .plate-label {
+        font-family: var(--serif);
+        font-size: 18px;
+        font-weight: 500;
+        color: #f7f2e8;
+        letter-spacing: -0.01em;
+        line-height: 1.15;
+      }
+
+      .plate-desc {
+        font-family: var(--sans);
+        font-size: 12px;
+        color: rgba(244, 240, 230, 0.74);
+        line-height: 1.4;
+      }
+
+      .hud-bottom-right {
+        position: absolute;
+        right: 30px;
+        bottom: 26px;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 8px;
+      }
+
+      .hud-state-chip {
+        background: rgba(14, 11, 9, 0.76);
+        border: 1px solid rgba(244, 240, 230, 0.18);
+        padding: 6px 12px;
+        border-radius: 2px;
+        font-size: 10px;
+        letter-spacing: 0.16em;
+        color: #f6f2e9;
+        text-transform: uppercase;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .hud-progress-track {
+        width: 196px;
+        height: 2px;
+        background: rgba(244, 240, 230, 0.18);
+        overflow: hidden;
+      }
+
+      .hud-progress-fill {
+        height: 100%;
+        width: 0%;
+        background: var(--signal);
+      }
+
+      /* Viewfinder outer framing ticks */
+      .vf-corner {
+        position: absolute;
+        width: 18px;
+        height: 18px;
+        border-color: rgba(244, 240, 230, 0.28);
+        border-style: solid;
+      }
+      .vf-tl { top: 14px; left: 14px; border-width: 1px 0 0 1px; }
+      .vf-tr { top: 14px; right: 14px; border-width: 1px 1px 0 0; }
+      .vf-bl { bottom: 14px; left: 14px; border-width: 0 0 1px 1px; }
+      .vf-br { bottom: 14px; right: 14px; border-width: 0 1px 1px 0; }
+    </style>
+  </head>
+  <body>
+    <div class="scroll-track" aria-hidden="true"></div>
+
+    <main class="stage">
+      <div class="viewport-3d" id="viewport3d">
+        <div class="world" id="world">
+          <div class="desk-surface">
+            <canvas class="desk-canvas" id="deskCanvas" width="1920" height="1320"></canvas>
+            <div class="desk-grid"></div>
+            <div class="desk-sheen"></div>
+          </div>
+
+          <div class="card-shadow" id="cardShadow"></div>
+          <div class="plate-shadow" id="plateShadow"></div>
+
+          <div class="marker-card" id="markerCard">
+            <div class="marker-glyph-wrap">
+              <svg class="marker-glyph" id="markerGlyph" viewBox="0 0 7 7" shape-rendering="crispEdges" aria-label="Fiducial tracking glyph"></svg>
+            </div>
+            <div class="marker-meta">
+              <div class="marker-meta-top">
+                <div class="marker-kicker">AprilTag · 36H11</div>
+                <div class="marker-id">042</div>
+                <div class="marker-sub">TERRACOTTA<br />RIDGE PLATE</div>
+              </div>
+              <div class="marker-reg">
+                <div class="marker-reg-row"><span>DIM</span><span>140 × 94 MM</span></div>
+                <div class="marker-reg-row"><span>HASH</span><span>0x9C4F</span></div>
+                <div class="marker-reg-row"><span>SCALE</span><span>1 : 1</span></div>
+              </div>
+            </div>
+            <div class="marker-scan-bar" id="scanBar"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="plate-layer" id="plateLayer">
+        <div class="plate-anchor" id="plateAnchor">
+          <img class="plate-img" src="/assets/abstract-05.jpg" alt="Projected terracotta ridge photograph" />
+          <div class="plate-grid-ov" id="plateGridOv"></div>
+          <div class="plate-rim" id="plateRim"></div>
+        </div>
+      </div>
+
+      <div class="fullbleed-plate" id="fullbleedPlate">
+        <img src="/assets/abstract-05.jpg" alt="Full bleed terracotta ridge plate" id="fullbleedImg" />
+        <div class="fullbleed-vignette"></div>
+      </div>
+
+      <svg class="hud-svg" id="hudSvg" viewBox="0 0 1280 720" preserveAspectRatio="none">
+        <g id="scanReticle"></g>
+        <g id="beamGroup"></g>
+        <g id="triadGroup"></g>
+        <g id="bracketGroup"></g>
+        <g id="labelGroup"></g>
+      </svg>
+
+      <div class="hud-chrome">
+        <div class="vf-corner vf-tl"></div>
+        <div class="vf-corner vf-tr"></div>
+        <div class="vf-corner vf-bl"></div>
+        <div class="vf-corner vf-br"></div>
+
+        <header class="hud-top-left">
+          <div class="hud-eyebrow">
+            <span class="hud-dot" id="hudDot"></span>
+            <span id="hudEyebrow">Optical Tracking · Bench 04</span>
+          </div>
+          <h1 class="hud-title">Fiducial Plane</h1>
+        </header>
+
+        <aside class="hud-top-right" aria-label="Tracking telemetry">
+          <span class="hud-k">Marker</span><span class="hud-v" id="valMarker">SEARCH</span>
+          <span class="hud-k">Pose</span><span class="hud-v" id="valPose">RX 46° · RZ -14°</span>
+          <span class="hud-k">Homography</span><span class="hud-v" id="valConf">0.142</span>
+          <span class="hud-k">Elevation</span><span class="hud-v" id="valElev">0 MM</span>
+          <span class="hud-k">Scale</span><span class="hud-v" id="valScale">1.00×</span>
+        </aside>
+
+        <section class="hud-bottom-left">
+          <div class="plate-label" id="plateLabel">Marker Glyph · Unbound</div>
+          <div class="plate-desc" id="plateDesc">Awaiting four-corner planar lock on desk surface.</div>
+        </section>
+
+        <div class="hud-bottom-right">
+          <div class="hud-state-chip">
+            <span id="stateText">STATE: SCANNING</span>
+          </div>
+          <div class="hud-progress-track">
+            <div class="hud-progress-fill" id="progressFill"></div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

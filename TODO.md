@@ -1,6 +1,6 @@
 # Motion Catalog: what is left
 
-_5,285 of 5,306 patterns pass the gate. Generated 2026-12-25 00:28 UTC by `node tools/progress.mjs`; `node tools/build.mjs` refreshes this file on every build, so it stays current while the gallery is served._
+_5,306 of 5,306 patterns pass the gate. Generated 2026-12-25 00:35 UTC by `node tools/progress.mjs`; `node tools/build.mjs` refreshes this file on every build, so it stays current while the gallery is served._
 
 **Working order: one category at a time, top to bottom.** A category is finished when every pattern in it passes the gate; each new wave of authors works on the first category that still has something left. `node tools/backlog.mjs assign current 6` hands out the next patterns from that category.
 
@@ -9,12 +9,12 @@ _5,285 of 5,306 patterns pass the gate. Generated 2026-12-25 00:28 UTC by `node 
 | done | scroll | 684 | 0 | 0 | 0 | 0 | 684 | 100% |
 | done | gl | 626 | 0 | 0 | 0 | 0 | 626 | 100% |
 | done | text | 677 | 0 | 0 | 0 | 0 | 677 | 100% |
-| **now** | image | 675 | 0 | 0 | 0 | 21 | 696 | 97% |
+| done | image | 696 | 0 | 0 | 0 | 0 | 696 | 100% |
 | done | transition | 642 | 0 | 0 | 0 | 0 | 642 | 100% |
 | done | canvas | 655 | 0 | 0 | 0 | 0 | 655 | 100% |
 | done | pointer | 661 | 0 | 0 | 0 | 0 | 661 | 100% |
 | done | ui | 665 | 0 | 0 | 0 | 0 | 665 | 100% |
-| | **All** | 5,285 | 0 | 0 | 0 | 21 | 5,306 | 100% |
+| | **All** | 5,306 | 0 | 0 | 0 | 0 | 5,306 | 100% |
 
 Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in italics) · `[~]` written, awaiting the gate · `[>]` assigned to an author · `[ ]` not started.
 
@@ -2032,31 +2032,11 @@ _Nothing left._
 
 </details>
 
-## 4. image — 21 to do of 696
+## 4. image — 0 to do of 696
 
-- [ ] `image.petzval-swirl-bokeh-rack` — Racking a Petzval portrait lens: the background melts into the signature rotational swirl while the sitter's eyes stay razor-sharp, an f-stop ring widening the vortex. Stills: sharp plate, swirl blooming, full vortex behind crisp eyes.
-- [ ] `image.inferior-mirage-puddle-resolve` — On hot blacktop the plate floats upside-down in a silver inferior mirage; approach on scroll and it collapses into the true upright scene. Stills: distant inverted float, shimmering collapse, resolved road.
-- [ ] `image.zero-g-water-blob-drift` — A weightless blob of water drifts across the print, swallowing the view into a wobbling lens that inverts and stretches it, then splits and drifts apart. Stills: crisp plate, giant wobbling lens mid-frame, two halves receding.
-- [ ] `image.compositor-node-graph-wire` — A node graph below, the photograph above: scroll wires source into grade, mask and blur nodes one by one, each cable carrying a live thumbnail, and the output panel re-renders on every connection. Stills: bare source, half-built graph, finished comp.
-- [ ] `image.freeze-midflow-lock-thaw` — A waterfall of water pours over the photograph and freezes mid-flow — motion locking into glassy ice with spray caught static — then thaw resumes the fall. Stills: falling blur, frozen cascade, thaw dripping back to motion.
-- [ ] `image.lcd-polarizer-swivel-fade` — A physical polarizer sheet lies over the panel: scroll swivels it from aligned to crossed, and contrast swings from the full photograph to a blacked-out screen through a dim mid-point. A corner of the sheet lifts away for the last pass. Sharp specular on film.
-- [ ] `image.foxing-speck-age-bloom` — Age foxing blooms across an ivory print: rust-brown specks colonize the margins and creep inward until scroll's conservation wash lifts them away. Stills: clean ivory, speckled colonies spreading, restored sheet with faint ghost marks.
-- [ ] `image.vapor-screen-cast-dissolve` — The photograph is cast onto a falling curtain of vapor; the image lives in the smoke, warping and smearing with each drift, and thins away as the fog dissipates. Stills: blank fog, image blooming inside the vapor, dissolving smear.
-- [ ] `image.signal-flag-field-resolve` — A field of signal pennants, each carrying one sampled colour of the photograph, snaps and waves in disorder at rest. Scroll stills the wind until every flag lands in registration and the cloth field resolves into the plate. Real cloth ripple, halyard shadow.
-- [ ] `image.ar-fiducial-detect-project` — A printed fiducial marker on a desk is detected: corner brackets snap in, the plane locks, and the photograph projects onto the marker then peels up into full bleed. Stills: paper glyph on wood, bracketed projection, full-screen plate. Mono debug HUD.
-- [ ] `image.ultrasound-sector-speckle-sweep` — A phased-array probe fans a wedge of the photograph: the sector sweeps in speckled greyscale with a depth ruler and gain knob, tissue-grain texture rebuilding the image arc by arc. Stills: narrow wedge, half fan, full sector. Amber monitor glow, calipers.
-- [ ] `image.denim-wear-fade-whisker` — The photograph is dyed into raw denim; scroll wears the cloth — whisker creases, thigh fades, edge wear — the image surfacing where dye abrades to weft white. Stills: unworn cloth, whiskered fades, heavily worn with the print emerging.
-- [ ] `image.clone-stamp-heal-patch` — A retouching bench: alt-click sets a source patch, dragging paints it over a scarred corner of the plate while a linked pair of cursors shows sample and target, and the blend feathers in. Stills: damaged plate, half-painted patch, healed print.
-- [ ] `image.interferometer-array-synthesis` — Aperture synthesis: dish models orbit a central plate while a UV-coverage plot fills with arcs, and the photograph's resolution climbs from one soft blob to full detail as baselines add. Stills: two dishes and a blob, crowded array mid-sharpen, full plate.
-- [ ] `image.core-memory-planes-flip` — The photograph stored in a ferrite core plane: X and Y drive lines fire and woven tori flip glowing or dark in addressing waves until the bit grid reads as the image. Stills: dead amber plane, half-flipped weave, full glowing array.
-- [ ] `image.plasma-cell-discharge-address` — A plasma panel addresses itself into the photograph: gas cells strike in violet discharge waves, UV flashes firing phosphor until sustain settles the emissive image. Stills: dead glass, strike waves mid-address, full glowing plate.
-- [ ] `image.incandescent-bulb-matrix-sign` — A theatre-front bulb wall: hundreds of tungsten lamps warm from black into a full-bleed photograph, one lamp flickers and dies, a service dot climbs to swap it. Stills: dark grid, glowing half-wall with one dead bulb, repaired plate.
-- [ ] `image.indexed-palette-lut-step` — The plate quantized through history's hardware palettes: a LUT rail steps CGA 16 to EGA to VGA 256 as the photograph re-crushes against each lit swatch strip. Stills: CGA cyan-magenta crush, EGA mid-step, full VGA image.
-- [ ] `image.hud-combiner-symbology` — The photograph is the world through a fighter HUD: green combiner symbology draws pitch ladder, roll scale and a velocity vector that tracks the pointer over the shifting plate. Stills: clean view, ladder drawn, full HUD stack locked on target.
-- [ ] `image.astro-dark-frame-subtract` — A deep-sky plate calibrates: hot pixels map as red specks, a dark frame subtracts, the flat field divides the vignette away, and the nebula blooms from noise. Stills: raw speckled frame, calibration flash, clean stacked nebula.
-- [ ] `image.geiger-survey-hotspot-map` — A Geiger wand surveys the plate: sweeping the cursor raises the click rate, hot zones bloom speckled red on a contamination overlay stamped with counts. Stills: quiet plate, wand mid-sweep over one hotspot, mapped field of glowing readings.
+_Nothing left._
 
-<details><summary>Done (675)</summary>
+<details><summary>Done (696)</summary>
 
 - [x] `image.liquid-transition` — Reference pattern. A WebGL plane pours one image into the next with a noise-bent seam and RGB split.
 - [x] `image.reveal-clip-scale` — An image reveals through a clip-path inset while scaling from 1.25 down to 1, scrubbed as it enters.
@@ -2714,8 +2694,29 @@ _Nothing left._
 - [x] `image.peripheral-drift-crawl-settle` — The plate rebuilds from asymmetric peripheral-drift elements, the rotating-snakes pattern that writhes in peripheral vision; scroll settles it into the true photograph. Stills: writhing rings, half-calm, the still plate.
 - [x] `image.wayang-shadow-screen-backlight` — A wayang kulit backlights the plate: pierced leather puppets glide across a lit cotton screen, the photograph glowing through their cut lace under a flickering lamp. Stills: empty screen, silhouette duel, gold-tooled figures at rest.
 - [x] `image.metameric-swatches-light-split` — Metamerism: swatches and the plate match perfectly under the tungsten spot; swing the daylight lamp across and their spectra part, one holding and one betraying itself. Stills: perfect match, mid-swap split, the mismatch exposed.
+- [x] `image.petzval-swirl-bokeh-rack` — Racking a Petzval portrait lens: the background melts into the signature rotational swirl while the sitter's eyes stay razor-sharp, an f-stop ring widening the vortex. Stills: sharp plate, swirl blooming, full vortex behind crisp eyes.
 - [x] `image.benham-disc-phantom-colour` — Benham's disc: the plate renders as spinning black-and-white arcs the eye reads as phantom blues and oranges; drag the spin rate and the hues shift. Stills: mono arcs, spinning colour, the plate resolved. Colour made by the eye alone.
+- [x] `image.inferior-mirage-puddle-resolve` — On hot blacktop the plate floats upside-down in a silver inferior mirage; approach on scroll and it collapses into the true upright scene. Stills: distant inverted float, shimmering collapse, resolved road.
 - [x] `image.cd-rom-diffraction-read` — A compact disc spins under a read head: iridescent diffraction shifts across the data side as tracks pass, sectors of the photograph lighting up radially under the lens. Scroll walks the head inward; the rainbow collapses to the flat label photo at rest.
+- [x] `image.zero-g-water-blob-drift` — A weightless blob of water drifts across the print, swallowing the view into a wobbling lens that inverts and stretches it, then splits and drifts apart. Stills: crisp plate, giant wobbling lens mid-frame, two halves receding.
+- [x] `image.compositor-node-graph-wire` — A node graph below, the photograph above: scroll wires source into grade, mask and blur nodes one by one, each cable carrying a live thumbnail, and the output panel re-renders on every connection. Stills: bare source, half-built graph, finished comp.
+- [x] `image.freeze-midflow-lock-thaw` — A waterfall of water pours over the photograph and freezes mid-flow — motion locking into glassy ice with spray caught static — then thaw resumes the fall. Stills: falling blur, frozen cascade, thaw dripping back to motion.
+- [x] `image.lcd-polarizer-swivel-fade` — A physical polarizer sheet lies over the panel: scroll swivels it from aligned to crossed, and contrast swings from the full photograph to a blacked-out screen through a dim mid-point. A corner of the sheet lifts away for the last pass. Sharp specular on film.
+- [x] `image.foxing-speck-age-bloom` — Age foxing blooms across an ivory print: rust-brown specks colonize the margins and creep inward until scroll's conservation wash lifts them away. Stills: clean ivory, speckled colonies spreading, restored sheet with faint ghost marks.
+- [x] `image.vapor-screen-cast-dissolve` — The photograph is cast onto a falling curtain of vapor; the image lives in the smoke, warping and smearing with each drift, and thins away as the fog dissipates. Stills: blank fog, image blooming inside the vapor, dissolving smear.
+- [x] `image.signal-flag-field-resolve` — A field of signal pennants, each carrying one sampled colour of the photograph, snaps and waves in disorder at rest. Scroll stills the wind until every flag lands in registration and the cloth field resolves into the plate. Real cloth ripple, halyard shadow.
+- [x] `image.ar-fiducial-detect-project` — A printed fiducial marker on a desk is detected: corner brackets snap in, the plane locks, and the photograph projects onto the marker then peels up into full bleed. Stills: paper glyph on wood, bracketed projection, full-screen plate. Mono debug HUD.
+- [x] `image.ultrasound-sector-speckle-sweep` — A phased-array probe fans a wedge of the photograph: the sector sweeps in speckled greyscale with a depth ruler and gain knob, tissue-grain texture rebuilding the image arc by arc. Stills: narrow wedge, half fan, full sector. Amber monitor glow, calipers.
+- [x] `image.denim-wear-fade-whisker` — The photograph is dyed into raw denim; scroll wears the cloth — whisker creases, thigh fades, edge wear — the image surfacing where dye abrades to weft white. Stills: unworn cloth, whiskered fades, heavily worn with the print emerging.
+- [x] `image.clone-stamp-heal-patch` — A retouching bench: alt-click sets a source patch, dragging paints it over a scarred corner of the plate while a linked pair of cursors shows sample and target, and the blend feathers in. Stills: damaged plate, half-painted patch, healed print.
+- [x] `image.interferometer-array-synthesis` — Aperture synthesis: dish models orbit a central plate while a UV-coverage plot fills with arcs, and the photograph's resolution climbs from one soft blob to full detail as baselines add. Stills: two dishes and a blob, crowded array mid-sharpen, full plate.
+- [x] `image.core-memory-planes-flip` — The photograph stored in a ferrite core plane: X and Y drive lines fire and woven tori flip glowing or dark in addressing waves until the bit grid reads as the image. Stills: dead amber plane, half-flipped weave, full glowing array.
+- [x] `image.plasma-cell-discharge-address` — A plasma panel addresses itself into the photograph: gas cells strike in violet discharge waves, UV flashes firing phosphor until sustain settles the emissive image. Stills: dead glass, strike waves mid-address, full glowing plate.
+- [x] `image.incandescent-bulb-matrix-sign` — A theatre-front bulb wall: hundreds of tungsten lamps warm from black into a full-bleed photograph, one lamp flickers and dies, a service dot climbs to swap it. Stills: dark grid, glowing half-wall with one dead bulb, repaired plate.
+- [x] `image.indexed-palette-lut-step` — The plate quantized through history's hardware palettes: a LUT rail steps CGA 16 to EGA to VGA 256 as the photograph re-crushes against each lit swatch strip. Stills: CGA cyan-magenta crush, EGA mid-step, full VGA image.
+- [x] `image.hud-combiner-symbology` — The photograph is the world through a fighter HUD: green combiner symbology draws pitch ladder, roll scale and a velocity vector that tracks the pointer over the shifting plate. Stills: clean view, ladder drawn, full HUD stack locked on target.
+- [x] `image.astro-dark-frame-subtract` — A deep-sky plate calibrates: hot pixels map as red specks, a dark frame subtracts, the flat field divides the vignette away, and the nebula blooms from noise. Stills: raw speckled frame, calibration flash, clean stacked nebula.
+- [x] `image.geiger-survey-hotspot-map` — A Geiger wand surveys the plate: sweeping the cursor raises the click rate, hot zones bloom speckled red on a contamination overlay stamped with counts. Stills: quiet plate, wand mid-sweep over one hotspot, mapped field of glowing readings.
 - [x] `image.ishihara-plate-hidden-numeral` — An Ishihara plate fills the frame: a few thousand round dots in orange, olive and rust, with a big numeral hidden among them by colour alone. A dragged dial walks from full colour vision to red-green blindness: as it turns, the dots that make the numeral drift towards their neighbours' hues until the figure melts into the field, and the readout names the vision it shows. Stills: the numeral plain, half dissolved, gone into the dots.
 - [x] `image.emulsion-lift-polaroid-transfer` — Time. A developed Polaroid is peeled so its emulsion lifts as a wrinkled film, slides onto a sheet of watercolour paper and flattens against it with creases showing, the colours softening. Stills: print in its tray of water, emulsion lifting at a corner; emulsion riding on the water, wrinkled; emulsion settled on the paper with fine creases. Tray filling three quarters of the frame. Cyan print, cream paper, slate water.
 - [x] `image.star-filter-diffraction-spikes` — Scroll. A night portrait with point lights; a star filter's effect grows with the scroll: four- and six-point diffraction spikes lengthen from every highlight, bloom softly and cross, while a chip reads the filter strength. Stills: lights bare; spikes at half length; spikes long and crossing with bloom. Portrait about three quarters of the frame high. Midnight blue, amber lights, warm skin.

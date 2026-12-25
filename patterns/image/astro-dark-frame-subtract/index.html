@@ -1,0 +1,377 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Astro Dark Frame Subtract</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --bg: #05060b;
+        --panel: rgba(8, 11, 20, 0.84);
+        --line: rgba(180, 210, 255, 0.16);
+        --muted: rgba(214, 226, 245, 0.62);
+        --cyan: #6ce0ff;
+        --hot: #ff4558;
+      }
+
+      body {
+        background: var(--bg);
+        color: var(--ink);
+        overflow-x: hidden;
+      }
+
+      .scroll-track {
+        height: 450vh;
+        position: relative;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        background: var(--bg);
+      }
+
+      #astro-canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+
+      .reticle-svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        z-index: 3;
+      }
+
+      .bottom-scrim {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 210px;
+        background: linear-gradient(
+          to top,
+          rgba(4, 5, 10, 0.94) 0%,
+          rgba(4, 5, 10, 0.66) 58%,
+          rgba(4, 5, 10, 0) 100%
+        );
+        pointer-events: none;
+        z-index: 2;
+      }
+
+      .topbar {
+        position: absolute;
+        top: 24px;
+        left: 32px;
+        right: 32px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        z-index: 6;
+        pointer-events: none;
+      }
+
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 9px;
+        padding: 7px 12px;
+        background: var(--panel);
+        border: 1px solid var(--line);
+        backdrop-filter: blur(10px);
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .pill-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--hot);
+        box-shadow: 0 0 10px var(--hot);
+      }
+
+      .stats-row {
+        display: flex;
+        gap: 8px;
+      }
+
+      .stat {
+        padding: 7px 11px;
+        background: var(--panel);
+        border: 1px solid var(--line);
+        backdrop-filter: blur(10px);
+        font-size: 11px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--muted);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .stat strong {
+        color: var(--ink);
+        margin-left: 6px;
+        font-weight: 600;
+      }
+
+      .formula-banner {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        padding: 10px 18px;
+        background: rgba(6, 12, 24, 0.84);
+        border: 1px solid rgba(108, 224, 255, 0.55);
+        box-shadow: 0 0 36px rgba(108, 224, 255, 0.25);
+        backdrop-filter: blur(10px);
+        font-family: var(--wide);
+        font-size: 14px;
+        font-weight: 600;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #dcf6ff;
+        opacity: 0;
+        pointer-events: none;
+        z-index: 6;
+        white-space: nowrap;
+      }
+
+      .dock {
+        position: absolute;
+        left: 32px;
+        right: 32px;
+        bottom: 24px;
+        display: grid;
+        grid-template-columns: minmax(250px, 380px) 1fr auto;
+        gap: 24px;
+        align-items: end;
+        z-index: 6;
+      }
+
+      .kicker {
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--hot);
+        margin-bottom: 6px;
+        font-variant-numeric: tabular-nums;
+      }
+
+      h1 {
+        margin: 0 0 5px;
+        font-family: var(--serif);
+        font-size: clamp(26px, 2.8vw, 38px);
+        font-weight: 500;
+        line-height: 1.02;
+        letter-spacing: -0.02em;
+      }
+
+      .desc {
+        margin: 0;
+        font-size: 13px;
+        line-height: 1.4;
+        color: rgba(244, 241, 234, 0.76);
+      }
+
+      .steps-rail {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+      }
+
+      .step-card {
+        padding: 10px 12px;
+        background: var(--panel);
+        border: 1px solid rgba(255, 255, 255, 0.11);
+        backdrop-filter: blur(10px);
+        opacity: 0.45;
+        transition: opacity 0.2s ease, border-color 0.2s ease;
+      }
+
+      .step-card.is-active {
+        opacity: 1;
+        border-color: rgba(108, 224, 255, 0.65);
+      }
+
+      .step-card.is-hot.is-active {
+        border-color: rgba(255, 69, 88, 0.75);
+      }
+
+      .step-num {
+        font-size: 10px;
+        letter-spacing: 0.12em;
+        color: var(--muted);
+        margin-bottom: 4px;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .step-label {
+        font-family: var(--wide);
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.03em;
+      }
+
+      .step-sub {
+        font-size: 10px;
+        color: var(--muted);
+        margin-top: 2px;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .histogram-box {
+        width: 196px;
+        padding: 9px 11px 10px;
+        background: var(--panel);
+        border: 1px solid var(--line);
+        backdrop-filter: blur(10px);
+      }
+
+      .hist-head {
+        display: flex;
+        justify-content: space-between;
+        font-size: 9px;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--muted);
+        margin-bottom: 6px;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .hist-svg {
+        width: 100%;
+        height: 44px;
+        display: block;
+      }
+
+      @media (max-width: 960px) {
+        .dock {
+          grid-template-columns: 1fr;
+          gap: 12px;
+        }
+        .histogram-box,
+        .stats-row {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="scroll-track" id="track">
+      <section class="stage" aria-label="Deep-sky dark frame subtraction calibration">
+        <canvas id="astro-canvas"></canvas>
+
+        <!-- Bad-pixel map & calibration crosshairs -->
+        <svg class="reticle-svg" viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid slice" id="reticle-svg">
+          <g id="bad-pixel-map"></g>
+          <g id="scan-label" opacity="0">
+            <line id="scan-svg-line" x1="640" y1="0" x2="640" y2="720" stroke="#9beeff" stroke-width="2" />
+            <rect x="652" y="106" width="142" height="22" fill="rgba(5,14,26,0.82)" stroke="#6ce0ff" stroke-width="1" />
+            <text x="662" y="121" fill="#dff7ff" font-family="var(--sans)" font-size="10" font-weight="600" letter-spacing="1.2">DARK − FLAT DIVIDE</text>
+          </g>
+        </svg>
+
+        <div class="bottom-scrim"></div>
+
+        <header class="topbar">
+          <div class="pill">
+            <span class="pill-dot" id="status-dot"></span>
+            <span id="status-chip">RAW SUB-FRAME · UNCALIBRATED</span>
+          </div>
+          <div class="stats-row">
+            <div class="stat">Plate<strong id="stat-plate">NGC-4418</strong></div>
+            <div class="stat">SNR<strong id="stat-snr">3.2</strong></div>
+            <div class="stat">Hot Px<strong id="stat-hot">428</strong></div>
+            <div class="stat">Temp<strong id="stat-temp">-10.0°C</strong></div>
+          </div>
+        </header>
+
+        <div class="formula-banner" id="formula-banner">
+          CALIBRATED = (LIGHT − MASTER DARK) ÷ FLAT
+        </div>
+
+        <div class="dock">
+          <div>
+            <div class="kicker" id="kicker">Stage 01 · Raw Sensor Readout</div>
+            <h1>Dark Frame Subtract</h1>
+            <p class="desc" id="desc">
+              Hot pixels map as crimson specks under heavy optical vignetting and thermal amp glow.
+            </p>
+          </div>
+
+          <div class="steps-rail">
+            <div class="step-card is-hot is-active" data-step="0">
+              <div class="step-num">01 / RAW</div>
+              <div class="step-label">Light Frame</div>
+              <div class="step-sub">428 hot px · vignette</div>
+            </div>
+            <div class="step-card" data-step="1">
+              <div class="step-num">02 / CALIB</div>
+              <div class="step-label">Dark &amp; Flat</div>
+              <div class="step-sub">Subtract · divide</div>
+            </div>
+            <div class="step-card" data-step="2">
+              <div class="step-num">03 / STACK</div>
+              <div class="step-label">Clean Nebula</div>
+              <div class="step-sub">24×300s · SNR 41.8</div>
+            </div>
+          </div>
+
+          <div class="histogram-box">
+            <div class="hist-head">
+              <span>ADU Histogram</span>
+              <span id="hist-peak">BG 4,210</span>
+            </div>
+            <svg class="hist-svg" viewBox="0 0 180 44">
+              <line x1="0" y1="43" x2="180" y2="43" stroke="rgba(255,255,255,0.18)" stroke-width="1" />
+              <line x1="45" y1="0" x2="45" y2="43" stroke="rgba(255,255,255,0.08)" stroke-width="1" stroke-dasharray="2 2" />
+              <line x1="90" y1="0" x2="90" y2="43" stroke="rgba(255,255,255,0.08)" stroke-width="1" stroke-dasharray="2 2" />
+              <line x1="135" y1="0" x2="135" y2="43" stroke="rgba(255,255,255,0.08)" stroke-width="1" stroke-dasharray="2 2" />
+              <path id="hist-fill" d="M 0 43 L 180 43 Z" fill="rgba(255,69,88,0.28)" />
+              <path id="hist-line" d="M 0 43 L 180 43" fill="none" stroke="#ff4558" stroke-width="1.6" />
+            </svg>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>
