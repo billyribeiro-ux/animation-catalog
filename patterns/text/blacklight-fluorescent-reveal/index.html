@@ -1,0 +1,493 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Blacklight Fluorescent Reveal</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      body {
+        background: #07050c;
+        color: #1c1a16;
+        overflow-x: hidden;
+      }
+
+      .track {
+        position: relative;
+        height: 460vh;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+      }
+
+      /* Daylight wall base layer */
+      .wall-day {
+        position: absolute;
+        inset: 0;
+        background:
+          radial-gradient(620px 440px at 30% 10%, rgba(255, 252, 244, 0.72), transparent 68%),
+          radial-gradient(620px 440px at 70% 10%, rgba(255, 252, 244, 0.68), transparent 68%),
+          linear-gradient(180deg, #ece8df 0%, #e4dfd5 76%, #d9d3c7 100%);
+      }
+
+      /* Subtle architectural plaster grain */
+      .plaster-grain {
+        position: absolute;
+        inset: 0;
+        background-image: url('/assets/noise.png');
+        background-size: 320px 320px;
+        opacity: 0.065;
+        mix-blend-mode: multiply;
+        pointer-events: none;
+      }
+
+      /* Architectural wall seams / recessed panels */
+      .wall-seams {
+        position: absolute;
+        inset: 0 0 112px 0;
+        pointer-events: none;
+        background-image:
+          linear-gradient(to right, transparent 22%, rgba(28, 26, 22, 0.06) 22%, rgba(28, 26, 22, 0.06) calc(22% + 1px), transparent calc(22% + 1px)),
+          linear-gradient(to right, transparent 78%, rgba(28, 26, 22, 0.06) 78%, rgba(28, 26, 22, 0.06) calc(78% + 1px), transparent calc(78% + 1px));
+      }
+
+      /* Darkroom blackout veil that drops over the daylight wall */
+      .wall-dark {
+        position: absolute;
+        inset: 0;
+        background:
+          radial-gradient(960px 500px at 50% 8%, rgba(86, 42, 186, 0.30), rgba(14, 7, 32, 0.92) 60%, #06040b 100%);
+        opacity: 0;
+        pointer-events: none;
+      }
+
+      /* Subtle gallery floor plane */
+      .floor {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 112px;
+        border-top: 1px solid rgba(28, 26, 22, 0.14);
+        background: linear-gradient(180deg, #c6bfb2 0%, #b7b0a2 100%);
+        box-shadow: inset 0 12px 24px rgba(0, 0, 0, 0.08);
+        overflow: hidden;
+      }
+
+      .floor-dark {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(180deg, #100c1b 0%, #07050c 100%);
+        opacity: 0;
+      }
+
+      .floor-reflection {
+        position: absolute;
+        left: 50%;
+        top: -28px;
+        width: min(920px, 86vw);
+        height: 110px;
+        transform: translateX(-50%);
+        background:
+          radial-gradient(48% 80% at 34% 25%, rgba(255, 30, 184, 0.42), transparent 72%),
+          radial-gradient(48% 80% at 66% 25%, rgba(56, 255, 140, 0.36), transparent 72%);
+        opacity: 0;
+        filter: blur(18px);
+        pointer-events: none;
+      }
+
+      /* Recessed dado / shadow-gap baseboard */
+      .baseboard-gap {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 112px;
+        height: 10px;
+        background: rgba(16, 13, 10, 0.18);
+      }
+
+      /* Gallery bench silhouette on the floor edge for architectural scale */
+      .gallery-bench {
+        position: absolute;
+        left: 50%;
+        bottom: 28px;
+        width: 340px;
+        height: 18px;
+        transform: translateX(-50%);
+        border-radius: 2px;
+        background: linear-gradient(180deg, #3c3730 0%, #24201b 100%);
+        box-shadow: 0 14px 24px rgba(0, 0, 0, 0.28);
+        z-index: 4;
+      }
+      .gallery-bench::before,
+      .gallery-bench::after {
+        content: '';
+        position: absolute;
+        top: 18px;
+        width: 14px;
+        height: 28px;
+        background: #1a1713;
+      }
+      .gallery-bench::before { left: 38px; }
+      .gallery-bench::after { right: 38px; }
+
+      /* Overhead linear UV-A blacklight fixture */
+      .fixture-wrap {
+        position: absolute;
+        top: 72px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: min(760px, 70vw);
+        z-index: 6;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+      }
+
+      .fixture-housing {
+        width: 100%;
+        height: 20px;
+        border-radius: 5px;
+        background: linear-gradient(180deg, #302f36 0%, #17161c 100%);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        box-shadow: 0 10px 22px rgba(0, 0, 0, 0.3);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0 18px;
+      }
+
+      .uv-tube {
+        width: 100%;
+        height: 7px;
+        border-radius: 999px;
+        background: #3a344c;
+        transition: none;
+      }
+
+      .uv-cone {
+        position: absolute;
+        top: 90px;
+        left: 50%;
+        width: min(1240px, 108vw);
+        height: 556px;
+        transform: translateX(-50%);
+        background: linear-gradient(
+          180deg,
+          rgba(128, 72, 255, 0.38) 0%,
+          rgba(96, 46, 224, 0.16) 44%,
+          transparent 90%
+        );
+        clip-path: polygon(18% 0%, 82% 0%, 100% 100%, 0% 100%);
+        opacity: 0;
+        pointer-events: none;
+        z-index: 3;
+      }
+
+      /* Faint daylight gallery spot cones when UV is off */
+      .day-spots {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        z-index: 2;
+      }
+      .day-spot {
+        position: absolute;
+        top: 0;
+        width: 440px;
+        height: 520px;
+        background: linear-gradient(180deg, rgba(255, 250, 236, 0.45), transparent 80%);
+        clip-path: polygon(44% 0%, 56% 0%, 96% 100%, 4% 100%);
+      }
+      .day-spot.l { left: 10%; }
+      .day-spot.r { right: 10%; }
+
+      /* Invisible fluorescent mural canvas + crisp headline layer */
+      .mural-stage {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 120px;
+        bottom: 148px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        z-index: 5;
+        pointer-events: none;
+      }
+
+      .paint-wrap {
+        position: relative;
+        width: min(1080px, 90vw);
+        height: 290px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      canvas#paint-canvas {
+        position: absolute;
+        inset: -90px -140px;
+        width: calc(100% + 280px);
+        height: calc(100% + 180px);
+        pointer-events: none;
+      }
+
+      /* Masked reveal container for UV snap sweep */
+      .uv-reveal-mask {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 16px;
+      }
+
+      .ghost-varnish {
+        position: absolute;
+        font: 800 clamp(4.2rem, 10.6vw, 8.6rem) / 0.9 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.03em;
+        color: rgba(208, 201, 186, 0.42);
+        text-shadow: 0 1px 0 rgba(255, 255, 255, 0.65);
+        user-select: none;
+      }
+
+      .glow-word {
+        position: relative;
+        margin: 0;
+        font: 800 clamp(4.2rem, 10.6vw, 8.6rem) / 0.9 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.03em;
+        user-select: none;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .glow-letter {
+        display: inline-block;
+        color: #ff1eb8;
+        will-change: opacity, filter, transform;
+      }
+
+      .glow-letter.green {
+        color: #38ff8c;
+      }
+
+      .mural-sub {
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.28em;
+        text-transform: uppercase;
+        color: #38ff8c;
+        opacity: 0;
+        text-shadow: 0 0 16px rgba(56, 255, 140, 0.72);
+      }
+
+      /* Top chrome bar */
+      .hud-top {
+        position: absolute;
+        top: 24px;
+        left: 44px;
+        right: 44px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        z-index: 8;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+      }
+
+      .chip {
+        padding: 7px 13px;
+        border-radius: 999px;
+        border: 1px solid rgba(28, 26, 22, 0.18);
+        background: rgba(242, 238, 230, 0.78);
+        color: #1c1a16;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .chip .led {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #b9a98e;
+      }
+
+      /* Museum wall placard on left wall (authentic editorial detail) */
+      .placard {
+        position: absolute;
+        left: 64px;
+        bottom: 146px;
+        width: 248px;
+        padding: 16px 18px;
+        border-radius: 3px;
+        border: 1px solid rgba(28, 26, 22, 0.14);
+        background: rgba(248, 246, 240, 0.88);
+        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.06);
+        z-index: 7;
+      }
+
+      .placard h2 {
+        margin: 0 0 6px;
+        font: 600 11px / 1.2 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+      }
+
+      .placard p {
+        margin: 0;
+        font: 400 12.5px / 1.48 var(--serif);
+        color: rgba(28, 26, 22, 0.72);
+      }
+
+      /* Right side spectral readout on wall */
+      .spectrum {
+        position: absolute;
+        right: 64px;
+        bottom: 148px;
+        width: 224px;
+        padding: 14px 16px;
+        border-radius: 3px;
+        border: 1px solid rgba(28, 26, 22, 0.14);
+        background: rgba(248, 246, 240, 0.82);
+        z-index: 7;
+        font: 500 10px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .spec-row {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 8px;
+      }
+      .spec-row:last-child { margin-bottom: 0; }
+
+      .bar-bg {
+        width: 100%;
+        height: 4px;
+        background: rgba(28, 26, 22, 0.12);
+        border-radius: 2px;
+        overflow: hidden;
+        margin: 4px 0 10px;
+      }
+      .bar-fill {
+        height: 100%;
+        width: 0%;
+        border-radius: 2px;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .track { height: 100vh; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="track" id="track">
+      <section class="stage" aria-label="Blacklight fluorescent paint gallery reveal">
+        <div class="wall-day"></div>
+        <div class="plaster-grain"></div>
+        <div class="wall-seams"></div>
+        <div class="day-spots" id="day-spots">
+          <div class="day-spot l"></div>
+          <div class="day-spot r"></div>
+        </div>
+
+        <div class="wall-dark" id="wall-dark"></div>
+        <div class="uv-cone" id="uv-cone"></div>
+
+        <header class="hud-top">
+          <div class="chip" id="chip-left">
+            <span>Gallery 04 · Latent Pigment</span>
+          </div>
+          <div class="chip" id="chip-right">
+            <span class="led" id="uv-led"></span>
+            <span id="lamp-status">Daylight · 5200K</span>
+          </div>
+        </header>
+
+        <div class="fixture-wrap">
+          <div class="fixture-housing">
+            <div class="uv-tube" id="uv-tube"></div>
+          </div>
+        </div>
+
+        <div class="mural-stage">
+          <div class="paint-wrap" id="paint-wrap">
+            <div class="ghost-varnish" id="ghost-varnish" aria-hidden="true">AFTERGLOW</div>
+            <div class="uv-reveal-mask" id="uv-reveal-mask">
+              <canvas id="paint-canvas"></canvas>
+              <h1 class="glow-word" id="glow-word" aria-label="Afterglow"></h1>
+              <div class="mural-sub" id="mural-sub">UV-A 365 NM · Dual Phosphor · Magenta &amp; Acid Green</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="baseboard-gap"></div>
+
+        <div class="placard" id="placard">
+          <h2 id="placard-title">Untitled (Plaster)</h2>
+          <p id="placard-body">
+            Clear acrylic binder loaded with invisible organic fluorophores. Under gallery daylight the surface reads as unpainted lime plaster.
+          </p>
+        </div>
+
+        <aside class="spectrum" id="spectrum">
+          <div class="spec-row"><span>Daylight Flood</span><strong id="val-day">100%</strong></div>
+          <div class="bar-bg"><div class="bar-fill" id="bar-day" style="background:#d9b574;width:100%"></div></div>
+          <div class="spec-row"><span>UV-A 365 nm</span><strong id="val-uv">0%</strong></div>
+          <div class="bar-bg"><div class="bar-fill" id="bar-uv" style="background:#8a4dff;width:0%"></div></div>
+          <div class="spec-row"><span>Emission</span><strong id="val-em">Blank</strong></div>
+        </aside>
+
+        <div class="floor">
+          <div class="floor-dark" id="floor-dark"></div>
+          <div class="floor-reflection" id="floor-reflection"></div>
+          <div class="gallery-bench"></div>
+        </div>
+      </section>
+    </div>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

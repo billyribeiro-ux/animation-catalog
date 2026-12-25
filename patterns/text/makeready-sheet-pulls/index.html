@@ -1,0 +1,1117 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Makeready Sheet Pulls</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --table: #161a18;
+        --table-grid: rgba(235, 229, 214, 0.045);
+        --table-ink: #f0ebe0;
+        --table-muted: #98a099;
+        --sheet-paper: #f6f1e6;
+        --sheet-paper-alt: #efe8d8;
+        --sheet-ink: #161513;
+        --sheet-muted: #5f594f;
+        --grease: #d92d20;
+        --blue-pencil: #1d5ca8;
+        --press-green: #197a49;
+      }
+
+      html,
+      body {
+        background: var(--table);
+        color: var(--table-ink);
+        overflow-x: hidden;
+      }
+
+      .scroll-track {
+        height: 450vh;
+        width: 100%;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        width: 100vw;
+        height: 100vh;
+        display: grid;
+        grid-template-columns: 300px 1fr;
+        align-items: center;
+        padding: 40px 52px;
+        gap: 44px;
+        overflow: hidden;
+        background:
+          radial-gradient(ellipse 85% 85% at 62% 50%, #202623 0%, #161a18 68%, #101312 100%);
+      }
+
+      /* Cutting mat hairline grid */
+      .mat-grid {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background-image:
+          linear-gradient(to right, var(--table-grid) 1px, transparent 1px),
+          linear-gradient(to bottom, var(--table-grid) 1px, transparent 1px);
+        background-size: 40px 40px;
+      }
+
+      .mat-ruler-top {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 18px;
+        pointer-events: none;
+        border-bottom: 1px solid rgba(240, 235, 224, 0.08);
+        background-image: repeating-linear-gradient(
+          to right,
+          rgba(240, 235, 224, 0.22) 0,
+          rgba(240, 235, 224, 0.22) 1px,
+          transparent 1px,
+          transparent 16px
+        );
+      }
+
+      .mat-ruler-left {
+        position: absolute;
+        top: 18px;
+        left: 0;
+        bottom: 0;
+        width: 16px;
+        pointer-events: none;
+        border-right: 1px solid rgba(240, 235, 224, 0.08);
+        background-image: repeating-linear-gradient(
+          to bottom,
+          rgba(240, 235, 224, 0.2) 0,
+          rgba(240, 235, 224, 0.2) 1px,
+          transparent 1px,
+          transparent 16px
+        );
+      }
+
+      /* Left editorial column */
+      .rail {
+        position: relative;
+        z-index: 4;
+        display: flex;
+        flex-direction: column;
+        gap: 28px;
+        padding-left: 12px;
+      }
+
+      .eyebrow {
+        font-family: var(--sans);
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--table-muted);
+      }
+
+      .rail-title {
+        margin: 8px 0 0;
+        font-family: var(--serif);
+        font-size: 38px;
+        font-weight: 500;
+        line-height: 1.06;
+        letter-spacing: -0.02em;
+        color: var(--table-ink);
+      }
+
+      .rail-copy {
+        margin: 14px 0 0;
+        font-family: var(--sans);
+        font-size: 13.5px;
+        line-height: 1.55;
+        color: var(--table-muted);
+        max-width: 26ch;
+      }
+
+      .pull-log {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        border-top: 1px solid rgba(240, 235, 224, 0.12);
+      }
+
+      .pull-log li {
+        display: grid;
+        grid-template-columns: 28px 1fr auto;
+        align-items: center;
+        gap: 8px;
+        padding: 11px 0;
+        border-bottom: 1px solid rgba(240, 235, 224, 0.09);
+        font-size: 12.5px;
+        color: rgba(240, 235, 224, 0.4);
+        transition: color 0.25s ease;
+      }
+
+      .pull-log li .num {
+        font-family: var(--sans);
+        font-variant-numeric: tabular-nums;
+        font-size: 11px;
+        letter-spacing: 0.06em;
+      }
+
+      .pull-log li .state-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: rgba(240, 235, 224, 0.18);
+      }
+
+      .pull-log li.is-done {
+        color: rgba(240, 235, 224, 0.72);
+      }
+
+      .pull-log li.is-done .state-dot {
+        background: #9ca59e;
+      }
+
+      .pull-log li.is-active {
+        color: var(--table-ink);
+        font-weight: 600;
+      }
+
+      .pull-log li.is-active .state-dot {
+        background: var(--grease);
+        box-shadow: 0 0 0 3px rgba(217, 45, 32, 0.22);
+      }
+
+      .pull-log li.is-approved {
+        color: #8ee0b2;
+        font-weight: 600;
+      }
+
+      .pull-log li.is-approved .state-dot {
+        background: #27a866;
+        box-shadow: 0 0 0 3px rgba(39, 168, 102, 0.24);
+      }
+
+      .readout-chip {
+        display: inline-flex;
+        flex-direction: column;
+        gap: 6px;
+        padding: 12px 14px;
+        background: rgba(12, 15, 14, 0.72);
+        border: 1px solid rgba(240, 235, 224, 0.14);
+        border-radius: 4px;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .readout-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 18px;
+        font-size: 11px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--table-muted);
+      }
+
+      .readout-row strong {
+        font-family: var(--sans);
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--table-ink);
+        letter-spacing: 0.03em;
+      }
+
+      .readout-row strong.is-ok {
+        color: #62d697;
+      }
+
+      .readout-row strong.is-warn {
+        color: #f48c72;
+      }
+
+      /* Press bed area */
+      .press-bed {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .sheet-stack {
+        position: relative;
+        width: 780px;
+        height: 560px;
+        max-width: 100%;
+      }
+
+      .sheet {
+        position: absolute;
+        inset: 0;
+        background: var(--sheet-paper);
+        color: var(--sheet-ink);
+        border-radius: 2px;
+        box-shadow:
+          0 28px 65px rgba(0, 0, 0, 0.52),
+          0 4px 14px rgba(0, 0, 0, 0.3),
+          inset 0 0 0 1px rgba(20, 18, 15, 0.08);
+        transform-origin: 50% 50%;
+        overflow: hidden;
+        will-change: transform, opacity;
+      }
+
+      .sheet::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background-image: url('/assets/noise.png');
+        background-size: 260px 260px;
+        opacity: 0.05;
+        mix-blend-mode: multiply;
+        pointer-events: none;
+        z-index: 1;
+      }
+
+      /* Soft ink unevenness stain on early sheets */
+      .ink-hickey {
+        position: absolute;
+        top: 162px;
+        right: 112px;
+        width: 132px;
+        height: 88px;
+        border-radius: 50%;
+        background: radial-gradient(
+          ellipse at 45% 48%,
+          rgba(22, 21, 19, 0.14) 0%,
+          rgba(22, 21, 19, 0.06) 46%,
+          transparent 75%
+        );
+        pointer-events: none;
+        z-index: 2;
+      }
+
+      .sheet-inner {
+        position: relative;
+        z-index: 3;
+        width: 100%;
+        height: 100%;
+        padding: 46px 56px 50px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+      }
+
+      /* Sheet top slug line */
+      .slug-bar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 9.5px;
+        font-weight: 600;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--sheet-muted);
+        border-bottom: 1px solid rgba(22, 21, 19, 0.14);
+        padding-bottom: 10px;
+      }
+
+      .slug-stamp {
+        display: inline-block;
+        padding: 2px 7px;
+        border: 1px solid rgba(22, 21, 19, 0.35);
+        font-size: 9px;
+        letter-spacing: 0.13em;
+        color: var(--sheet-ink);
+      }
+
+      .slug-stamp.is-marked {
+        border-color: var(--grease);
+        color: var(--grease);
+      }
+
+      .slug-stamp.is-clean {
+        border-color: var(--press-green);
+        color: var(--press-green);
+        background: rgba(25, 122, 73, 0.06);
+      }
+
+      /* Printed hero typography with CMYK ghost layers */
+      .print-body {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+        margin: 10px 0 auto;
+        padding-top: 26px;
+      }
+
+      .headline-wrap {
+        position: relative;
+        display: inline-block;
+        line-height: 0.88;
+      }
+
+      .headline {
+        margin: 0;
+        font-family: var(--wide);
+        font-size: 104px;
+        font-weight: 820;
+        font-stretch: 112%;
+        letter-spacing: -0.035em;
+        line-height: 0.88;
+        text-transform: uppercase;
+        color: var(--sheet-ink);
+        position: relative;
+      }
+
+      .headline-ghost {
+        position: absolute;
+        inset: 0;
+        margin: 0;
+        font-family: var(--wide);
+        font-size: 104px;
+        font-weight: 820;
+        font-stretch: 112%;
+        letter-spacing: -0.035em;
+        line-height: 0.88;
+        text-transform: uppercase;
+        pointer-events: none;
+        mix-blend-mode: multiply;
+      }
+
+      .ghost-c {
+        color: rgba(18, 145, 200, 0.56);
+      }
+
+      .ghost-m {
+        color: rgba(206, 40, 112, 0.48);
+      }
+
+      .ghost-y {
+        color: rgba(226, 178, 28, 0.44);
+      }
+
+      .sub-rule {
+        width: 100%;
+        height: 2px;
+        background: var(--sheet-ink);
+        transform-origin: left center;
+      }
+
+      .sub-grid {
+        display: grid;
+        grid-template-columns: 1.35fr 1fr;
+        gap: 28px;
+        align-items: start;
+      }
+
+      .lead-copy {
+        position: relative;
+        margin: 0;
+        font-family: var(--serif);
+        font-size: 20px;
+        line-height: 1.42;
+        color: var(--sheet-ink);
+      }
+
+      .meta-col {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        font-family: var(--sans);
+        font-size: 11px;
+        line-height: 1.48;
+        color: var(--sheet-muted);
+        border-left: 1px solid rgba(22, 21, 19, 0.16);
+        padding-left: 16px;
+      }
+
+      .meta-col strong {
+        color: var(--sheet-ink);
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        font-size: 9.5px;
+      }
+
+      /* CMYK color control bar */
+      .press-footer {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 20px;
+        padding-top: 12px;
+        border-top: 1px solid rgba(22, 21, 19, 0.14);
+      }
+
+      .color-bar {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+      }
+
+      .swatch {
+        width: 24px;
+        height: 10px;
+        border: 1px solid rgba(22, 21, 19, 0.14);
+      }
+
+      .folio-note {
+        font-size: 9.5px;
+        letter-spacing: 0.11em;
+        text-transform: uppercase;
+        color: var(--sheet-muted);
+        font-variant-numeric: tabular-nums;
+      }
+
+      /* Registration crosshairs inside sheet corners */
+      .reg-mark {
+        position: absolute;
+        width: 26px;
+        height: 26px;
+        pointer-events: none;
+        z-index: 4;
+      }
+
+      .reg-tl { top: 14px; left: 14px; }
+      .reg-tr { top: 14px; right: 14px; }
+      .reg-bl { bottom: 14px; left: 14px; }
+      .reg-br { bottom: 14px; right: 14px; }
+
+      /* Pasted correction slip with masking tape tabs */
+      .paste-slip {
+        position: absolute;
+        background: #fffdf6;
+        border: 1px solid rgba(22, 21, 19, 0.2);
+        box-shadow: 0 5px 14px rgba(0, 0, 0, 0.18);
+        padding: 9px 13px;
+        z-index: 8;
+        pointer-events: none;
+        will-change: transform, opacity;
+      }
+
+      .paste-slip::before,
+      .paste-slip::after {
+        content: '';
+        position: absolute;
+        width: 28px;
+        height: 10px;
+        background: rgba(235, 214, 152, 0.72);
+        border: 1px solid rgba(160, 134, 70, 0.22);
+      }
+
+      .paste-slip.slip-lead {
+        left: 52px;
+        top: 344px;
+        width: 340px;
+        transform: rotate(-1.6deg);
+      }
+
+      .paste-slip.slip-lead::before {
+        top: -6px;
+        left: 16px;
+        transform: rotate(-8deg);
+      }
+
+      .paste-slip.slip-lead::after {
+        bottom: -6px;
+        right: 18px;
+        transform: rotate(6deg);
+      }
+
+      .paste-slip.slip-meta {
+        right: 54px;
+        top: 356px;
+        width: 248px;
+        transform: rotate(1.9deg);
+      }
+
+      .paste-slip.slip-meta::before {
+        top: -6px;
+        right: 18px;
+        transform: rotate(10deg);
+      }
+
+      .paste-slip.slip-meta::after {
+        bottom: -5px;
+        left: 20px;
+        transform: rotate(-5deg);
+      }
+
+      .slip-tag {
+        display: block;
+        font-family: var(--sans);
+        font-size: 8.5px;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--grease);
+        margin-bottom: 3px;
+      }
+
+      .slip-text {
+        margin: 0;
+        font-family: var(--serif);
+        font-size: 15.5px;
+        line-height: 1.3;
+        color: #161513;
+      }
+
+      .slip-mono {
+        margin: 0;
+        font-family: var(--sans);
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        color: #161513;
+      }
+
+      /* SVG overlay for grease-pencil marks + approval seal */
+      .mark-layer {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        z-index: 9;
+      }
+
+      /* Subtle press cylinder gripper shadow bar at top of sheet bed */
+      .gripper-bar {
+        position: absolute;
+        top: -18px;
+        left: 24px;
+        right: 24px;
+        height: 16px;
+        border-radius: 3px;
+        background: linear-gradient(to bottom, #2c312e, #121514);
+        box-shadow: 0 12px 24px rgba(0, 0, 0, 0.45);
+        z-index: 12;
+        display: flex;
+        justify-content: space-around;
+        align-items: center;
+        pointer-events: none;
+      }
+
+      .gripper-finger {
+        width: 24px;
+        height: 12px;
+        border-radius: 2px;
+        background: linear-gradient(to bottom, #636b66, #282d2a);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
+      }
+
+      .progress-line {
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        height: 2px;
+        width: 100%;
+        background: rgba(240, 235, 224, 0.08);
+        z-index: 20;
+      }
+
+      .progress-fill {
+        height: 100%;
+        width: 0%;
+        background: var(--grease);
+      }
+
+      @media (max-width: 1080px) {
+        .stage {
+          grid-template-columns: 1fr;
+          padding: 24px;
+          gap: 18px;
+        }
+        .rail {
+          padding-left: 0;
+          gap: 12px;
+        }
+        .pull-log,
+        .rail-copy {
+          display: none;
+        }
+        .sheet-stack {
+          width: 100%;
+          height: 380px;
+        }
+        .headline,
+        .headline-ghost {
+          font-size: 64px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage" aria-label="Press makeready proof progression">
+      <div class="mat-grid"></div>
+      <div class="mat-ruler-top"></div>
+      <div class="mat-ruler-left"></div>
+
+      <aside class="rail">
+        <div>
+          <div class="eyebrow">Heidelberg Cylinder · No. 04</div>
+          <h1 class="rail-title">Perfection,<br />iteratively.</h1>
+          <p class="rail-copy">
+            Proof sheets pull in sequence, taking grease-pencil notes and pasted corrections until
+            every plate lands in tight register.
+          </p>
+        </div>
+
+        <ol class="pull-log" id="pull-log">
+          <li data-step="0" class="is-active">
+            <span class="num">01</span>
+            <span>First pull</span>
+            <span class="state-dot"></span>
+          </li>
+          <li data-step="1">
+            <span class="num">02</span>
+            <span>Plate &amp; ink check</span>
+            <span class="state-dot"></span>
+          </li>
+          <li data-step="2">
+            <span class="num">03</span>
+            <span>Marked proof</span>
+            <span class="state-dot"></span>
+          </li>
+          <li data-step="3">
+            <span class="num">04</span>
+            <span>Clean registered sheet</span>
+            <span class="state-dot"></span>
+          </li>
+        </ol>
+
+        <div class="readout-chip">
+          <div class="readout-row">
+            <span>Sheet</span>
+            <strong id="ro-sheet">01 / 04</strong>
+          </div>
+          <div class="readout-row">
+            <span>Offset ΔX / ΔY</span>
+            <strong id="ro-offset" class="is-warn">+2.4 / −1.8 mm</strong>
+          </div>
+          <div class="readout-row">
+            <span>Status</span>
+            <strong id="ro-status" class="is-warn">Unregistered</strong>
+          </div>
+        </div>
+      </aside>
+
+      <main class="press-bed">
+        <div class="sheet-stack" id="sheet-stack">
+          <div class="gripper-bar" id="gripper-bar" aria-hidden="true">
+            <span class="gripper-finger"></span>
+            <span class="gripper-finger"></span>
+            <span class="gripper-finger"></span>
+            <span class="gripper-finger"></span>
+            <span class="gripper-finger"></span>
+          </div>
+
+          <!-- Sheet 01: Rough First Pull -->
+          <article class="sheet" id="sheet-1" aria-label="First pull proof sheet">
+            <div class="ink-hickey" id="hickey-1"></div>
+            <svg class="reg-mark reg-tl" viewBox="0 0 26 26">
+              <circle cx="13" cy="13" r="6" fill="none" stroke="#161513" stroke-width="0.9" />
+              <line x1="2" y1="13" x2="24" y2="13" stroke="#161513" stroke-width="0.9" />
+              <line x1="13" y1="2" x2="13" y2="24" stroke="#161513" stroke-width="0.9" />
+              <circle cx="17" cy="9" r="6" fill="none" stroke="#1291c8" stroke-width="0.8" opacity="0.7" />
+              <circle cx="10" cy="16" r="6" fill="none" stroke="#ce2870" stroke-width="0.8" opacity="0.7" />
+            </svg>
+            <svg class="reg-mark reg-tr" viewBox="0 0 26 26">
+              <circle cx="13" cy="13" r="6" fill="none" stroke="#161513" stroke-width="0.9" />
+              <line x1="2" y1="13" x2="24" y2="13" stroke="#161513" stroke-width="0.9" />
+              <line x1="13" y1="2" x2="13" y2="24" stroke="#161513" stroke-width="0.9" />
+              <circle cx="17" cy="10" r="6" fill="none" stroke="#1291c8" stroke-width="0.8" opacity="0.7" />
+            </svg>
+            <svg class="reg-mark reg-bl" viewBox="0 0 26 26">
+              <circle cx="13" cy="13" r="6" fill="none" stroke="#161513" stroke-width="0.9" />
+              <line x1="2" y1="13" x2="24" y2="13" stroke="#161513" stroke-width="0.9" />
+              <line x1="13" y1="2" x2="13" y2="24" stroke="#161513" stroke-width="0.9" />
+              <circle cx="10" cy="17" r="6" fill="none" stroke="#ce2870" stroke-width="0.8" opacity="0.7" />
+            </svg>
+            <svg class="reg-mark reg-br" viewBox="0 0 26 26">
+              <circle cx="13" cy="13" r="6" fill="none" stroke="#161513" stroke-width="0.9" />
+              <line x1="2" y1="13" x2="24" y2="13" stroke="#161513" stroke-width="0.9" />
+              <line x1="13" y1="2" x2="13" y2="24" stroke="#161513" stroke-width="0.9" />
+              <circle cx="17" cy="9" r="6" fill="none" stroke="#1291c8" stroke-width="0.8" opacity="0.7" />
+              <circle cx="10" cy="16" r="6" fill="none" stroke="#ce2870" stroke-width="0.8" opacity="0.7" />
+            </svg>
+
+            <div class="sheet-inner">
+              <div class="slug-bar">
+                <span>Job 408 · Edition A · Cotton 160gsm</span>
+                <span class="slug-stamp">Pull 01 · Rough</span>
+              </div>
+
+              <div class="print-body">
+                <div class="headline-wrap">
+                  <span class="headline-ghost ghost-c" style="transform: translate(9px, -6px)" aria-hidden="true">MAKE<br />READY</span>
+                  <span class="headline-ghost ghost-m" style="transform: translate(-8px, 6px)" aria-hidden="true">MAKE<br />READY</span>
+                  <span class="headline-ghost ghost-y" style="transform: translate(4px, 7px)" aria-hidden="true">MAKE<br />READY</span>
+                  <h2 class="headline" style="opacity: 0.88">MAKE<br />READY</h2>
+                </div>
+                <div class="sub-rule" style="transform: rotate(-0.6deg); opacity: 0.7"></div>
+                <div class="sub-grid">
+                  <p class="lead-copy" style="opacity: 0.82">
+                    Setting impression depth, ink density, and side-lay stops before the run.
+                  </p>
+                  <div class="meta-col">
+                    <strong>Press Notes</strong>
+                    <span>Cyan plate +2.4mm right</span>
+                    <span>Magenta plate −1.8mm low</span>
+                    <span>Roller streak upper right</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="press-footer">
+                <div class="color-bar">
+                  <span class="swatch" style="background: #1291c8; opacity: 0.65"></span>
+                  <span class="swatch" style="background: #ce2870; opacity: 0.62"></span>
+                  <span class="swatch" style="background: #e2b21c; opacity: 0.65"></span>
+                  <span class="swatch" style="background: #161513; opacity: 0.74"></span>
+                  <span class="swatch" style="background: #72706b; opacity: 0.6"></span>
+                </div>
+                <span class="folio-note">Sheet 01 · ΔX +2.4mm · ΔY −1.8mm</span>
+              </div>
+            </div>
+          </article>
+
+          <!-- Sheet 02: Intermediate Underlay Pull -->
+          <article class="sheet" id="sheet-2" style="background: var(--sheet-paper-alt)" aria-hidden="true">
+            <div class="sheet-inner">
+              <div class="slug-bar">
+                <span>Job 408 · Edition A · Cotton 160gsm</span>
+                <span class="slug-stamp">Pull 02 · Underlay</span>
+              </div>
+              <div class="print-body">
+                <div class="headline-wrap">
+                  <span class="headline-ghost ghost-c" style="transform: translate(5px, -3px)" aria-hidden="true">MAKE<br />READY</span>
+                  <span class="headline-ghost ghost-m" style="transform: translate(-5px, 3px)" aria-hidden="true">MAKE<br />READY</span>
+                  <h2 class="headline" style="opacity: 0.92">MAKE<br />READY</h2>
+                </div>
+                <div class="sub-rule"></div>
+                <div class="sub-grid">
+                  <p class="lead-copy">
+                    Setting impression depth, ink density, and side-lay stops before the run.
+                  </p>
+                  <div class="meta-col">
+                    <strong>Adjustments</strong>
+                    <span>Side-lay shifted −1.6mm</span>
+                    <span>Fountain keys balanced</span>
+                  </div>
+                </div>
+              </div>
+              <div class="press-footer">
+                <div class="color-bar">
+                  <span class="swatch" style="background: #1291c8; opacity: 0.85"></span>
+                  <span class="swatch" style="background: #ce2870; opacity: 0.82"></span>
+                  <span class="swatch" style="background: #e2b21c; opacity: 0.82"></span>
+                  <span class="swatch" style="background: #161513; opacity: 0.86"></span>
+                </div>
+                <span class="folio-note">Sheet 02 · ΔX +0.9mm · ΔY −0.6mm</span>
+              </div>
+            </div>
+          </article>
+
+          <!-- Sheet 03: Heavily Marked Proof with Grease-Pencil + Pasted Corrections -->
+          <article class="sheet" id="sheet-3" aria-label="Marked proof sheet with grease-pencil annotations">
+            <div class="ink-hickey" style="opacity: 0.52; width: 96px; height: 64px; top: 158px; right: 120px;"></div>
+            <svg class="reg-mark reg-tl" viewBox="0 0 26 26">
+              <circle cx="13" cy="13" r="6" fill="none" stroke="#161513" stroke-width="0.9" />
+              <line x1="2" y1="13" x2="24" y2="13" stroke="#161513" stroke-width="0.9" />
+              <line x1="13" y1="2" x2="13" y2="24" stroke="#161513" stroke-width="0.9" />
+              <circle cx="14.5" cy="11.5" r="6" fill="none" stroke="#1291c8" stroke-width="0.8" opacity="0.65" />
+            </svg>
+            <svg class="reg-mark reg-tr" viewBox="0 0 26 26">
+              <circle cx="13" cy="13" r="6" fill="none" stroke="#161513" stroke-width="0.9" />
+              <line x1="2" y1="13" x2="24" y2="13" stroke="#161513" stroke-width="0.9" />
+              <line x1="13" y1="2" x2="13" y2="24" stroke="#161513" stroke-width="0.9" />
+            </svg>
+            <svg class="reg-mark reg-bl" viewBox="0 0 26 26">
+              <circle cx="13" cy="13" r="6" fill="none" stroke="#161513" stroke-width="0.9" />
+              <line x1="2" y1="13" x2="24" y2="13" stroke="#161513" stroke-width="0.9" />
+              <line x1="13" y1="2" x2="13" y2="24" stroke="#161513" stroke-width="0.9" />
+            </svg>
+            <svg class="reg-mark reg-br" viewBox="0 0 26 26">
+              <circle cx="13" cy="13" r="6" fill="none" stroke="#161513" stroke-width="0.9" />
+              <line x1="2" y1="13" x2="24" y2="13" stroke="#161513" stroke-width="0.9" />
+              <line x1="13" y1="2" x2="13" y2="24" stroke="#161513" stroke-width="0.9" />
+              <circle cx="11.5" cy="14.5" r="6" fill="none" stroke="#ce2870" stroke-width="0.8" opacity="0.65" />
+            </svg>
+
+            <div class="sheet-inner">
+              <div class="slug-bar">
+                <span>Job 408 · Edition A · Cotton 160gsm</span>
+                <span class="slug-stamp is-marked">Pull 03 · Marked Proof</span>
+              </div>
+
+              <div class="print-body">
+                <div class="headline-wrap">
+                  <span class="headline-ghost ghost-c" style="transform: translate(3px, -2px)" aria-hidden="true">MAKE<br />READY</span>
+                  <span class="headline-ghost ghost-m" style="transform: translate(-2.5px, 2px)" aria-hidden="true">MAKE<br />READY</span>
+                  <h2 class="headline">MAKE<br />READY</h2>
+                </div>
+                <div class="sub-rule"></div>
+                <div class="sub-grid">
+                  <p class="lead-copy" style="opacity: 0">
+                    Setting impression depth, ink density, and side-lay stops before the run.
+                  </p>
+                  <div class="meta-col" style="opacity: 0">
+                    <strong>Press Notes</strong>
+                    <span>Reset subline slug</span>
+                    <span>Tighten corner register</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="press-footer">
+                <div class="color-bar">
+                  <span class="swatch" style="background: #1291c8"></span>
+                  <span class="swatch" style="background: #ce2870"></span>
+                  <span class="swatch" style="background: #e2b21c"></span>
+                  <span class="swatch" style="background: #161513"></span>
+                  <span class="swatch" style="background: #72706b"></span>
+                </div>
+                <span class="folio-note">Sheet 03 · ΔX +0.4mm · ΔY −0.3mm</span>
+              </div>
+            </div>
+
+            <!-- Pasted correction slips -->
+            <div class="paste-slip slip-lead" id="slip-lead">
+              <span class="slip-tag">Paste-in · Reset line</span>
+              <p class="slip-text">Dial impression, ink, and side-lay until every plate lands dead square.</p>
+            </div>
+            <div class="paste-slip slip-meta" id="slip-meta">
+              <span class="slip-tag">Revised spec</span>
+              <p class="slip-mono">SHIFT C −0.4mm · M +0.3mm<br />SPOT CLEAN UPPER RIGHT</p>
+            </div>
+
+            <!-- Grease-pencil SVG circles & proofreader callouts -->
+            <svg class="mark-layer" viewBox="0 0 780 560" aria-hidden="true">
+              <!-- Circle 1: top-left registration mark -->
+              <path
+                class="pencil-stroke"
+                d="M 10,27 C 8,11 32,7 41,20 C 48,32 39,47 22,45 C 8,43 7,26 14,17"
+                fill="none"
+                stroke="#d92d20"
+                stroke-width="3"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+              <path
+                class="pencil-stroke"
+                d="M 32,44 L 46,79"
+                fill="none"
+                stroke="#d92d20"
+                stroke-width="2"
+                stroke-linecap="round"
+              />
+              <text class="pencil-note" x="54" y="88" fill="#d92d20" font-family="Inter Var, sans-serif" font-size="11" font-weight="800" letter-spacing="0.08em">
+                REG −0.4
+              </text>
+
+              <!-- Circle 2: headline kerning note around A letter -->
+              <path
+                class="pencil-stroke"
+                d="M 140,104 C 148,80 232,80 246,110 C 258,136 242,196 188,198 C 138,199 124,146 144,112"
+                fill="none"
+                stroke="#d92d20"
+                stroke-width="3.2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+              <path
+                class="pencil-stroke"
+                d="M 244,110 L 284,96"
+                fill="none"
+                stroke="#d92d20"
+                stroke-width="2"
+                stroke-linecap="round"
+              />
+              <text class="pencil-note" x="290" y="99" fill="#d92d20" font-family="Inter Var, sans-serif" font-size="11" font-weight="800" letter-spacing="0.08em">
+                HOLD INK · KERN
+              </text>
+
+              <!-- Circle 3: roller hickey spot upper right -->
+              <path
+                class="pencil-stroke"
+                d="M 550,185 C 554,148 666,142 676,184 C 686,226 642,248 594,242 C 550,237 542,208 558,180"
+                fill="none"
+                stroke="#1d5ca8"
+                stroke-width="3"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+              <text class="pencil-note" x="562" y="138" fill="#1d5ca8" font-family="Inter Var, sans-serif" font-size="11" font-weight="800" letter-spacing="0.08em">
+                WIPE PLATE
+              </text>
+
+              <!-- Circle 4: bottom-right registration target -->
+              <path
+                class="pencil-stroke"
+                d="M 733,534 C 731,517 754,512 764,524 C 772,536 765,551 747,549 C 733,547 730,531 739,522"
+                fill="none"
+                stroke="#d92d20"
+                stroke-width="2.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+              <path
+                class="pencil-stroke"
+                d="M 744,515 L 724,474"
+                fill="none"
+                stroke="#d92d20"
+                stroke-width="2"
+                stroke-linecap="round"
+              />
+              <text class="pencil-note" x="666" y="476" fill="#d92d20" font-family="Inter Var, sans-serif" font-size="11" font-weight="800" letter-spacing="0.08em">
+                +0.3 UP
+              </text>
+            </svg>
+          </article>
+
+          <!-- Sheet 04: Clean Final Registered Sheet -->
+          <article class="sheet" id="sheet-4" style="background: #fcfaf4" aria-label="Clean final registered sheet">
+            <svg class="reg-mark reg-tl" viewBox="0 0 26 26">
+              <circle cx="13" cy="13" r="6" fill="none" stroke="#161513" stroke-width="1" />
+              <line x1="2" y1="13" x2="24" y2="13" stroke="#161513" stroke-width="1" />
+              <line x1="13" y1="2" x2="13" y2="24" stroke="#161513" stroke-width="1" />
+            </svg>
+            <svg class="reg-mark reg-tr" viewBox="0 0 26 26">
+              <circle cx="13" cy="13" r="6" fill="none" stroke="#161513" stroke-width="1" />
+              <line x1="2" y1="13" x2="24" y2="13" stroke="#161513" stroke-width="1" />
+              <line x1="13" y1="2" x2="13" y2="24" stroke="#161513" stroke-width="1" />
+            </svg>
+            <svg class="reg-mark reg-bl" viewBox="0 0 26 26">
+              <circle cx="13" cy="13" r="6" fill="none" stroke="#161513" stroke-width="1" />
+              <line x1="2" y1="13" x2="24" y2="13" stroke="#161513" stroke-width="1" />
+              <line x1="13" y1="2" x2="13" y2="24" stroke="#161513" stroke-width="1" />
+            </svg>
+            <svg class="reg-mark reg-br" viewBox="0 0 26 26">
+              <circle cx="13" cy="13" r="6" fill="none" stroke="#161513" stroke-width="1" />
+              <line x1="2" y1="13" x2="24" y2="13" stroke="#161513" stroke-width="1" />
+              <line x1="13" y1="2" x2="13" y2="24" stroke="#161513" stroke-width="1" />
+            </svg>
+
+            <div class="sheet-inner">
+              <div class="slug-bar">
+                <span>Job 408 · Edition A · Cotton 160gsm</span>
+                <span class="slug-stamp is-clean">Pull 04 · Approved</span>
+              </div>
+
+              <div class="print-body">
+                <div class="headline-wrap">
+                  <h2 class="headline">MAKE<br />READY</h2>
+                </div>
+                <div class="sub-rule"></div>
+                <div class="sub-grid">
+                  <p class="lead-copy">
+                    Dial impression, ink, and side-lay until every plate lands dead square.
+                  </p>
+                  <div class="meta-col">
+                    <strong>Final Sign-Off</strong>
+                    <span>Registration dead zero</span>
+                    <span>Ink density balanced</span>
+                    <span>Ready for full run</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="press-footer">
+                <div class="color-bar">
+                  <span class="swatch" style="background: #1291c8"></span>
+                  <span class="swatch" style="background: #ce2870"></span>
+                  <span class="swatch" style="background: #e2b21c"></span>
+                  <span class="swatch" style="background: #161513"></span>
+                  <span class="swatch" style="background: #72706b"></span>
+                </div>
+                <span class="folio-note" style="color: #197a49; font-weight: 700">Sheet 04 · ΔX 0.0mm · ΔY 0.0mm</span>
+              </div>
+            </div>
+
+            <!-- Press approval stamp + tick -->
+            <svg class="mark-layer" viewBox="0 0 780 560" aria-hidden="true">
+              <g id="approval-seal" transform="translate(626, 178) rotate(-8)">
+                <circle
+                  cx="0"
+                  cy="0"
+                  r="64"
+                  fill="rgba(25, 122, 73, 0.07)"
+                  stroke="#197a49"
+                  stroke-width="3.5"
+                />
+                <circle
+                  cx="0"
+                  cy="0"
+                  r="55"
+                  fill="none"
+                  stroke="#197a49"
+                  stroke-width="1.2"
+                  stroke-dasharray="4 3"
+                />
+                <path
+                  id="approval-tick"
+                  d="M -25,-4 L -8,14 L 27,-25"
+                  fill="none"
+                  stroke="#197a49"
+                  stroke-width="7.5"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+                <text
+                  x="0"
+                  y="34"
+                  text-anchor="middle"
+                  fill="#197a49"
+                  font-family="Inter Var, sans-serif"
+                  font-size="9.5"
+                  font-weight="800"
+                  letter-spacing="0.14em"
+                >
+                  OK · PRESS
+                </text>
+              </g>
+            </svg>
+          </article>
+        </div>
+      </main>
+    </div>
+
+    <div class="progress-line" aria-hidden="true">
+      <div class="progress-fill" id="progress-fill"></div>
+    </div>
+
+    <div class="scroll-track" aria-hidden="true"></div>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

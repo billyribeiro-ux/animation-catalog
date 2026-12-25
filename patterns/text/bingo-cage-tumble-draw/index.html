@@ -1,0 +1,511 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Bingo Cage Tumble Draw</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --baize: #10201a;
+        --brass: #e0b865;
+        --brass-dim: #9c7b38;
+        --cream: #f4efe3;
+        --muted: #98a9a1;
+        --coral: #d94a38;
+      }
+
+      html,
+      body {
+        background: var(--baize);
+        color: var(--cream);
+        overflow-x: hidden;
+      }
+
+      .scroll-track {
+        height: 450vh;
+        width: 100%;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+        background:
+          radial-gradient(ellipse 75% 80% at 32% 38%, #21382e 0%, #13251e 56%, #0b1612 100%);
+      }
+
+      #cage-canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+
+      /* Top-left masthead */
+      .masthead {
+        position: absolute;
+        top: 38px;
+        left: 56px;
+        z-index: 6;
+        pointer-events: none;
+      }
+
+      .eyebrow {
+        font-family: var(--sans);
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--brass);
+      }
+
+      .headline {
+        margin: 8px 0 0;
+        font-family: var(--serif);
+        font-size: 38px;
+        font-weight: 500;
+        line-height: 1.06;
+        letter-spacing: -0.02em;
+        color: var(--cream);
+      }
+
+      .subline {
+        margin: 8px 0 0;
+        font-family: var(--sans);
+        font-size: 13px;
+        color: var(--muted);
+      }
+
+      /* Bottom-left status chip */
+      .status-chip {
+        position: absolute;
+        left: 56px;
+        bottom: 36px;
+        z-index: 6;
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        padding: 9px 15px;
+        border-radius: 999px;
+        background: rgba(11, 20, 16, 0.86);
+        border: 1px solid rgba(224, 184, 101, 0.3);
+        font-family: var(--sans);
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.13em;
+        text-transform: uppercase;
+        color: var(--cream);
+        font-variant-numeric: tabular-nums;
+        pointer-events: none;
+      }
+
+      .status-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--brass);
+        box-shadow: 0 0 10px rgba(224, 184, 101, 0.7);
+      }
+
+      .status-dot.is-locked {
+        background: #e5644e;
+        box-shadow: 0 0 12px rgba(229, 100, 78, 0.85);
+      }
+
+      /* Slate Chalk Tally Board (right side, positioned relative to 1280x720 stage feel) */
+      .tally-board {
+        position: absolute;
+        right: 54px;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 404px;
+        height: 416px;
+        border-radius: 8px;
+        padding: 16px;
+        background:
+          linear-gradient(145deg, #5e3e27 0%, #3d2617 50%, #2c1a0f 100%);
+        box-shadow:
+          0 28px 60px rgba(0, 0, 0, 0.56),
+          inset 0 1px 0 rgba(255, 224, 180, 0.24),
+          inset 0 -2px 6px rgba(0, 0, 0, 0.48);
+        z-index: 5;
+        display: flex;
+        flex-direction: column;
+      }
+
+      /* Corner brass brackets */
+      .tally-board::before {
+        content: '';
+        position: absolute;
+        inset: 5px;
+        border: 1px solid rgba(224, 184, 101, 0.26);
+        border-radius: 5px;
+        pointer-events: none;
+      }
+
+      .slate {
+        position: relative;
+        flex: 1;
+        border-radius: 4px;
+        padding: 26px 24px 22px;
+        background:
+          radial-gradient(ellipse 90% 80% at 35% 25%, #23302b 0%, #151e1b 65%, #101715 100%);
+        box-shadow: inset 0 4px 16px rgba(0, 0, 0, 0.6);
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        overflow: hidden;
+      }
+
+      .slate::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background-image: url('/assets/noise.png');
+        background-size: 200px 200px;
+        opacity: 0.08;
+        mix-blend-mode: screen;
+        pointer-events: none;
+      }
+
+      .slate-header {
+        position: relative;
+        z-index: 2;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border-bottom: 1px dashed rgba(244, 239, 227, 0.22);
+        padding-bottom: 12px;
+      }
+
+      .slate-title {
+        font-family: var(--wide);
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: rgba(244, 239, 227, 0.86);
+      }
+
+      .slate-round {
+        font-family: var(--sans);
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.12em;
+        color: rgba(224, 184, 101, 0.85);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .word-slots {
+        position: relative;
+        z-index: 2;
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        gap: 10px;
+        margin: 18px 0 8px;
+      }
+
+      .slot {
+        position: relative;
+        height: 110px;
+        border-bottom: 2px solid rgba(244, 239, 227, 0.34);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .slot-num {
+        position: absolute;
+        top: 0;
+        left: 50%;
+        transform: translateX(-50%);
+        font-family: var(--sans);
+        font-size: 9.5px;
+        letter-spacing: 0.1em;
+        color: rgba(244, 239, 227, 0.38);
+      }
+
+      .slot-glyph {
+        font-family: var(--wide);
+        font-size: 62px;
+        font-weight: 760;
+        color: rgba(244, 239, 227, 0.9);
+        text-shadow: 0 0 6px rgba(244, 239, 227, 0.18);
+        line-height: 1;
+        margin-top: 10px;
+      }
+
+      .slot-last {
+        border-bottom-color: rgba(224, 184, 101, 0.55);
+      }
+
+      .slot-last .slot-guide {
+        position: absolute;
+        inset: 18px 6px 12px;
+        border: 1.5px dashed rgba(224, 184, 101, 0.32);
+        border-radius: 4px;
+        pointer-events: none;
+      }
+
+      .chalk-svg {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 14px;
+        width: 100%;
+        height: 92px;
+        overflow: visible;
+        pointer-events: none;
+      }
+
+      .chalk-line-wrap {
+        position: relative;
+        z-index: 2;
+        height: 18px;
+        margin-top: 2px;
+      }
+
+      .chalk-ledger {
+        position: relative;
+        z-index: 2;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        border-top: 1px solid rgba(244, 239, 227, 0.12);
+        padding-top: 14px;
+      }
+
+      .ledger-row {
+        display: flex;
+        justify-content: space-between;
+        font-family: var(--sans);
+        font-size: 11px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: rgba(244, 239, 227, 0.56);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .ledger-row strong {
+        color: rgba(244, 239, 227, 0.9);
+        font-weight: 600;
+      }
+
+      /* Wooden chalk tray + resting chalk stick */
+      .chalk-ledge {
+        position: relative;
+        height: 14px;
+        margin: 8px -8px -10px;
+        border-radius: 3px;
+        background: linear-gradient(to bottom, #6e4b30 0%, #3d2515 100%);
+        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.45);
+      }
+
+      .chalk-stick {
+        position: absolute;
+        right: 34px;
+        top: -5px;
+        width: 58px;
+        height: 8px;
+        border-radius: 4px;
+        background: linear-gradient(to bottom, #f8f5ee 0%, #dcd4c3 100%);
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.45);
+        transform: rotate(-1.5deg);
+      }
+
+      .progress-line {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 2px;
+        background: rgba(224, 184, 101, 0.15);
+        z-index: 12;
+      }
+
+      .progress-fill {
+        height: 100%;
+        width: 0%;
+        background: linear-gradient(90deg, var(--brass), #e5644e);
+      }
+
+      @media (max-width: 1020px) {
+        .masthead {
+          left: 22px;
+          top: 22px;
+        }
+        .headline {
+          font-size: 26px;
+        }
+        .tally-board {
+          right: 16px;
+          width: 240px;
+          height: 260px;
+          padding: 10px;
+        }
+        .slot-glyph {
+          font-size: 34px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage" aria-label="Wire bingo cage tumbling lettered balls onto a slate tally board">
+      <canvas id="cage-canvas"></canvas>
+
+      <header class="masthead">
+        <div class="eyebrow">Parlor Draw · No. 05</div>
+        <h1 class="headline">Chance, drawn clean.</h1>
+        <p class="subline">Wire cage, brass chute rail, chalked slate tally.</p>
+      </header>
+
+      <aside class="tally-board" aria-label="Slate tally board">
+        <div class="slate">
+          <div class="slate-header">
+            <span class="slate-title">Tally Board</span>
+            <span class="slate-round" id="slate-round">04 / 05 DRAWN</span>
+          </div>
+
+          <div>
+            <div class="word-slots">
+              <div class="slot">
+                <span class="slot-num">01</span>
+                <span class="slot-glyph">C</span>
+              </div>
+              <div class="slot">
+                <span class="slot-num">02</span>
+                <span class="slot-glyph">R</span>
+              </div>
+              <div class="slot">
+                <span class="slot-num">03</span>
+                <span class="slot-glyph">A</span>
+              </div>
+              <div class="slot">
+                <span class="slot-num">04</span>
+                <span class="slot-glyph">F</span>
+              </div>
+              <div class="slot slot-last">
+                <span class="slot-num">05</span>
+                <div class="slot-guide" id="slot-guide"></div>
+                <svg class="chalk-svg" viewBox="0 0 64 92" aria-hidden="true">
+                  <!-- Hand-chalked T (horizontal bar + vertical stem) -->
+                  <path
+                    id="chalk-t-top"
+                    d="M 10,30 L 54,28"
+                    fill="none"
+                    stroke="#f4efe3"
+                    stroke-width="8.8"
+                    stroke-linecap="round"
+                    opacity="0.95"
+                  />
+                  <path
+                    id="chalk-t-stem"
+                    d="M 32,30 L 32,78"
+                    fill="none"
+                    stroke="#f4efe3"
+                    stroke-width="8.8"
+                    stroke-linecap="round"
+                    opacity="0.95"
+                  />
+                  <!-- Dusty secondary edge stroke for real chalk texture -->
+                  <path
+                    id="chalk-t-dust"
+                    d="M 11,34 L 53,32 M 35.5,32 L 35,76"
+                    fill="none"
+                    stroke="rgba(244, 239, 227, 0.34)"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-dasharray="3 5"
+                  />
+                  <!-- Chalk dust puffs around freshly drawn letter -->
+                  <g id="chalk-puffs" fill="rgba(244, 239, 227, 0.42)">
+                    <circle cx="52" cy="22" r="2.2" />
+                    <circle cx="59" cy="31" r="1.5" />
+                    <circle cx="11" cy="21" r="1.8" />
+                    <circle cx="24" cy="80" r="2.0" />
+                    <circle cx="41" cy="78" r="1.6" />
+                    <circle cx="38" cy="64" r="1.3" />
+                  </g>
+                </svg>
+              </div>
+            </div>
+
+            <div class="chalk-line-wrap">
+              <svg width="100%" height="18" viewBox="0 0 324 18" preserveAspectRatio="none" aria-hidden="true">
+                <path
+                  id="chalk-underline"
+                  d="M 4,10 C 88,6 226,13 320,8"
+                  fill="none"
+                  stroke="#e0b865"
+                  stroke-width="3.2"
+                  stroke-linecap="round"
+                />
+              </svg>
+            </div>
+          </div>
+
+          <div class="chalk-ledger">
+            <div class="ledger-row">
+              <span>Cage Speed</span>
+              <strong id="ro-rpm">94 RPM</strong>
+            </div>
+            <div class="ledger-row">
+              <span>Rail Cradle</span>
+              <strong id="ro-rail">Empty</strong>
+            </div>
+            <div class="ledger-row">
+              <span>Drawn Word</span>
+              <strong id="ro-word">C R A F _</strong>
+            </div>
+          </div>
+        </div>
+        <div class="chalk-ledge" aria-hidden="true">
+          <span class="chalk-stick" id="chalk-stick"></span>
+        </div>
+      </aside>
+
+      <div class="status-chip">
+        <span class="status-dot" id="status-dot"></span>
+        <span id="status-text">Spinning · 24 Balls In Play</span>
+      </div>
+    </div>
+
+    <div class="progress-line" aria-hidden="true">
+      <div class="progress-fill" id="progress-fill"></div>
+    </div>
+
+    <div class="scroll-track" aria-hidden="true"></div>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

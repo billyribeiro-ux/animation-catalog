@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Census in Cord</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --linen: #efe6d4;
+        --linen-deep: #e2d5bc;
+        --umber: #241a13;
+        --umber-soft: #645343;
+        --rule: rgba(36, 26, 19, 0.14);
+        --cochineal: #9f3425;
+        --indigo: #234366;
+        --ochre: #b5771b;
+        --moss: #3d5b3e;
+      }
+
+      html,
+      body {
+        background: var(--linen);
+        color: var(--umber);
+      }
+
+      .track {
+        height: 450vh;
+        position: relative;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        background:
+          radial-gradient(ellipse 90% 80% at 50% 44%, #f7f0e2 0%, #ede3ce 62%, #dfd1b6 100%);
+      }
+
+      #quipu-canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+
+      .masthead {
+        position: absolute;
+        top: 28px;
+        left: 48px;
+        right: 48px;
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 24px;
+        pointer-events: none;
+        z-index: 2;
+      }
+
+      .kicker {
+        font-family: var(--sans);
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--cochineal);
+        margin: 0 0 6px;
+      }
+
+      .headline {
+        font-family: var(--serif);
+        font-weight: 600;
+        font-size: clamp(32px, 3.6vw, 48px);
+        line-height: 1.02;
+        letter-spacing: -0.02em;
+        color: var(--umber);
+        margin: 0;
+      }
+
+      .subline {
+        font-family: var(--sans);
+        font-size: 14px;
+        line-height: 1.45;
+        color: var(--umber-soft);
+        margin: 7px 0 0;
+        max-width: 44ch;
+      }
+
+      .readouts {
+        display: flex;
+        gap: 10px;
+        align-items: stretch;
+        flex-shrink: 0;
+      }
+
+      .metric {
+        min-width: 118px;
+        padding: 10px 14px;
+        border: 1px solid var(--rule);
+        background: rgba(248, 242, 230, 0.84);
+        border-radius: 2px;
+      }
+
+      .metric-phase {
+        min-width: 148px;
+      }
+
+      .metric-label {
+        display: block;
+        font-family: var(--sans);
+        font-size: 9.5px;
+        font-weight: 600;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--umber-soft);
+        margin-bottom: 4px;
+      }
+
+      .metric-value {
+        display: block;
+        font-family: var(--wide);
+        font-size: 19px;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+        font-variant-numeric: tabular-nums;
+        color: var(--umber);
+        line-height: 1.1;
+      }
+
+      .metric-phase .metric-value {
+        font-size: 13px;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: var(--cochineal);
+        padding-top: 3px;
+      }
+
+      .ledger-bar {
+        position: absolute;
+        left: 48px;
+        right: 48px;
+        bottom: 22px;
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 12px;
+        z-index: 2;
+        pointer-events: none;
+      }
+
+      .family-card {
+        padding: 10px 14px;
+        border-top: 2px solid var(--swatch, var(--umber));
+        background: rgba(247, 241, 229, 0.86);
+        border-right: 1px solid var(--rule);
+        border-bottom: 1px solid var(--rule);
+        border-left: 1px solid var(--rule);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+      }
+
+      .family-meta {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        min-width: 0;
+      }
+
+      .family-name {
+        font-family: var(--sans);
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.13em;
+        text-transform: uppercase;
+        color: var(--umber);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .family-role {
+        font-family: var(--serif);
+        font-size: 12px;
+        color: var(--umber-soft);
+      }
+
+      .family-total {
+        font-family: var(--wide);
+        font-size: 20px;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        color: var(--swatch, var(--umber));
+        flex-shrink: 0;
+      }
+
+      .progress-rail {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 3px;
+        background: rgba(36, 26, 19, 0.08);
+        z-index: 3;
+      }
+
+      .progress-fill {
+        height: 100%;
+        width: 0%;
+        background: var(--cochineal);
+        transform-origin: left center;
+      }
+
+      .folio-stamp {
+        position: absolute;
+        right: 48px;
+        top: 122px;
+        font-family: var(--sans);
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--cochineal);
+        border: 1.5px solid var(--cochineal);
+        padding: 4px 10px;
+        opacity: 0;
+        transform: rotate(-3deg);
+        background: rgba(248, 241, 228, 0.78);
+        pointer-events: none;
+        z-index: 2;
+      }
+
+      @media (max-width: 720px) {
+        .masthead {
+          left: 18px;
+          right: 18px;
+          top: 14px;
+        }
+        .subline,
+        .readouts,
+        .folio-stamp {
+          display: none;
+        }
+        .ledger-bar {
+          left: 14px;
+          right: 14px;
+          bottom: 10px;
+          gap: 6px;
+        }
+        .family-card {
+          padding: 5px 6px;
+        }
+        .family-role {
+          display: none;
+        }
+        .family-total {
+          font-size: 13px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="track" aria-label="Scrollable Andean quipu census record">
+      <section class="stage">
+        <canvas id="quipu-canvas" aria-label="Andean quipu pendant cords tying knots across decimal registers"></canvas>
+
+        <header class="masthead">
+          <div>
+            <p class="kicker">Cusco Province &middot; Archive Folio IV</p>
+            <h1 class="headline">Census in Cord</h1>
+            <p class="subline">Writing without letters: households, stores, herds, and terraces bound in dyed alpaca knots.</p>
+          </div>
+          <div class="readouts">
+            <div class="metric metric-phase">
+              <span class="metric-label">Record State</span>
+              <span class="metric-value" id="phase-val">Bare Loom</span>
+            </div>
+            <div class="metric">
+              <span class="metric-label">Clusters Tied</span>
+              <span class="metric-value" id="knots-val">0 / 48</span>
+            </div>
+            <div class="metric">
+              <span class="metric-label">Census Total</span>
+              <span class="metric-value" id="total-val">0</span>
+            </div>
+          </div>
+        </header>
+
+        <div class="folio-stamp" id="folio-stamp">Sealed Record &middot; 4 Families</div>
+
+        <footer class="ledger-bar" id="ledger-bar">
+          <div class="family-card" style="--swatch: #9f3425;">
+            <div class="family-meta">
+              <span class="family-name">Cochineal</span>
+              <span class="family-role">Ayllu &middot; Households</span>
+            </div>
+            <span class="family-total" id="fam-0">0</span>
+          </div>
+          <div class="family-card" style="--swatch: #234366;">
+            <div class="family-meta">
+              <span class="family-name">Indigo</span>
+              <span class="family-role">Qullqa &middot; Granaries</span>
+            </div>
+            <span class="family-total" id="fam-1">0</span>
+          </div>
+          <div class="family-card" style="--swatch: #b5771b;">
+            <div class="family-meta">
+              <span class="family-name">Ochre</span>
+              <span class="family-role">Alpacas &middot; Herds</span>
+            </div>
+            <span class="family-total" id="fam-2">0</span>
+          </div>
+          <div class="family-card" style="--swatch: #3d5b3e;">
+            <div class="family-meta">
+              <span class="family-name">Lichen</span>
+              <span class="family-role">Andenes &middot; Terraces</span>
+            </div>
+            <span class="family-total" id="fam-3">0</span>
+          </div>
+        </footer>
+
+        <div class="progress-rail"><div class="progress-fill" id="progress-fill"></div></div>
+      </section>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

@@ -1,6 +1,6 @@
 # Motion Catalog: what is left
 
-_5,183 of 5,306 patterns pass the gate. Generated 2026-12-24 23:59 UTC by `node tools/progress.mjs`; `node tools/build.mjs` refreshes this file on every build, so it stays current while the gallery is served._
+_5,203 of 5,306 patterns pass the gate. Generated 2026-12-25 00:05 UTC by `node tools/progress.mjs`; `node tools/build.mjs` refreshes this file on every build, so it stays current while the gallery is served._
 
 **Working order: one category at a time, top to bottom.** A category is finished when every pattern in it passes the gate; each new wave of authors works on the first category that still has something left. `node tools/backlog.mjs assign current 6` hands out the next patterns from that category.
 
@@ -8,13 +8,13 @@ _5,183 of 5,306 patterns pass the gate. Generated 2026-12-24 23:59 UTC by `node 
 | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | done | scroll | 684 | 0 | 0 | 0 | 0 | 684 | 100% |
 | done | gl | 626 | 0 | 0 | 0 | 0 | 626 | 100% |
-| **now** | text | 625 | 0 | 0 | 0 | 52 | 677 | 92% |
+| **now** | text | 645 | 0 | 0 | 0 | 32 | 677 | 95% |
 |  | image | 625 | 0 | 0 | 0 | 71 | 696 | 90% |
 | done | transition | 642 | 0 | 0 | 0 | 0 | 642 | 100% |
 | done | canvas | 655 | 0 | 0 | 0 | 0 | 655 | 100% |
 | done | pointer | 661 | 0 | 0 | 0 | 0 | 661 | 100% |
 | done | ui | 665 | 0 | 0 | 0 | 0 | 665 | 100% |
-| | **All** | 5,183 | 0 | 0 | 0 | 123 | 5,306 | 98% |
+| | **All** | 5,203 | 0 | 0 | 0 | 103 | 5,306 | 98% |
 
 Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in italics) · `[~]` written, awaiting the gate · `[>]` assigned to an author · `[ ]` not started.
 
@@ -1346,28 +1346,8 @@ _Nothing left._
 
 </details>
 
-## 3. text — 52 to do of 677
+## 3. text — 32 to do of 677
 
-- [ ] `text.quipu-knot-census` — An Andean quipu records a census: pendant cords hang in color families and knots tie along each strand as figures are counted, the knot clusters thickening with value. Stills: bare cords, knots tying, full record. Writing without letters.
-- [ ] `text.orbweaver-silk-dew-spell` — An orb weaver lays silk along letterforms at dawn. Stills: the empty frame space, thread being paid out, dew beading the strands until the word hangs glittering between branches.
-- [ ] `text.mail-sorting-address-flick` — A sorting office in motion: letters flick from a conveyor into pigeon-holes, each addressed town highlighting as its envelope lands in the right bay. Stills: full conveyor, mid-sort, sorted wall. Addresses as routing instructions.
-- [ ] `text.soroban-bead-encode` — A giant soroban flicks beads along rods, each column's bead pattern encoding one glyph; a reading frame slides across and the encoded headline commits left to right. Stills: cleared frame, mid-flick columns, read word.
-- [ ] `text.galileo-bulb-surface-spell` — A glass cylinder of tagged temperature bulbs: as the readout cools, tagged bulbs sink one by one and the surfaced set spells the headline, each bead a little lens. Stills: full cluster, mid-sink, settled spelling bulbs.
-- [ ] `text.shadowgraph-hand-letter-shapes` — Behind a lit sheet two hands compose into letter shadows. Stills: the warm paper screen, hands mid-formation, silhouettes sharpening glyph by glyph as fingers re-form.
-- [ ] `text.makeready-sheet-pulls` — Press makeready: proof sheets pull one after another, each flagged with grease-pencil circles and pasted corrections, until a clean registered sheet earns a tick. Stills: first pull, marked proofs, clean sheet. Perfection, iteratively.
-- [ ] `text.maze-solution-path-spell` — A generated maze fills the screen; a solver flood spreads from the entry and the winning path thickens into a glowing route whose turns trace the headline through the corridors. Stills: bare maze, flooding walls, glowing solution.
-- [ ] `text.bingo-cage-tumble-draw` — A wire cage tumbles lettered balls. Stills: the crank spinning with balls blurring, the cage stilling, one ball resting in the rail as its letter is chalked onto the tally board.
-- [ ] `text.hic-sunt-dracones-map` — An antique map finishes itself: a quill hatches the coastline, a sea serpent engraves into the empty ocean, and HIC SVNT DRACONES stamps in roman capitals. Stills: bare coast, hatching, complete cartouche.
-- [ ] `text.chess-notation-live-print` — A printed scoresheet types each move in figurine algebraic notation while the pieces on the board beside it animate the exact same move, notation and play locked to one clock. Stills: fresh sheet, mid-game entries, checkmate line.
-- [ ] `text.tipped-in-plate` — A bookbinder tips in a plate: a bead of glue draws along the gutter, the engraved plate sets into it, and a bone folder creases the joint flat. Stills: open gutter, plate laid, bound spread. Adding one perfect page.
-- [ ] `text.magstripe-swipe-flux-read` — A key card swipes through a read head; the stripe's flux reversals visualize as a wave of bit flips racing under the head and decoding into the clean headline behind it. Stills: card at rest, swipe pulse, decoded word.
-- [ ] `text.blacklight-fluorescent-reveal` — An ordinary gallery wall goes black; a UV flood ignites invisible fluorescent paint and the headline blazes in electric magenta and green, then daylight returns it blank. Stills: blank wall, blacklight snap, glowing word.
-- [ ] `text.acrostic-initials-lift-spell` — A plain paragraph rests on screen; its line-initial letters brighten, lift to display size and align into a column spelling the hidden headline, then sink back into the text. Stills: ordinary paragraph, initials rising, spelled acrostic.
-- [ ] `text.moviola-reel-shuttle` — An editor rocks a Moviola: film shuttles back and forth over the gate, frames jitter and squeak, and the cut point locks on a title card. Stills: forward run, back-shuttle blur, parked frame. Editing by hand and ear.
-- [ ] `text.dymo-emboss-label-wheel` — A label maker's click wheel steps through characters; each click punches an embossed letter into glossy tape, and the finished strip presses onto a crate edge. Stills: blank tape, half-embossed strip, applied label.
-- [ ] `text.broadsheet-frontpage-build` — A broadsheet front page sets itself: masthead lands, column rules snap in, the lead headline drops huge, body copy floods the columns, a halftone plate slots last. Stills: empty ruled grid, headlines landing, finished six-column page.
-- [ ] `text.pcb-autoroute-copper-spell` — On a dark PCB blank, an autorouter lays copper traces that turn at 45 degrees and end in vias — and the routed net is the headline itself, traces tinning bright as the mask greens over. Stills: bare board, routing passes, tinned word.
-- [ ] `text.masthead-condense-scroll` — Scroll condenses a giant serif masthead into its sticky bar: date line and price drop away, rules collapse, the wordmark shrinks and docks top-left. Stills: monumental masthead, mid-collapse, compact newspaper bar.
 - [ ] `text.injection-mold-fill-eject` — An injection mould closes on the word-shaped cavity; molten plastic shots in under pressure, the tool cracks open on steam and ejector pins push the glossy headline free. Stills: closed tool, filled cavity, ejected part.
 - [ ] `text.git-diff-gutter-render` — A commit renders live: crimson deletions strike, pinch and collapse into the gutter, green additions unfold line by line, the hunk header tallies plus and minus. Stills: red-blocked file, mid-collapse, clean green result.
 - [ ] `text.chromatography-pigment-rise` — Black ink letters on blotting paper wick water upward: each stroke climbs and separates into banded cyan, magenta and ochre pigment. Stills: solid black word, half-risen bands, fully split spectral strokes under a wet tide line.
@@ -1401,7 +1381,7 @@ _Nothing left._
 - [ ] `text.rsvp-speed-read-pivot` — The paragraph collapses into a speed-reading stream: words fly to center one at a time, each held on its red pivot letter, then release back into the page. Stills: full paragraph, one word fixed on its pivot, the stream racing.
 - [ ] `text.cricket-scorebook-over-ink` — A scorer's record fills as the over is bowled: dots ink for dot balls, a W slashes for the wicket, the tally runs in the margin until the over boxes and totals. Stills: blank grid, mid-over ink, boxed over with totals.
 
-<details><summary>Done (625)</summary>
+<details><summary>Done (645)</summary>
 
 - [x] `text.line-mask-reveal` — Reference pattern. Text split into lines, each in a clipped mask, rising into view as its block enters.
 - [x] `text.char-stagger-scroll` — SplitText chars scrubbed by scroll: characters enter from the left with a negative stagger, hold, then exit to the right (the Codrops cinematic scroll pattern).
@@ -1968,28 +1948,48 @@ _Nothing left._
 - [x] `text.moss-creep-timelapse-letters` — A timelapse of moss and lichen colonising a carved stone lintel. Stills: bare incised stone, green creeping along the strokes, the word reading as living velvet.
 - [x] `text.flashbulb-freeze-frame` — Paparazzi flashbulbs strobe over a step-and-repeat banner, and each flash freezes the frame one beat, inverting it to negative for a single exposure. Stills: ambient banner, flash white-out, negative frame.
 - [x] `text.field-mown-glyph-aerial` — An aerial of a wheat field: a mower's pass cuts standing gold down to stubble. Stills: the uncut field, the machine mid-pass, the word laid in giant strokes with dew silvers the cut edges at first light.
+- [x] `text.quipu-knot-census` — An Andean quipu records a census: pendant cords hang in color families and knots tie along each strand as figures are counted, the knot clusters thickening with value. Stills: bare cords, knots tying, full record. Writing without letters.
+- [x] `text.orbweaver-silk-dew-spell` — An orb weaver lays silk along letterforms at dawn. Stills: the empty frame space, thread being paid out, dew beading the strands until the word hangs glittering between branches.
+- [x] `text.mail-sorting-address-flick` — A sorting office in motion: letters flick from a conveyor into pigeon-holes, each addressed town highlighting as its envelope lands in the right bay. Stills: full conveyor, mid-sort, sorted wall. Addresses as routing instructions.
 - [x] `text.pantograph-linkage-scale-trace` — A pantograph linkage: an unseen hand moves the small tracing point through the word and the mirrored arm draws it five times larger in real ink, joints pivoting visibly. Stills: poised linkage, mid-scale draw, giant finished word.
 - [x] `text.domesday-survey-folio` — A Domesday folio compiles shire by shire: ruled entries ink in Latin land by land, vermilion initials rubricating each place name as the survey advances. Stills: blank vellum, half-scribed, full page. The first national database.
+- [x] `text.soroban-bead-encode` — A giant soroban flicks beads along rods, each column's bead pattern encoding one glyph; a reading frame slides across and the encoded headline commits left to right. Stills: cleared frame, mid-flick columns, read word.
 - [x] `text.bolted-metal-letters-mount` — Heavy brass letters swing on their bolts against a lobby wall. Stills: letters hanging plumb off-line, each cinching flush one by one, cast shadows collapsing to crisp seams.
 - [x] `text.headline-fit-counter` — A sub-editor fits a headline to count: line breaks shuffle between solutions while a character counter drains to zero, landing on the tightest fit. Stills: overlong headline, mid-shuffle, perfect fit. Writing under arithmetic.
+- [x] `text.galileo-bulb-surface-spell` — A glass cylinder of tagged temperature bulbs: as the readout cools, tagged bulbs sink one by one and the surfaced set spells the headline, each bead a little lens. Stills: full cluster, mid-sink, settled spelling bulbs.
+- [x] `text.shadowgraph-hand-letter-shapes` — Behind a lit sheet two hands compose into letter shadows. Stills: the warm paper screen, hands mid-formation, silhouettes sharpening glyph by glyph as fingers re-form.
+- [x] `text.makeready-sheet-pulls` — Press makeready: proof sheets pull one after another, each flagged with grease-pencil circles and pasted corrections, until a clean registered sheet earns a tick. Stills: first pull, marked proofs, clean sheet. Perfection, iteratively.
 - [x] `text.fingerpost-arms-swing-point` — A wooden fingerpost's arms swing on their pivots to point your chosen way. Stills: arms splayed, the swing with place names clunking into line, the route reading clean against sky.
 - [x] `text.shavian-respell-morph` — An English sentence re-spells itself into Shaw's phonetic alphabet: each Latin letter morphs in place to its Shavian glyph until the line reads in pure sound. Stills: roman line, mid-morph, shavian line. Spelling reform as shape-shifting.
 - [x] `text.gps-range-circle-intersect` — Three satellite range circles expand across a dark map; where all three cross, the fix blooms and the positioned headline resolves at the intersection, coordinates ticking beside it. Stills: expanding rings, two-ring overlap, locked fix.
 - [x] `text.cootiecatcher-fold-flip-word` — A paper fortune teller opens and shuts under two thumbs. Stills: the folded star, flaps revealing words two at a time, the final lift showing the chosen word in the centre.
 - [x] `text.vowel-tract-morph` — A sagittal head cross-section pronounces: the tongue, jaw and lips morph between vowel shapes while IPA symbols and example words step beneath. Stills: rest tract, open ah, rounded oo. The body as a type-making machine.
 - [x] `text.script-revision-pages` — A shooting script through its revisions: white pages flip to blue, pink and yellow as changed lines swap between drafts, each new page color a production week. Stills: white draft, blue pages, pink rewrite.
+- [x] `text.maze-solution-path-spell` — A generated maze fills the screen; a solver flood spreads from the entry and the winning path thickens into a glowing route whose turns trace the headline through the corridors. Stills: bare maze, flooding walls, glowing solution.
+- [x] `text.bingo-cage-tumble-draw` — A wire cage tumbles lettered balls. Stills: the crank spinning with balls blurring, the cage stilling, one ball resting in the rail as its letter is chalked onto the tally board.
+- [x] `text.hic-sunt-dracones-map` — An antique map finishes itself: a quill hatches the coastline, a sea serpent engraves into the empty ocean, and HIC SVNT DRACONES stamps in roman capitals. Stills: bare coast, hatching, complete cartouche.
+- [x] `text.chess-notation-live-print` — A printed scoresheet types each move in figurine algebraic notation while the pieces on the board beside it animate the exact same move, notation and play locked to one clock. Stills: fresh sheet, mid-game entries, checkmate line.
+- [x] `text.tipped-in-plate` — A bookbinder tips in a plate: a bead of glue draws along the gutter, the engraved plate sets into it, and a bone folder creases the joint flat. Stills: open gutter, plate laid, bound spread. Adding one perfect page.
 - [x] `text.bridge-bidding-cards` — A bridge auction plays out in bidding-box cards: calls slide to the table centre, PASS greens and suit reds stacking into a ladder until a contract settles. Stills: first call, contested ladder, final contract.
+- [x] `text.magstripe-swipe-flux-read` — A key card swipes through a read head; the stripe's flux reversals visualize as a wave of bit flips racing under the head and decoding into the clean headline behind it. Stills: card at rest, swipe pulse, decoded word.
 - [x] `text.oldstyle-figure-dance` — Text figures take the floor: a numeric line swaps between lining and oldstyle styles, digits rising and dipping below the baseline as the style toggles. Stills: lining figures, mid-swap, hanging oldstyle. Numerals with posture.
+- [x] `text.blacklight-fluorescent-reveal` — An ordinary gallery wall goes black; a UV flood ignites invisible fluorescent paint and the headline blazes in electric magenta and green, then daylight returns it blank. Stills: blank wall, blacklight snap, glowing word.
 - [x] `text.snowball-line-growth` — A snowball poem grows by rule: each line is one letter longer than the last, words extending in strict rhythm down a measured staircase of type. Stills: single-letter line, mid-poem, full staircase. Constraint made visible.
 - [x] `text.ambigram-half-turn-identity` — A designed rotational ambigram reads once, rotates a full half turn in plane, and reads again — every glyph engineered to survive inversion. Stills: word upright, mid-turn mirror chaos, word upright again.
 - [x] `text.mesostic-spine-columns` — A Cage mesostic assembles: a spine word runs tall down the centre and branch lines snap left and right so their capitals hit the spine exactly. Stills: bare spine, half branches, locked mesostic. Chance music for the eye.
+- [x] `text.acrostic-initials-lift-spell` — A plain paragraph rests on screen; its line-initial letters brighten, lift to display size and align into a column spelling the hidden headline, then sink back into the text. Stills: ordinary paragraph, initials rising, spelled acrostic.
+- [x] `text.moviola-reel-shuttle` — An editor rocks a Moviola: film shuttles back and forth over the gate, frames jitter and squeak, and the cut point locks on a title card. Stills: forward run, back-shuttle blur, parked frame. Editing by hand and ear.
 - [x] `text.ligature-merge-substitution` — Adjacent letter pairs in a headline slide together and fuse into true ligatures — fi, ff, ct — as a reading line passes, then separate again. Stills: separate pairs, fused glyphs, restored. OpenType substitution made physical.
 - [x] `text.silent-letter-ghost` — Silent letters admit themselves: in knight, lamb and island the dead glyphs dim to pale ghosts with their retirement dates tagged in the margin. Stills: full words, dimming, ghosted letters. Spelling's fossils, labeled.
+- [x] `text.dymo-emboss-label-wheel` — A label maker's click wheel steps through characters; each click punches an embossed letter into glossy tape, and the finished strip presses onto a crate edge. Stills: blank tape, half-embossed strip, applied label.
 - [x] `text.enjambment-carry-word` — Enjambment performed: the carried word hangs at a line's edge, then slips down to open the next line exactly as the reading line arrives, holding the eye's fall. Stills: word at margin, mid-slip, re-seated line.
 - [x] `text.jar-label-soak-off` — A paper label soaks off a preserving jar in a water bath: droplets bead, the label loosens and slides whole down the wet glass into the basin. Stills: dry label, peeling corner, floating label. Household archaeology.
 - [x] `text.latte-art-pour-spell` — A pitcher pours microfoam into espresso crema; wrist motion turns the white stream into the headline's strokes, then a single drag through the cup signs it off. Stills: dark crema, mid-pour white, finished latte word.
 - [x] `text.promptbook-cue-marks` — A stage manager's promptbook runs the show: cue lines highlight in sequence, STANDBY and GO stamps fall, and the running page turns on cue. Stills: quiet page, standby stamp, cue fired. Theatre's control room, paper edition.
 - [x] `text.archery-volley-strike-spell` — Arrows arc in from off-screen and thud into a straw target butt at measured points, fletchings quivering, until the cluster of shafts spells the headline across the gold. Stills: bare target, volley mid-flight, arrow-set word.
+- [x] `text.broadsheet-frontpage-build` — A broadsheet front page sets itself: masthead lands, column rules snap in, the lead headline drops huge, body copy floods the columns, a halftone plate slots last. Stills: empty ruled grid, headlines landing, finished six-column page.
+- [x] `text.pcb-autoroute-copper-spell` — On a dark PCB blank, an autorouter lays copper traces that turn at 45 degrees and end in vias — and the routed net is the headline itself, traces tinning bright as the mask greens over. Stills: bare board, routing passes, tinned word.
+- [x] `text.masthead-condense-scroll` — Scroll condenses a giant serif masthead into its sticky bar: date line and price drop away, rules collapse, the wordmark shrinks and docks top-left. Stills: monumental masthead, mid-collapse, compact newspaper bar.
 - [x] `text.word-ladder-doublets` — Lewis Carroll's doublets: a four-letter word steps down a ladder to its opposite, one letter mutating per rung under proofing carets. Stills: COLD at the top, a rung mid-mutation, WARM locking in at the foot.
 - [x] `text.shipping-forecast-gale` — A shipping-forecast map reads itself: sea areas highlight in litany order, wind and visibility lines type on beneath, a red gale warning stamps two areas crimson. Stills: quiet chart, forecast mid-litany, gale warnings slamming down.
 - [x] `text.ocr-scanline-recognize` — A scan head passes down an aged typed page: behind its light bar fuzzy letterforms snap crisp in bounding boxes, one low-confidence word flickering correct. Stills: smudged scan, half-converted, clean page.

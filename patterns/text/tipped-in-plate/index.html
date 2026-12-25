@@ -1,0 +1,823 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Tipped-In Plate — Bookbinding Sequence</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --mat-dark: #232a26;
+        --mat-line: rgba(214, 224, 212, 0.085);
+        --cloth: #3d211d;
+        --cloth-edge: #271310;
+        --paper-cream: #f4ecdc;
+        --paper-shade: #e2d4ba;
+        --paper-plate: #f8f2e4;
+        --ink: #221c16;
+        --ink-soft: #5c4e40;
+        --vermilion: #8f2c21;
+        --brass: #b99352;
+      }
+
+      html,
+      body {
+        background: var(--mat-dark);
+        color: #f3ede0;
+        overflow-x: hidden;
+      }
+
+      .track {
+        position: relative;
+        height: 440vh;
+        width: 100%;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        background:
+          radial-gradient(ellipse 78% 72% at 44% 38%, #313b35 0%, var(--mat-dark) 74%),
+          linear-gradient(180deg, #272f2b 0%, #1c221f 100%);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: space-between;
+        padding: 26px 48px 24px;
+      }
+
+      /* Self-healing cutting mat subtle ruled grid */
+      .mat-grid {
+        position: absolute;
+        inset: 0;
+        background-image:
+          linear-gradient(to right, var(--mat-line) 1px, transparent 1px),
+          linear-gradient(to bottom, var(--mat-line) 1px, transparent 1px);
+        background-size: 40px 40px;
+        pointer-events: none;
+        opacity: 0.72;
+      }
+
+      /* Top editorial caption bar — cleanly above book spread */
+      .bench-head {
+        position: relative;
+        z-index: 5;
+        width: 1044px;
+        max-width: calc(100vw - 96px);
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+      }
+
+      .head-left {
+        display: flex;
+        align-items: baseline;
+        gap: 16px;
+      }
+
+      .bench-kicker {
+        font-family: var(--wide);
+        font-size: 9.5px;
+        font-weight: 650;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #c8b691;
+      }
+
+      .bench-title {
+        font-family: var(--serif);
+        font-size: 22px;
+        font-weight: 600;
+        letter-spacing: -0.015em;
+        color: #f4eee2;
+        margin: 0;
+      }
+
+      .stage-chip {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 5px 12px;
+        border: 1px solid rgba(200, 182, 145, 0.34);
+        background: rgba(20, 25, 22, 0.72);
+        border-radius: 2px;
+        font-family: var(--wide);
+        font-size: 10px;
+        font-weight: 650;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #f2e8d2;
+      }
+
+      .chip-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--brass);
+      }
+
+      /* Centered Open Folio Book Spread */
+      .book-wrap {
+        position: relative;
+        z-index: 2;
+        width: 1044px;
+        height: 556px;
+        max-width: calc(100vw - 96px);
+        perspective: 1600px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      /* Cloth-bound hardcover boards */
+      .boards {
+        position: relative;
+        width: 1028px;
+        height: 552px;
+        background: linear-gradient(155deg, #4b2823 0%, var(--cloth) 55%, var(--cloth-edge) 100%);
+        border-radius: 5px;
+        box-shadow:
+          0 32px 68px rgba(0, 0, 0, 0.62),
+          0 8px 18px rgba(0, 0, 0, 0.36),
+          inset 0 1px 0 rgba(255, 226, 198, 0.14);
+        padding: 16px 20px;
+        display: flex;
+        align-items: stretch;
+      }
+
+      /* Gold blind-stamped corner fillets */
+      .boards::before,
+      .boards::after {
+        content: '';
+        position: absolute;
+        inset: 7px;
+        border: 1px solid rgba(185, 147, 82, 0.28);
+        border-radius: 3px;
+        pointer-events: none;
+      }
+
+      /* Cream page block stacked fore-edges */
+      .page-block {
+        position: relative;
+        flex: 1;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        perspective: 1300px;
+        transform-style: preserve-3d;
+        background: #dfd0b4;
+        box-shadow:
+          -6px 0 0 #d5c4a4,
+          -10px 2px 0 #cbb793,
+          6px 0 0 #d5c4a4,
+          10px 2px 0 #cbb793,
+          0 10px 26px rgba(18, 12, 8, 0.42);
+      }
+
+      .page {
+        position: relative;
+        height: 520px;
+        background: var(--paper-cream);
+        color: var(--ink);
+        overflow: hidden;
+      }
+
+      /* VERSO (Left page — typeset text) */
+      .verso {
+        background:
+          linear-gradient(90deg, #e7dac0 0%, var(--paper-cream) 14%, var(--paper-cream) 82%, #e6d8be 94%, #bfa988 100%);
+        padding: 34px 44px 28px 48px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+      }
+
+      .running-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        font-family: var(--wide);
+        font-size: 8.5px;
+        font-weight: 600;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: var(--ink-soft);
+        border-bottom: 1px solid rgba(34, 28, 22, 0.16);
+        padding-bottom: 8px;
+        margin-bottom: 20px;
+      }
+
+      .chapter-kicker {
+        font-family: var(--wide);
+        font-size: 9px;
+        font-weight: 700;
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: var(--vermilion);
+        margin: 0 0 6px;
+      }
+
+      .chapter-title {
+        font-family: var(--serif);
+        font-size: 25px;
+        font-weight: 600;
+        letter-spacing: -0.015em;
+        line-height: 1.08;
+        color: var(--ink);
+        margin: 0 0 12px;
+      }
+
+      .folio-copy {
+        font-family: var(--serif);
+        font-size: 11.7px;
+        line-height: 1.54;
+        color: #2b231b;
+        margin: 0 0 10px;
+        text-align: justify;
+        hyphens: none;
+      }
+
+      .drop-cap {
+        float: left;
+        font-family: var(--serif);
+        font-size: 50px;
+        font-weight: 700;
+        line-height: 0.82;
+        padding: 4px 8px 2px 0;
+        color: var(--vermilion);
+      }
+
+      .ornament-rule {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        color: var(--vermilion);
+        font-family: var(--serif);
+        font-size: 12px;
+        margin-top: 8px;
+        opacity: 0.72;
+      }
+
+      .ornament-rule span {
+        flex: 1;
+        height: 1px;
+        background: rgba(34, 28, 22, 0.18);
+      }
+
+      .folio-foot {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        font-family: var(--serif);
+        font-size: 10px;
+        color: var(--ink-soft);
+        padding-top: 10px;
+        border-top: 1px solid rgba(34, 28, 22, 0.12);
+      }
+
+      /* RECTO (Right backing leaf waiting for the tipped-in plate) */
+      .recto {
+        background:
+          linear-gradient(90deg, #b8a383 0%, #ded0b4 5%, var(--paper-cream) 15%, var(--paper-cream) 88%, #e4d6bb 100%);
+        padding: 34px 48px 28px 44px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+      }
+
+      /* Faint blind-ruled tipping strip registration ticks along inner gutter */
+      .tipping-guides {
+        position: absolute;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        width: 34px;
+        pointer-events: none;
+        z-index: 2;
+      }
+
+      .guide-line {
+        position: absolute;
+        left: 11px;
+        top: 48px;
+        bottom: 48px;
+        width: 1px;
+        border-left: 1px dashed rgba(143, 44, 33, 0.34);
+      }
+
+      .guide-mark {
+        position: absolute;
+        left: 3px;
+        width: 16px;
+        height: 1px;
+        background: rgba(34, 28, 22, 0.28);
+      }
+
+      .recto-stub {
+        flex: 1;
+        border: 1px dashed rgba(34, 28, 22, 0.16);
+        margin: 8px 0 10px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        color: rgba(92, 78, 64, 0.6);
+        text-align: center;
+      }
+
+      .stub-label {
+        font-family: var(--wide);
+        font-size: 9px;
+        font-weight: 650;
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+      }
+
+      .stub-sub {
+        font-family: var(--serif);
+        font-size: 13px;
+        color: rgba(92, 78, 64, 0.56);
+      }
+
+      /* Central binding gutter shadow crease */
+      .gutter-shadow {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 50%;
+        width: 38px;
+        transform: translateX(-50%);
+        background: linear-gradient(90deg, rgba(44, 32, 20, 0) 0%, rgba(44, 32, 20, 0.28) 46%, rgba(28, 19, 10, 0.48) 50%, rgba(44, 32, 20, 0.26) 54%, rgba(44, 32, 20, 0) 100%);
+        pointer-events: none;
+        z-index: 4;
+      }
+
+      /* Wet PVA Glue Bead + Specular Ridge along right side of gutter */
+      .glue-strip-wrap {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 50%;
+        width: 18px;
+        transform: translateX(0px);
+        pointer-events: none;
+        z-index: 5;
+      }
+
+      /* Crease burnish line visible once bone folder presses joint flat */
+      .burnish-seam {
+        position: absolute;
+        top: 12px;
+        bottom: 12px;
+        left: calc(50% + 7px);
+        width: 2px;
+        background: linear-gradient(180deg, rgba(255, 252, 244, 0.1) 0%, rgba(92, 70, 44, 0.48) 50%, rgba(255, 252, 244, 0.1) 100%);
+        opacity: 0;
+        pointer-events: none;
+        z-index: 9;
+      }
+
+      /* Cast shadow directly beneath the lowering engraved plate */
+      .plate-cast-shadow {
+        position: absolute;
+        top: 10px;
+        bottom: 10px;
+        left: calc(50% + 6px);
+        width: 472px;
+        background: linear-gradient(90deg, rgba(26, 18, 12, 0.08) 0%, rgba(26, 18, 12, 0.46) 65%, rgba(26, 18, 12, 0.2) 100%);
+        filter: blur(12px);
+        transform-origin: left center;
+        pointer-events: none;
+        opacity: 0;
+        z-index: 6;
+      }
+
+      /* THE TIPPED-IN ENGRAVED PLATE (Hinged along the gutter paste edge!) */
+      .tipped-plate {
+        position: absolute;
+        top: 10px;
+        bottom: 10px;
+        left: calc(50% + 6px);
+        width: 472px;
+        background:
+          linear-gradient(90deg, #dfd2b8 0%, #f5eee0 3.5%, var(--paper-plate) 12%, #f5ede0 92%, #e8dcc4 100%);
+        transform-origin: left center;
+        transform-style: preserve-3d;
+        backface-visibility: hidden;
+        box-shadow: 0 2px 10px rgba(24, 16, 10, 0.22);
+        border: 1px solid rgba(56, 42, 26, 0.18);
+        padding: 22px 26px 18px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        z-index: 7;
+        will-change: transform, opacity;
+      }
+
+      /* Debossed intaglio plate-mark frame */
+      .plate-mark {
+        flex: 1;
+        border: 1px solid rgba(46, 36, 24, 0.24);
+        box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.72), inset -1px -1px 0 rgba(46, 36, 24, 0.14);
+        background: radial-gradient(circle at 50% 46%, #fbf6ea 0%, #f0e6cf 100%);
+        padding: 12px 14px 10px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: space-between;
+      }
+
+      .plate-svg {
+        width: 100%;
+        height: 368px;
+        display: block;
+      }
+
+      .plate-caption {
+        width: 100%;
+        border-top: 1px solid rgba(46, 36, 24, 0.18);
+        padding-top: 8px;
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+      }
+
+      .plate-fig {
+        font-family: var(--serif);
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.16em;
+        color: var(--ink);
+      }
+
+      .plate-sub {
+        font-family: var(--wide);
+        font-size: 8.5px;
+        font-weight: 600;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--vermilion);
+      }
+
+      .plate-foot {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        padding-top: 8px;
+        font-family: var(--serif);
+        font-size: 9.5px;
+        letter-spacing: 0.08em;
+        color: var(--ink-soft);
+      }
+
+      /* Floating Tools Overlay (Glue Brush & Ivory Bone Folder) */
+      .tools-svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        z-index: 12;
+      }
+
+      /* Bottom Colophon Rail */
+      .bench-foot {
+        position: relative;
+        z-index: 5;
+        width: 1044px;
+        max-width: calc(100vw - 96px);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding-top: 4px;
+      }
+
+      .colophon-line {
+        font-family: var(--serif);
+        font-size: 13px;
+        color: rgba(244, 238, 226, 0.84);
+        margin: 0;
+      }
+
+      .progress-wrap {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .progress-label {
+        font-family: var(--sans);
+        font-size: 9.5px;
+        font-weight: 600;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #c8b691;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .progress-rail {
+        width: 190px;
+        height: 2px;
+        background: rgba(244, 238, 226, 0.16);
+        position: relative;
+      }
+
+      .progress-fill {
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 0%;
+        background: var(--brass);
+      }
+    </style>
+  </head>
+  <body>
+    <main class="track" aria-label="Bookbinder tipping in an engraved plate">
+      <div class="stage">
+        <div class="mat-grid" aria-hidden="true"></div>
+
+        <header class="bench-head">
+          <div class="head-left">
+            <span class="bench-kicker">Bindery Folio · Plate IV</span>
+            <h1 class="bench-title">Tipped-In Plate</h1>
+          </div>
+          <div class="stage-chip">
+            <span class="chip-dot"></span>
+            <span id="phase-chip">I · Open Gutter</span>
+          </div>
+        </header>
+
+        <section class="book-wrap" aria-label="Open folio spread on bookbinding mat">
+          <div class="boards">
+            <div class="page-block">
+              <!-- LEFT VERSO PAGE: Crisp Editorial Typeset Text -->
+              <article class="page verso">
+                <div>
+                  <div class="running-head">
+                    <span>Observationes Astronomicæ</span>
+                    <span>Capvt IV</span>
+                  </div>
+                  <p class="chapter-kicker">De Motv Caelesti</p>
+                  <h2 class="chapter-title">Of the Armillary Sphere &amp; Fixed Circles</h2>
+                  <p class="folio-copy">
+                    <span class="drop-cap">I</span>n the assembly of a lasting volume, no single sheet demands greater steadiness than an engraved plate printed separately upon heavy cotton rag. Where ordinary signatures fold in pairs around linen thread, the standalone illustration enters afterward—laid flush against the inner margin by one measured thread of paste.
+                  </p>
+                  <p class="folio-copy">
+                    The binder first clears the gutter to its registration marks, ensuring the adjoining leaf lies flat beneath the light. A narrow eighth-inch ribbon of translucent starch paste is drawn smoothly from head to tail, thick enough to bite the rag fiber yet slender enough never to weep beyond the crease.
+                  </p>
+                  <p class="folio-copy">
+                    Once squared with the running head, the plate descends from its hinge edge like a quiet shutter. Last comes the bone folder, travelling once along the joint to expel air and leave a single, permanent spread.
+                  </p>
+                  <div class="ornament-rule" aria-hidden="true">
+                    <span></span>✦<span></span>
+                  </div>
+                </div>
+                <div class="folio-foot">
+                  <span>Gatherings A–M · Laid Rag</span>
+                  <span>42</span>
+                </div>
+              </article>
+
+              <!-- RIGHT RECTO PAGE: Open Gutter Waiting for Plate -->
+              <div class="page recto">
+                <div class="tipping-guides" aria-hidden="true">
+                  <div class="guide-line"></div>
+                  <div class="guide-mark" style="top: 64px"></div>
+                  <div class="guide-mark" style="top: 260px"></div>
+                  <div class="guide-mark" style="top: 456px"></div>
+                </div>
+
+                <div class="running-head">
+                  <span>Tabvla Quarta</span>
+                  <span>Faces p. 42</span>
+                </div>
+
+                <div class="recto-stub" id="recto-stub">
+                  <span class="stub-label">Tipping Register · ¼″ Margin</span>
+                  <span class="stub-sub">Plate IV — Sphæra Armillaris</span>
+                </div>
+
+                <div class="folio-foot">
+                  <span>1/8 in. Starch Paste Strip</span>
+                  <span>43</span>
+                </div>
+              </div>
+
+              <!-- Central Gutter Shadow -->
+              <div class="gutter-shadow" aria-hidden="true"></div>
+
+              <!-- Glossy PVA Glue Bead SVG along inner margin of recto -->
+              <div class="glue-strip-wrap" aria-hidden="true">
+                <svg width="18" height="520" viewBox="0 0 18 520">
+                  <defs>
+                    <linearGradient id="glueGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                      <stop offset="0%" stop-color="#c9b489" stop-opacity="0.55" />
+                      <stop offset="40%" stop-color="#fffdf7" stop-opacity="0.96" />
+                      <stop offset="72%" stop-color="#eee4ce" stop-opacity="0.88" />
+                      <stop offset="100%" stop-color="#a89068" stop-opacity="0.4" />
+                    </linearGradient>
+                  </defs>
+                  <!-- Base wet paste ribbon -->
+                  <path
+                    id="glue-bead"
+                    d="M 7 34 L 7 486"
+                    stroke="url(#glueGrad)"
+                    stroke-width="7.5"
+                    stroke-linecap="round"
+                    fill="none"
+                  />
+                  <!-- Specular glossy highlight filament down center -->
+                  <path
+                    id="glue-shine"
+                    d="M 5.6 36 L 5.6 484"
+                    stroke="#ffffff"
+                    stroke-width="1.8"
+                    stroke-linecap="round"
+                    stroke-opacity="0.92"
+                    fill="none"
+                  />
+                </svg>
+              </div>
+
+              <!-- Burnished Joint Line after Bone Folder Crease -->
+              <div class="burnish-seam" id="burnish-seam" aria-hidden="true"></div>
+
+              <!-- Cast shadow beneath lifted engraved plate -->
+              <div class="plate-cast-shadow" id="plate-shadow" aria-hidden="true"></div>
+
+              <!-- THE TIPPED-IN ENGRAVED PLATE (Hinged in 3D along its left gutter edge!) -->
+              <article class="tipped-plate" id="tipped-plate" aria-label="Engraved copperplate illustration of an armillary sphere">
+                <div class="plate-mark">
+                  <svg class="plate-svg" viewBox="0 0 380 340" aria-hidden="true">
+                    <g fill="none" stroke="#261d15" stroke-linecap="round" stroke-linejoin="round">
+                      <!-- Outer double engraved dial border -->
+                      <circle cx="190" cy="170" r="144" stroke-width="1.5" />
+                      <circle cx="190" cy="170" r="136" stroke-width="0.7" />
+                      <circle cx="190" cy="170" r="118" stroke-width="1.1" stroke-dasharray="3 4" stroke-opacity="0.58" />
+
+                      <!-- Degree ticks generated cleanly by JS inside #dial-ticks -->
+                      <g id="dial-ticks" stroke-width="0.75"></g>
+
+                      <!-- Brass meridian & cardinal cross-hairs -->
+                      <line x1="190" y1="22" x2="190" y2="318" stroke-width="0.65" stroke-opacity="0.45" />
+                      <line x1="42" y1="170" x2="338" y2="170" stroke-width="0.65" stroke-opacity="0.45" />
+                      <line x1="88" y1="68" x2="292" y2="272" stroke-width="0.55" stroke-opacity="0.34" />
+                      <line x1="292" y1="68" x2="88" y2="272" stroke-width="0.55" stroke-opacity="0.34" />
+
+                      <!-- Armillary Sphere tilted elliptical brass bands -->
+                      <ellipse cx="190" cy="170" rx="108" ry="108" stroke-width="3.2" stroke="#2b2118" />
+                      <ellipse cx="190" cy="170" rx="108" ry="108" stroke-width="1.1" stroke="#b99352" />
+
+                      <ellipse cx="190" cy="170" rx="108" ry="38" transform="rotate(-23.5 190 170)" stroke-width="5.5" stroke="#2b2118" />
+                      <ellipse cx="190" cy="170" rx="108" ry="38" transform="rotate(-23.5 190 170)" stroke-width="2.2" stroke="#d4b474" />
+
+                      <ellipse cx="190" cy="170" rx="44" ry="108" transform="rotate(14 190 170)" stroke-width="2.4" stroke="#261d15" />
+                      <ellipse cx="190" cy="170" rx="74" ry="108" transform="rotate(-12 190 170)" stroke-width="1.4" stroke="#3c2f23" />
+                      <ellipse cx="190" cy="170" rx="108" ry="16" stroke-width="1.9" stroke="#8f2c21" />
+
+                      <!-- Equatorial polar axis needle -->
+                      <line x1="154" y1="54" x2="226" y2="286" stroke-width="2.2" stroke="#261d15" />
+                      <circle cx="154" cy="54" r="4.5" fill="#b99352" stroke="#261d15" stroke-width="1.1" />
+                      <circle cx="226" cy="286" r="4.5" fill="#b99352" stroke="#261d15" stroke-width="1.1" />
+
+                      <!-- Central etched Earth globe with meridian lines -->
+                      <circle cx="190" cy="170" r="24" fill="#e6d6b6" stroke="#261d15" stroke-width="1.6" />
+                      <ellipse cx="190" cy="170" rx="10" ry="24" stroke-width="0.7" />
+                      <ellipse cx="190" cy="170" rx="19" ry="24" stroke-width="0.65" />
+                      <line x1="166" y1="170" x2="214" y2="170" stroke-width="0.7" />
+                      <path d="M 171 158 Q 190 163 209 158 M 171 182 Q 190 177 209 182" stroke-width="0.65" />
+
+                      <!-- Orbiting small engraved Sun & Moon medallions -->
+                      <g transform="translate(274, 134)">
+                        <circle r="11" fill="#8f2c21" fill-opacity="0.9" stroke="#261d15" stroke-width="1" />
+                        <circle r="5" fill="#f7eed8" stroke="none" />
+                      </g>
+                      <g transform="translate(106, 204)">
+                        <circle r="8" fill="#2b2118" />
+                        <path d="M 1 -6 A 6 6 0 1 0 1 6 A 4.4 5.5 0 1 1 1 -6 Z" fill="#f4ecdc" stroke="none" />
+                      </g>
+
+                      <!-- Brass pedestal stand hints at bottom -->
+                      <path d="M 190 278 L 190 302 M 166 308 Q 190 298 214 308 M 160 314 L 220 314" stroke-width="1.8" />
+                    </g>
+
+                    <!-- Engraved Latin Callouts -->
+                    <g fill="#2b2219" font-family="var(--serif)" font-size="9.5" font-weight="600" letter-spacing="0.16em" text-anchor="middle" style="paint-order: stroke; stroke: #f5eee0; stroke-width: 4px; stroke-linejoin: round;">
+                      <text x="190" y="16">SEPTENTRIO</text>
+                      <text x="190" y="334">MERIDIES</text>
+                      <text x="19" y="173" transform="rotate(-90 19 173)">OCCIDENS</text>
+                      <text x="361" y="173" transform="rotate(90 361 173)">ORIENS</text>
+                      <text x="274" y="114" fill="#8f2c21" font-size="8.5">SOL</text>
+                      <text x="106" y="185" font-size="8.5">LVNA</text>
+                    </g>
+                  </svg>
+
+                  <div class="plate-caption">
+                    <span class="plate-fig">FIG. IV. — SPHÆRA ARMILLARIS</span>
+                    <span class="plate-sub">Copperplate · 1:1</span>
+                  </div>
+                </div>
+                <div class="plate-foot">
+                  <span>Tipped-In Cotton Rag · 160 gsm</span>
+                  <span>Pl. IV</span>
+                </div>
+              </article>
+            </div>
+          </div>
+
+          <!-- Animated Bookbinder's Tools Layer (Glue Brush + Ivory Bone Folder) -->
+          <svg class="tools-svg" viewBox="0 0 1044 556" aria-hidden="true">
+            <defs>
+              <linearGradient id="boneGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#e5dac2" />
+                <stop offset="38%" stop-color="#faf5ea" />
+                <stop offset="76%" stop-color="#eee4cd" />
+                <stop offset="100%" stop-color="#cbbba0" />
+              </linearGradient>
+              <linearGradient id="woodHandle" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#603626" />
+                <stop offset="45%" stop-color="#8b533b" />
+                <stop offset="100%" stop-color="#452417" />
+              </linearGradient>
+              <filter id="toolShadow" x="-25%" y="-25%" width="150%" height="150%">
+                <feDropShadow dx="6" dy="10" stdDeviation="6" flood-color="#14100b" flood-opacity="0.42" />
+              </filter>
+            </defs>
+
+            <!-- Brass-ferrule Paste Brush (angled rightward over bare recto, clear of text!) -->
+            <g id="glue-brush" filter="url(#toolShadow)">
+              <g transform="rotate(34)">
+                <!-- Wet bristles tip anchored at (0,0) -->
+                <path d="M -5 0 L 5 0 L 6 -16 L -6 -16 Z" fill="#f3ebd8" stroke="#6d563c" stroke-width="0.9" />
+                <line x1="-2" y1="-2" x2="-2" y2="-15" stroke="#cbbba0" stroke-width="0.7" />
+                <line x1="2" y1="-2" x2="2" y2="-15" stroke="#cbbba0" stroke-width="0.7" />
+                <!-- Brass ferrule -->
+                <rect x="-6.5" y="-36" width="13" height="20" rx="1" fill="#c39b56" stroke="#3c2a12" stroke-width="0.9" />
+                <line x1="-6.5" y1="-22" x2="6.5" y2="-22" stroke="#6e4e1c" stroke-width="0.9" />
+                <!-- Lacquered cedar handle -->
+                <path d="M -5.5 -36 L 5.5 -36 L 4 -152 C 4 -160 -4 -160 -4 -152 Z" fill="url(#woodHandle)" stroke="#2c170f" stroke-width="0.9" />
+              </g>
+            </g>
+
+            <!-- Sculpted Ivory Bone Folder (creases the gutter joint flat) -->
+            <g id="bone-folder" filter="url(#toolShadow)">
+              <g transform="rotate(-22)">
+                <!-- Tapered chamfered ivory blade anchored at rounded nose (0,0) -->
+                <path
+                  d="M -2 0 C -11 -10 -14 -30 -14 -52 L -13 -196 C -13 -214 13 -214 13 -196 L 14 -52 C 14 -30 11 -10 2 0 C 0.8 1.4 -0.8 1.4 -2 0 Z"
+                  fill="url(#boneGrad)"
+                  stroke="#7e6f56"
+                  stroke-width="1"
+                />
+                <!-- Center bevel ridge highlight -->
+                <line x1="0" y1="-10" x2="0" y2="-198" stroke="#fffdf7" stroke-width="1.6" stroke-opacity="0.82" />
+                <!-- Engraved brass-filled diamond maker's emblem -->
+                <polygon points="0,-168 4.5,-160 0,-152 -4.5,-160" fill="none" stroke="#8a7a60" stroke-width="0.9" />
+                <circle cx="0" cy="-160" r="1.4" fill="#8a7a60" />
+              </g>
+            </g>
+          </svg>
+        </section>
+
+        <footer class="bench-foot">
+          <p class="colophon-line" id="colophon-line">Adding one perfect page — draw paste along the gutter register.</p>
+          <div class="progress-wrap">
+            <span class="progress-label" id="pct-label">0%</span>
+            <div class="progress-rail">
+              <div class="progress-fill" id="progress-fill"></div>
+            </div>
+          </div>
+        </footer>
+      </div>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

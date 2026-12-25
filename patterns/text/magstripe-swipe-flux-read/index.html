@@ -1,0 +1,686 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Magstripe Swipe Flux Read</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --bg: #0b0d11;
+        --panel: #12161d;
+        --rule: rgba(242, 239, 231, 0.12);
+        --rule-strong: rgba(242, 239, 231, 0.24);
+        --ink: #f2efe7;
+        --muted: rgba(242, 239, 231, 0.56);
+        --cyan: #3de8ff;
+        --amber: #f0ad4e;
+        --emerald: #34f09a;
+        --brass: #c99b52;
+      }
+
+      body {
+        background: var(--bg);
+        color: var(--ink);
+        overflow-x: hidden;
+      }
+
+      .track {
+        position: relative;
+        height: 450vh;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+        background:
+          radial-gradient(900px 460px at 50% 62%, rgba(61, 232, 255, 0.06), transparent 65%),
+          radial-gradient(1200px 600px at 50% 0%, rgba(255, 255, 255, 0.03), transparent 55%),
+          var(--bg);
+      }
+
+      .grid-bg {
+        position: absolute;
+        inset: 0;
+        background-image:
+          linear-gradient(to right, rgba(242, 239, 231, 0.035) 1px, transparent 1px),
+          linear-gradient(to bottom, rgba(242, 239, 231, 0.035) 1px, transparent 1px);
+        background-size: 64px 64px;
+        mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.7), rgba(0, 0, 0, 0.25));
+        pointer-events: none;
+      }
+
+      .chrome {
+        position: relative;
+        z-index: 2;
+        height: 100%;
+        max-width: 1360px;
+        margin: 0 auto;
+        padding: 28px 48px 26px;
+        display: grid;
+        grid-template-rows: auto auto 1fr auto;
+        gap: 14px;
+      }
+
+      /* Top editorial bar */
+      .topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        border-bottom: 1px solid var(--rule);
+        padding-bottom: 14px;
+      }
+
+      .kicker {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+
+      .kicker .dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--brass);
+      }
+
+      .status-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 9px;
+        padding: 7px 14px;
+        border-radius: 999px;
+        border: 1px solid var(--rule-strong);
+        background: rgba(18, 22, 29, 0.88);
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--ink);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .status-chip .led {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--amber);
+        box-shadow: 0 0 8px rgba(240, 173, 78, 0.6);
+      }
+
+      /* Decoded headline area */
+      .decode-band {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding-top: 8px;
+        gap: 10px;
+      }
+
+      .decode-meta {
+        display: flex;
+        align-items: center;
+        gap: 20px;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: var(--muted);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .word-row {
+        position: relative;
+        display: grid;
+        grid-template-columns: repeat(7, minmax(0, 1fr));
+        gap: clamp(8px, 1.3vw, 20px);
+        width: min(940px, 100%);
+        padding: 14px 12px 12px;
+      }
+
+      .scan-line {
+        position: absolute;
+        top: 22px;
+        bottom: 18px;
+        left: 0;
+        width: 2px;
+        z-index: 0;
+        background: linear-gradient(to bottom, transparent, var(--cyan), var(--cyan), transparent);
+        box-shadow: 0 0 18px rgba(61, 232, 255, 0.85);
+        opacity: 0;
+        pointer-events: none;
+        transform: translateX(-50%);
+      }
+
+      .glyph-slot {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 0 10px;
+        border-bottom: 2px solid rgba(242, 239, 231, 0.14);
+        position: relative;
+      }
+
+      .bit-tag {
+        font: 600 10px / 1 var(--sans);
+        letter-spacing: 0.08em;
+        color: rgba(242, 239, 231, 0.34);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .glyph {
+        font: 800 clamp(3.4rem, 7.6vw, 6.8rem) / 0.88 var(--wide);
+        font-stretch: 112%;
+        letter-spacing: -0.02em;
+        color: rgba(242, 239, 231, 0.13);
+        text-align: center;
+        user-select: none;
+        height: 0.92em;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .glyph-slot .hex-tag {
+        font: 500 10px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        color: rgba(242, 239, 231, 0.25);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .decode-caption {
+        height: 18px;
+        font: 400 13px / 1.2 var(--serif);
+        letter-spacing: 0.02em;
+        color: var(--muted);
+      }
+
+      /* Reader deck & flux canvas */
+      .bench {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 16px;
+        min-height: 0;
+      }
+
+      .reader-arena {
+        position: relative;
+        width: 100%;
+        height: 196px;
+      }
+
+      /* Recessed track slot */
+      .slot-rail {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 122px;
+        height: 16px;
+        border-radius: 3px;
+        background: linear-gradient(to bottom, #040507, #10141a 55%, #1d222c);
+        border-top: 1px solid rgba(0, 0, 0, 0.9);
+        border-bottom: 1px solid rgba(242, 239, 231, 0.14);
+        box-shadow: inset 0 4px 10px rgba(0, 0, 0, 0.9);
+      }
+
+      .slot-scale {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 146px;
+        height: 14px;
+        background-image: repeating-linear-gradient(
+          to right,
+          rgba(242, 239, 231, 0.28) 0 1px,
+          transparent 1px 16px
+        );
+        opacity: 0.55;
+      }
+
+      /* Read head tower positioned at center */
+      .read-head-back {
+        position: absolute;
+        left: 50%;
+        top: 32px;
+        width: 146px;
+        height: 126px;
+        transform: translateX(-50%);
+        border-radius: 8px 8px 4px 4px;
+        background: linear-gradient(160deg, #1d222b 0%, #101319 100%);
+        border: 1px solid rgba(242, 239, 231, 0.16);
+        box-shadow: 0 22px 46px rgba(0, 0, 0, 0.65);
+        z-index: 1;
+      }
+
+      /* Keycard riding inside the slot */
+      .keycard {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 264px;
+        height: 160px;
+        border-radius: 12px;
+        background:
+          linear-gradient(135deg, rgba(255, 255, 255, 0.08) 0%, transparent 42%),
+          linear-gradient(145deg, #252932 0%, #14171d 65%, #0e1015 100%);
+        border: 1px solid rgba(201, 155, 82, 0.55);
+        box-shadow:
+          0 16px 32px rgba(0, 0, 0, 0.65),
+          inset 0 1px 0 rgba(255, 255, 255, 0.16);
+        overflow: hidden;
+        z-index: 3;
+        will-change: transform;
+      }
+
+      .card-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 15px 18px 0;
+      }
+
+      .card-brand {
+        font: 700 11px / 1 var(--wide);
+        font-stretch: 112%;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: var(--ink);
+      }
+
+      .card-chip {
+        width: 28px;
+        height: 20px;
+        border-radius: 4px;
+        border: 1px solid rgba(201, 155, 82, 0.72);
+        background: linear-gradient(135deg, rgba(201, 155, 82, 0.42), rgba(140, 96, 36, 0.22));
+      }
+
+      .card-mid {
+        padding: 16px 18px 0;
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+      }
+
+      .card-num {
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        color: rgba(242, 239, 231, 0.78);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .card-dir {
+        font: 600 9px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: var(--brass);
+      }
+
+      .card-stripe {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 18px;
+        height: 44px;
+        background: linear-gradient(
+          to bottom,
+          #2c1f1a 0%,
+          #473228 24%,
+          #32231c 56%,
+          #1f1511 100%
+        );
+        border-top: 1px solid rgba(240, 173, 78, 0.26);
+        border-bottom: 1px solid rgba(0, 0, 0, 0.7);
+        overflow: hidden;
+      }
+
+      .stripe-domains {
+        position: absolute;
+        inset: 0;
+        background-image: repeating-linear-gradient(
+          to right,
+          rgba(255, 220, 168, 0.16) 0 2px,
+          transparent 2px 5px,
+          rgba(61, 232, 255, 0.11) 5px 6px,
+          transparent 6px 11px
+        );
+      }
+
+      .stripe-sheen {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(
+          to right,
+          transparent 0%,
+          rgba(61, 232, 255, 0.0) 35%,
+          rgba(61, 232, 255, 0.52) 50%,
+          rgba(240, 173, 78, 0.0) 65%,
+          transparent 100%
+        );
+        opacity: 0;
+        will-change: transform, opacity;
+      }
+
+      /* Front jaw of read head clamps over lower stripe edge */
+      .read-head-front {
+        position: absolute;
+        left: 50%;
+        top: 108px;
+        width: 112px;
+        height: 70px;
+        transform: translateX(-50%);
+        border-radius: 6px;
+        background: linear-gradient(180deg, #2a313e 0%, #171b23 48%, #101319 100%);
+        border: 1px solid rgba(242, 239, 231, 0.24);
+        box-shadow:
+          0 16px 30px rgba(0, 0, 0, 0.7),
+          inset 0 1px 0 rgba(255, 255, 255, 0.22);
+        z-index: 4;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: space-between;
+        padding: 9px 12px 10px;
+      }
+
+      .head-gap-slit {
+        width: 4px;
+        height: 22px;
+        border-radius: 2px;
+        background: var(--cyan);
+        box-shadow: 0 0 14px rgba(61, 232, 255, 0.9);
+        opacity: 0.25;
+      }
+
+      .head-label-row {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font: 600 9px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        color: rgba(242, 239, 231, 0.72);
+      }
+
+      .head-led {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--amber);
+        box-shadow: 0 0 8px rgba(240, 173, 78, 0.75);
+      }
+
+      .head-screw {
+        position: absolute;
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        border: 1px solid rgba(242, 239, 231, 0.25);
+        background: #0d0f14;
+      }
+      .head-screw.tl { top: 8px; left: 8px; }
+      .head-screw.tr { top: 8px; right: 8px; }
+
+      .flux-glow {
+        position: absolute;
+        left: 50%;
+        top: 118px;
+        width: 220px;
+        height: 60px;
+        transform: translate(-50%, -50%);
+        background: radial-gradient(ellipse at center, rgba(61, 232, 255, 0.55), rgba(240, 173, 78, 0.16) 45%, transparent 72%);
+        opacity: 0;
+        pointer-events: none;
+        z-index: 5;
+      }
+
+      .rest-guide {
+        position: absolute;
+        top: 168px;
+        font: 500 10px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: rgba(242, 239, 231, 0.4);
+      }
+      .rest-guide.left { left: 10px; }
+      .rest-guide.right { right: 10px; }
+      .rest-guide.mid { left: 50%; transform: translateX(-50%); color: rgba(61, 232, 255, 0.72); top: 12px; }
+
+      /* Oscilloscope canvas */
+      .scope-wrap {
+        position: relative;
+        width: 100%;
+        height: 156px;
+        border-radius: 10px;
+        border: 1px solid var(--rule);
+        background: rgba(8, 10, 14, 0.85);
+        overflow: hidden;
+      }
+
+      .scope-label {
+        position: absolute;
+        top: 10px;
+        left: 14px;
+        font: 600 10px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: rgba(242, 239, 231, 0.5);
+        z-index: 2;
+      }
+
+      .scope-legend {
+        position: absolute;
+        top: 10px;
+        right: 14px;
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        font: 500 10px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: rgba(242, 239, 231, 0.56);
+        z-index: 2;
+      }
+
+      .scope-legend span {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .sw-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 2px;
+      }
+
+      canvas#flux-canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+
+      /* Footer telemetry strip */
+      .bottombar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        border-top: 1px solid var(--rule);
+        padding-top: 12px;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--muted);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .metrics {
+        display: flex;
+        align-items: center;
+        gap: 28px;
+      }
+
+      .metrics strong {
+        color: var(--ink);
+        font-weight: 600;
+        margin-left: 6px;
+      }
+
+      .scroll-hint {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .progress-track {
+        width: 96px;
+        height: 2px;
+        background: rgba(242, 239, 231, 0.14);
+        position: relative;
+        overflow: hidden;
+      }
+      .progress-fill {
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 0%;
+        background: var(--cyan);
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .track { height: 100vh; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="track" id="track">
+      <section class="stage" aria-label="Magnetic stripe swipe decoding sequence">
+        <div class="grid-bg"></div>
+        <div class="chrome">
+          <header class="topbar">
+            <div class="kicker">
+              <span class="dot"></span>
+              <span>Magnetic Stripe · ISO/IEC 7811-2</span>
+              <span>High-Coercivity 2750 Oe</span>
+            </div>
+            <div class="status-chip" id="status-chip">
+              <span class="led" id="status-led"></span>
+              <span id="status-text">Standby · Card Parked</span>
+            </div>
+          </header>
+
+          <div class="decode-band">
+            <div class="decode-meta">
+              <span>Track 02 · F2F Biphase Decode</span>
+              <span>7-Bit Odd Parity</span>
+              <span id="parity-badge">LRC Pending</span>
+            </div>
+            <div class="word-row" id="word-row">
+              <div class="scan-line" id="scan-line"></div>
+            </div>
+            <div class="decode-caption" id="decode-caption">
+              Iron-oxide domains rest unaligned to the pickup coil until the stripe crosses the head gap.
+            </div>
+          </div>
+
+          <div class="bench">
+            <div class="reader-arena" id="reader-arena">
+              <div class="rest-guide mid">Read Head Gap · 0.25 mm</div>
+              <div class="rest-guide left">Insert Left</div>
+              <div class="rest-guide right">Exit Right</div>
+
+              <div class="read-head-back">
+                <span class="head-screw tl"></span>
+                <span class="head-screw tr"></span>
+              </div>
+
+              <div class="slot-rail"></div>
+              <div class="slot-scale"></div>
+
+              <div class="keycard" id="keycard">
+                <div class="card-top">
+                  <span class="card-brand">Vault Nine</span>
+                  <span class="card-chip"></span>
+                </div>
+                <div class="card-mid">
+                  <span class="card-num">4402 — 8819 — 07</span>
+                  <span class="card-dir">Swipe →</span>
+                </div>
+                <div class="card-stripe">
+                  <div class="stripe-domains"></div>
+                  <div class="stripe-sheen" id="stripe-sheen"></div>
+                </div>
+              </div>
+
+              <div class="flux-glow" id="flux-glow"></div>
+
+              <div class="read-head-front">
+                <div class="head-gap-slit" id="head-gap"></div>
+                <div class="head-label-row">
+                  <span>F2F-R2</span>
+                  <span class="head-led" id="head-led"></span>
+                </div>
+              </div>
+            </div>
+
+            <div class="scope-wrap">
+              <div class="scope-label">Flux Reversal Trace · Differential Head Voltage</div>
+              <div class="scope-legend">
+                <span><i class="sw-dot" style="background:#f0ad4e"></i>Flux Spike</span>
+                <span><i class="sw-dot" style="background:#3de8ff"></i>Decoded Bit</span>
+                <span><i class="sw-dot" style="background:#34f09a"></i>Parity Lock</span>
+              </div>
+              <canvas id="flux-canvas"></canvas>
+            </div>
+          </div>
+
+          <footer class="bottombar">
+            <div class="metrics">
+              <span>Flux Flips <strong id="m-flips">00 / 76</strong></span>
+              <span>Head Speed <strong id="m-speed">0.0 ips</strong></span>
+              <span>Peak Signal <strong id="m-mv">0.0 mV</strong></span>
+            </div>
+            <div class="scroll-hint">
+              <span>Swipe Progress</span>
+              <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+            </div>
+          </footer>
+        </div>
+      </section>
+    </div>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

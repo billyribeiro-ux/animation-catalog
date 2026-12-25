@@ -1,0 +1,728 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Addresses as Routing</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --newsprint: #e8e1d2;
+        --newsprint-deep: #d9cfba;
+        --cabinet: #2d231c;
+        --cabinet-rim: #4e3b2e;
+        --bay-dark: #182120;
+        --bay-lit: #26312d;
+        --brass: #c9a156;
+        --brass-pale: #ebd092;
+        --vermilion: #d13b26;
+        --cobalt: #235089;
+        --forest: #2f6045;
+        --ink-dark: #1e1915;
+        --ink-soft: #5b5045;
+      }
+
+      html,
+      body {
+        background: var(--newsprint);
+        color: var(--ink-dark);
+      }
+
+      .track {
+        height: 450vh;
+        position: relative;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        background:
+          linear-gradient(180deg, #efe9dc 0%, #e6dfd0 62%, #d8ceb8 100%);
+      }
+
+      /* Subtle architectural drafting grid */
+      .stage::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background-image:
+          linear-gradient(rgba(30, 25, 21, 0.04) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(30, 25, 21, 0.04) 1px, transparent 1px);
+        background-size: 48px 48px;
+        pointer-events: none;
+      }
+
+      .masthead {
+        position: absolute;
+        top: 22px;
+        left: 48px;
+        right: 48px;
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 24px;
+        z-index: 4;
+        pointer-events: none;
+      }
+
+      .kicker {
+        font-family: var(--sans);
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--vermilion);
+        margin: 0 0 4px;
+      }
+
+      .headline {
+        font-family: var(--wide);
+        font-weight: 800;
+        font-stretch: 110%;
+        font-size: clamp(26px, 3vw, 40px);
+        line-height: 1.02;
+        letter-spacing: -0.02em;
+        color: var(--ink-dark);
+        margin: 0;
+      }
+
+      .subline {
+        font-family: var(--sans);
+        font-size: 13px;
+        color: var(--ink-soft);
+        margin: 5px 0 0;
+      }
+
+      .counters {
+        display: flex;
+        gap: 8px;
+        flex-shrink: 0;
+      }
+
+      .flap {
+        background: #1b2221;
+        color: #f4eee2;
+        padding: 9px 14px;
+        border-radius: 2px;
+        border-bottom: 2px solid #0e1312;
+        min-width: 96px;
+        box-shadow: 0 3px 10px rgba(20, 16, 12, 0.14);
+      }
+
+      .flap-route {
+        min-width: 176px;
+      }
+
+      .flap-label {
+        display: block;
+        font-family: var(--sans);
+        font-size: 9px;
+        font-weight: 700;
+        letter-spacing: 0.15em;
+        text-transform: uppercase;
+        color: rgba(235, 208, 146, 0.72);
+        margin-bottom: 4px;
+      }
+
+      .flap-val {
+        display: block;
+        font-family: var(--wide);
+        font-size: 19px;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        line-height: 1.08;
+      }
+
+      .flap-route .flap-val {
+        font-size: 13px;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: #ff9c8a;
+        padding-top: 4px;
+        white-space: nowrap;
+      }
+
+      /* Pigeon-hole Sorting Cabinet */
+      .cabinet {
+        position: absolute;
+        top: 120px;
+        left: 48px;
+        right: 48px;
+        height: calc(100vh - 376px);
+        min-height: 220px;
+        max-height: 360px;
+        background: linear-gradient(180deg, #3c2e24 0%, #2b2019 100%);
+        border: 3px solid #201712;
+        border-radius: 3px;
+        padding: 12px;
+        box-shadow:
+          0 16px 32px rgba(24, 18, 12, 0.22),
+          inset 0 1px 0 rgba(255, 232, 198, 0.14);
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        grid-template-rows: repeat(3, minmax(0, 1fr));
+        gap: 10px;
+        z-index: 2;
+      }
+
+      .bay {
+        position: relative;
+        background: var(--bay-dark);
+        border: 1.5px solid #4a3a2d;
+        border-radius: 2px;
+        box-shadow: inset 0 10px 20px rgba(0, 0, 0, 0.55);
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        transition: border-color 120ms linear, box-shadow 120ms linear, background 120ms linear;
+      }
+
+      .bay.is-sorted {
+        background: var(--bay-lit);
+        border-color: var(--brass);
+        box-shadow:
+          inset 0 8px 18px rgba(0, 0, 0, 0.42),
+          0 0 0 1px rgba(201, 161, 86, 0.32);
+      }
+
+      .bay.is-active {
+        background: #2f2320;
+        border-color: var(--vermilion);
+        box-shadow:
+          inset 0 8px 18px rgba(0, 0, 0, 0.35),
+          0 0 0 2px rgba(209, 59, 38, 0.72),
+          0 0 22px rgba(209, 59, 38, 0.36);
+      }
+
+      .bay-plate {
+        height: 26px;
+        padding: 0 9px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        background: #232c2b;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        flex-shrink: 0;
+        transition: background 120ms linear, color 120ms linear;
+      }
+
+      .bay.is-sorted .bay-plate {
+        background: linear-gradient(180deg, #e5c989 0%, #c49b4e 100%);
+        border-bottom-color: #7c5c22;
+      }
+
+      .bay.is-active .bay-plate {
+        background: var(--vermilion);
+        border-bottom-color: #8f2213;
+      }
+
+      .bay-town-wrap {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        min-width: 0;
+      }
+
+      .bay-lamp {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #3b4644;
+        flex-shrink: 0;
+        border: 1px solid rgba(0, 0, 0, 0.35);
+      }
+
+      .bay.is-sorted .bay-lamp {
+        background: #285d38;
+        box-shadow: 0 0 5px rgba(40, 93, 56, 0.55);
+      }
+
+      .bay.is-active .bay-lamp {
+        background: #fff4d8;
+        box-shadow: 0 0 8px rgba(255, 244, 216, 0.95);
+      }
+
+      .bay-town {
+        font-family: var(--wide);
+        font-size: 11px;
+        font-weight: 800;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: rgba(236, 228, 214, 0.52);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .bay.is-sorted .bay-town {
+        color: #1c140d;
+      }
+
+      .bay.is-active .bay-town {
+        color: #fffaf0;
+      }
+
+      .bay-code {
+        font-family: var(--sans);
+        font-size: 9.5px;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        font-variant-numeric: tabular-nums;
+        color: rgba(226, 216, 198, 0.38);
+        flex-shrink: 0;
+      }
+
+      .bay.is-sorted .bay-code {
+        color: rgba(28, 20, 13, 0.78);
+      }
+
+      .bay.is-active .bay-code {
+        color: rgba(255, 244, 228, 0.92);
+      }
+
+      .bay-slot {
+        flex: 1;
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .bay-shelf {
+        position: absolute;
+        left: 10px;
+        right: 10px;
+        bottom: 10px;
+        height: 2px;
+        background: rgba(255, 240, 210, 0.08);
+      }
+
+      /* Conveyor Belt Track */
+      .conveyor {
+        position: absolute;
+        left: 48px;
+        right: 48px;
+        bottom: 84px;
+        height: 114px;
+        display: flex;
+        align-items: stretch;
+        z-index: 2;
+      }
+
+      .roller {
+        width: 24px;
+        background: linear-gradient(90deg, #4b504e 0%, #9ea5a1 45%, #555b58 100%);
+        border: 2px solid #1d2120;
+        border-radius: 10px;
+        box-shadow: 0 8px 18px rgba(18, 16, 14, 0.25);
+        flex-shrink: 0;
+        z-index: 2;
+      }
+
+      .belt-frame {
+        flex: 1;
+        position: relative;
+        margin: 8px -4px;
+        background: #232a29;
+        border-top: 5px solid #404744;
+        border-bottom: 6px solid #161b1a;
+        overflow: visible;
+        box-shadow: 0 12px 24px rgba(18, 16, 14, 0.22);
+      }
+
+      .belt-slats {
+        position: absolute;
+        inset: 0;
+        background-image: repeating-linear-gradient(
+          90deg,
+          transparent 0,
+          transparent 34px,
+          rgba(255, 244, 224, 0.07) 34px,
+          rgba(255, 244, 224, 0.07) 37px
+        );
+        background-size: 37px 100%;
+      }
+
+      .belt-guide {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 50%;
+        height: 1px;
+        background: repeating-linear-gradient(
+          90deg,
+          rgba(235, 208, 146, 0.26) 0,
+          rgba(235, 208, 146, 0.26) 14px,
+          transparent 14px,
+          transparent 26px
+        );
+        transform: translateY(-50%);
+      }
+
+      .belt-stencil {
+        position: absolute;
+        left: 16px;
+        bottom: -20px;
+        font-family: var(--sans);
+        font-size: 9px;
+        font-weight: 700;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: rgba(30, 25, 21, 0.42);
+      }
+
+      /* SVG Arc Overlay */
+      .arc-layer {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        z-index: 3;
+      }
+
+      /* Floating Envelope Cards Layer */
+      .mail-layer {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        z-index: 5;
+      }
+
+      .envelope {
+        position: absolute;
+        width: 84px;
+        height: 64px;
+        left: 0;
+        top: 0;
+        transform-origin: center center;
+        border-radius: 2px;
+        padding: 6px 6px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        box-shadow: 0 4px 10px rgba(15, 14, 12, 0.28);
+        border: 1px solid rgba(30, 24, 18, 0.24);
+        will-change: transform;
+        overflow: hidden;
+      }
+
+      .envelope.paper-ivory {
+        background: #fbf7ed;
+      }
+      .envelope.paper-manila {
+        background: #f2e1b8;
+      }
+      .envelope.paper-air {
+        background: #edf3f8;
+      }
+      .envelope.paper-air::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 4px;
+        background: repeating-linear-gradient(
+          -45deg,
+          #d13b26 0 7px,
+          #fbf7ed 7px 12px,
+          #235089 12px 19px,
+          #fbf7ed 19px 24px
+        );
+      }
+
+      .envelope.is-flying {
+        box-shadow: 0 18px 28px rgba(15, 12, 8, 0.34), 0 0 0 1.5px var(--vermilion);
+      }
+
+      .env-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 6px;
+        margin-top: 2px;
+      }
+
+      .env-code {
+        font-family: var(--sans);
+        font-size: 8.5px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        color: var(--ink-soft);
+        background: rgba(30, 25, 21, 0.06);
+        padding: 1px 4px;
+        border-radius: 1px;
+      }
+
+      .env-stamp {
+        width: 17px;
+        height: 20px;
+        border: 1px dashed rgba(255, 255, 255, 0.7);
+        border-radius: 1px;
+        flex-shrink: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-family: var(--sans);
+        font-size: 6px;
+        font-weight: 700;
+        color: #fff;
+      }
+
+      .env-addr {
+        border-top: 1px solid rgba(30, 25, 21, 0.12);
+        padding-top: 4px;
+      }
+
+      .env-town {
+        display: block;
+        font-family: var(--wide);
+        font-size: 9.5px;
+        font-weight: 800;
+        letter-spacing: 0.02em;
+        color: var(--ink-dark);
+        line-height: 1.05;
+        white-space: nowrap;
+      }
+
+      .envelope.is-flying .env-town {
+        color: var(--vermilion);
+      }
+
+      .env-line {
+        display: block;
+        height: 2px;
+        background: rgba(30, 25, 21, 0.18);
+        margin-top: 3px;
+        width: 68%;
+      }
+
+      .env-postmark {
+        position: absolute;
+        right: 26px;
+        top: 12px;
+        width: 24px;
+        height: 12px;
+        border-top: 1px solid rgba(30, 25, 21, 0.25);
+        border-bottom: 1px solid rgba(30, 25, 21, 0.25);
+        opacity: 0.6;
+        transform: rotate(-8deg);
+      }
+
+      /* Bottom Ledger Bar */
+      .ledger {
+        position: absolute;
+        left: 48px;
+        right: 48px;
+        bottom: 22px;
+        height: 44px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 24px;
+        border-top: 1px solid rgba(30, 25, 21, 0.16);
+        z-index: 4;
+        pointer-events: none;
+      }
+
+      .legend {
+        display: flex;
+        gap: 16px;
+        align-items: center;
+        font-family: var(--sans);
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--ink-soft);
+      }
+
+      .legend-item {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .swatch {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+      }
+
+      .ticks {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        max-width: 440px;
+      }
+
+      .tick {
+        flex: 1;
+        height: 5px;
+        background: rgba(30, 25, 21, 0.14);
+        border-radius: 1px;
+        transition: background 120ms linear;
+      }
+
+      .tick.is-active {
+        background: var(--vermilion);
+      }
+
+      .tick.is-done {
+        background: #2f6045;
+      }
+
+      .dispatch-tag {
+        font-family: var(--wide);
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--ink-dark);
+        font-variant-numeric: tabular-nums;
+      }
+
+      @media (max-width: 720px) {
+        .masthead {
+          left: 14px;
+          right: 14px;
+          top: 12px;
+        }
+        .subline,
+        .counters,
+        .legend,
+        .dispatch-tag {
+          display: none;
+        }
+        .cabinet {
+          left: 14px;
+          right: 14px;
+          top: 56px;
+          height: calc(100vh - 130px);
+          min-height: 110px;
+          padding: 6px;
+          gap: 5px;
+        }
+        .bay-plate {
+          height: 16px;
+          padding: 0 4px;
+        }
+        .bay-town {
+          font-size: 7px;
+        }
+        .bay-code {
+          display: none;
+        }
+        .conveyor {
+          left: 14px;
+          right: 14px;
+          bottom: 20px;
+          height: 44px;
+        }
+        .envelope {
+          width: 46px;
+          height: 28px;
+          padding: 2px 3px;
+        }
+        .env-top,
+        .env-line,
+        .env-postmark {
+          display: none;
+        }
+        .env-town {
+          font-size: 5.5px;
+        }
+        .ledger {
+          left: 14px;
+          right: 14px;
+          bottom: 4px;
+          height: 14px;
+          border: 0;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="track" aria-label="Scrollable mail sorting office">
+      <section class="stage" id="stage">
+        <header class="masthead">
+          <div>
+            <p class="kicker">Central Mail Exchange &middot; Night Shift 04</p>
+            <h1 class="headline">Addresses as Routing</h1>
+            <p class="subline">Each town line flicks its envelope off the moving belt and illuminates its destination bay.</p>
+          </div>
+          <div class="counters">
+            <div class="flap flap-route">
+              <span class="flap-label">Active Route</span>
+              <span class="flap-val" id="route-val">Full Conveyor</span>
+            </div>
+            <div class="flap">
+              <span class="flap-label">On Belt</span>
+              <span class="flap-val" id="belt-val">12</span>
+            </div>
+            <div class="flap">
+              <span class="flap-label">Sorted</span>
+              <span class="flap-val" id="sorted-val">0 / 12</span>
+            </div>
+          </div>
+        </header>
+
+        <div class="cabinet" id="cabinet" aria-label="Destination pigeon-hole bays"></div>
+
+        <div class="conveyor" aria-label="Incoming mail conveyor belt">
+          <div class="roller"></div>
+          <div class="belt-frame" id="belt-frame">
+            <div class="belt-slats" id="belt-slats"></div>
+            <div class="belt-guide"></div>
+            <span class="belt-stencil">INBOUND SORTING BELT &rarr; DISPATCH WALL</span>
+          </div>
+          <div class="roller"></div>
+        </div>
+
+        <svg class="arc-layer" id="arc-layer" aria-hidden="true"></svg>
+        <div class="mail-layer" id="mail-layer" aria-label="Addressed envelopes in transit"></div>
+
+        <footer class="ledger">
+          <div class="legend">
+            <span class="legend-item"><span class="swatch" style="background: #5b5045;"></span>Queued</span>
+            <span class="legend-item"><span class="swatch" style="background: #d13b26;"></span>In Flight</span>
+            <span class="legend-item"><span class="swatch" style="background: #2f6045;"></span>Bay Filed</span>
+          </div>
+          <div class="ticks" id="ticks"></div>
+          <div class="dispatch-tag" id="dispatch-tag">BAY STATUS &middot; 00%</div>
+        </footer>
+      </section>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

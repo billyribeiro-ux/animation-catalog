@@ -1,0 +1,629 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Dymo Emboss Label Wheel</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --walnut-deep: #15110d;
+        --walnut-mid: #231b14;
+        --walnut-grain: rgba(255, 224, 185, 0.032);
+        --tape-red: #b5261d;
+        --tape-red-hi: #d84336;
+        --tape-red-lo: #76140e;
+        --brass: #c9a66b;
+        --ivory: #f2ebe0;
+        --muted: #b0a393;
+        --crate-hi: #b58958;
+        --crate-mid: #8e673d;
+        --crate-lo: #634424;
+      }
+
+      html,
+      body {
+        background: var(--walnut-deep);
+        color: var(--ivory);
+        overflow-x: clip;
+      }
+
+      .track {
+        position: relative;
+        height: 450vh;
+        width: 100%;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        background:
+          radial-gradient(ellipse 85% 68% at 52% 44%, #2d2219 0%, #1c1510 56%, #110d0a 100%);
+      }
+
+      .bench-grain {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        opacity: 0.55;
+        background-image:
+          repeating-linear-gradient(
+            180deg,
+            transparent 0px,
+            transparent 22px,
+            var(--walnut-grain) 23px,
+            transparent 24px
+          ),
+          repeating-linear-gradient(
+            180deg,
+            transparent 0px,
+            transparent 61px,
+            rgba(0, 0, 0, 0.16) 62px,
+            transparent 64px
+          );
+      }
+
+      .header {
+        position: absolute;
+        top: clamp(22px, 4.2vh, 42px);
+        left: clamp(24px, 4.2vw, 56px);
+        max-width: min(500px, 56vw);
+        z-index: 20;
+        pointer-events: none;
+      }
+
+      .eyebrow {
+        font-family: var(--wide);
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: var(--brass);
+        margin: 0 0 8px;
+      }
+
+      .title {
+        font-family: var(--wide);
+        font-weight: 700;
+        font-stretch: 108%;
+        font-size: clamp(24px, 3.2vw, 42px);
+        line-height: 1.02;
+        letter-spacing: -0.025em;
+        color: var(--ivory);
+        margin: 0 0 8px;
+      }
+
+      .subtitle {
+        font-family: var(--sans);
+        font-size: clamp(12px, 1.05vw, 14px);
+        line-height: 1.45;
+        color: var(--muted);
+        margin: 0;
+      }
+
+      .hud {
+        position: absolute;
+        top: clamp(22px, 4.2vh, 42px);
+        right: clamp(24px, 4.2vw, 56px);
+        z-index: 20;
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        padding: 10px 14px;
+        border-radius: 6px;
+        background: rgba(17, 13, 10, 0.72);
+        border: 1px solid rgba(201, 166, 107, 0.26);
+        font-variant-numeric: tabular-nums;
+        backdrop-filter: blur(8px);
+      }
+
+      .hud-cell {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        min-width: 54px;
+      }
+
+      .hud-cell + .hud-cell {
+        border-left: 1px solid rgba(242, 235, 224, 0.14);
+        padding-left: 14px;
+      }
+
+      .hud-label {
+        font-size: 9px;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+
+      .hud-val {
+        font-family: var(--wide);
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--ivory);
+      }
+
+      .hud-val--accent {
+        color: #f06c5b;
+      }
+
+      .scene-svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+
+      .scroll-hint {
+        position: absolute;
+        bottom: clamp(16px, 3vh, 28px);
+        left: clamp(24px, 4.2vw, 56px);
+        right: clamp(24px, 4.2vw, 56px);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        z-index: 20;
+        pointer-events: none;
+        font-size: 10px;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: rgba(242, 235, 224, 0.45);
+      }
+
+      .progress-track {
+        width: min(220px, 30vw);
+        height: 2px;
+        background: rgba(242, 235, 224, 0.14);
+        position: relative;
+        overflow: hidden;
+      }
+
+      .progress-fill {
+        position: absolute;
+        inset: 0;
+        background: var(--brass);
+        transform-origin: left center;
+        transform: scaleX(0);
+      }
+
+      .emboss-glyph {
+        font-family: var(--wide);
+        font-weight: 700;
+        font-stretch: 92%;
+        font-size: 38px;
+        text-anchor: middle;
+        dominant-baseline: central;
+        letter-spacing: 0.02em;
+      }
+
+      @media (max-width: 640px) {
+        .hud {
+          display: none;
+        }
+        .header {
+          max-width: 88vw;
+        }
+        .subtitle {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="track" id="track">
+      <div class="stage" id="stage">
+        <div class="bench-grain"></div>
+
+        <header class="header">
+          <p class="eyebrow">Embosser · No. 104 · 9 mm Vinyl</p>
+          <h1 class="title">Click-Wheel Type</h1>
+          <p class="subtitle">
+            Each detent advances the rotary die and punches a raised letter into glossy crimson
+            tape before the finished strip presses onto the crate rail.
+          </p>
+        </header>
+
+        <aside class="hud" aria-label="Embosser telemetry">
+          <div class="hud-cell">
+            <span class="hud-label">Die</span>
+            <span class="hud-val" id="hud-char">·</span>
+          </div>
+          <div class="hud-cell">
+            <span class="hud-label">Punched</span>
+            <span class="hud-val" id="hud-step">0 / 9</span>
+          </div>
+          <div class="hud-cell">
+            <span class="hud-label">Feed</span>
+            <span class="hud-val" id="hud-len">0 mm</span>
+          </div>
+          <div class="hud-cell">
+            <span class="hud-label">State</span>
+            <span class="hud-val hud-val--accent" id="hud-phase">Loaded</span>
+          </div>
+        </aside>
+
+        <svg
+          class="scene-svg"
+          id="scene"
+          viewBox="0 0 1280 720"
+          preserveAspectRatio="xMidYMid meet"
+          role="img"
+          aria-label="Rotary label maker punching OPTICS-04 into glossy red vinyl tape and applying it to a wooden crate edge"
+        >
+          <defs>
+            <!-- Glossy crimson vinyl tape gradient -->
+            <linearGradient id="tapeBody" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#e35344" />
+              <stop offset="14%" stop-color="#c62e23" />
+              <stop offset="48%" stop-color="#a82017" />
+              <stop offset="86%" stop-color="#8b1710" />
+              <stop offset="100%" stop-color="#610e09" />
+            </linearGradient>
+
+            <linearGradient id="tapeGloss" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="rgba(255,255,255,0.48)" />
+              <stop offset="55%" stop-color="rgba(255,255,255,0.12)" />
+              <stop offset="100%" stop-color="rgba(255,255,255,0)" />
+            </linearGradient>
+
+            <linearGradient id="glossSweep" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="rgba(255,255,255,0)" />
+              <stop offset="45%" stop-color="rgba(255,255,255,0.52)" />
+              <stop offset="55%" stop-color="rgba(255,255,255,0.68)" />
+              <stop offset="100%" stop-color="rgba(255,255,255,0)" />
+            </linearGradient>
+
+            <!-- Die-cast wheel & metal gradients -->
+            <radialGradient id="wheelOuter" cx="38%" cy="32%" r="68%">
+              <stop offset="0%" stop-color="#4e4945" />
+              <stop offset="52%" stop-color="#272422" />
+              <stop offset="100%" stop-color="#141210" />
+            </radialGradient>
+
+            <radialGradient id="wheelFace" cx="42%" cy="36%" r="66%">
+              <stop offset="0%" stop-color="#3c3733" />
+              <stop offset="70%" stop-color="#1f1c1a" />
+              <stop offset="100%" stop-color="#110f0e" />
+            </radialGradient>
+
+            <radialGradient id="chromeCap" cx="35%" cy="30%" r="72%">
+              <stop offset="0%" stop-color="#f5efe6" />
+              <stop offset="40%" stop-color="#bab2a6" />
+              <stop offset="78%" stop-color="#6e675e" />
+              <stop offset="100%" stop-color="#3d3832" />
+            </radialGradient>
+
+            <linearGradient id="armMetal" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#d4cdc1" />
+              <stop offset="45%" stop-color="#878077" />
+              <stop offset="100%" stop-color="#3e3934" />
+            </linearGradient>
+
+            <linearGradient id="bodyHousing" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#3b3530" />
+              <stop offset="55%" stop-color="#221e1b" />
+              <stop offset="100%" stop-color="#12100e" />
+            </linearGradient>
+
+            <!-- Wooden shipping crate gradients -->
+            <linearGradient id="woodTopRail" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#c99c68" />
+              <stop offset="12%" stop-color="#b48551" />
+              <stop offset="85%" stop-color="#8c6236" />
+              <stop offset="100%" stop-color="#5e3e1e" />
+            </linearGradient>
+
+            <linearGradient id="woodSlatA" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#a2784a" />
+              <stop offset="100%" stop-color="#76522e" />
+            </linearGradient>
+
+            <linearGradient id="woodSlatB" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#946c42" />
+              <stop offset="100%" stop-color="#674626" />
+            </linearGradient>
+
+            <linearGradient id="woodBevel" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#dfb784" />
+              <stop offset="100%" stop-color="#9e7344" />
+            </linearGradient>
+
+            <linearGradient id="brassBracket" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#ebd09a" />
+              <stop offset="48%" stop-color="#b68d4b" />
+              <stop offset="100%" stop-color="#6f5023" />
+            </linearGradient>
+
+            <filter id="tapeShadow" x="-12%" y="-35%" width="124%" height="200%">
+              <feDropShadow dx="0" dy="14" stdDeviation="12" flood-color="#000" flood-opacity="0.58" />
+            </filter>
+
+            <filter id="apparatusShadow" x="-20%" y="-20%" width="140%" height="150%">
+              <feDropShadow dx="0" dy="22" stdDeviation="20" flood-color="#000" flood-opacity="0.65" />
+            </filter>
+
+            <filter id="hammerGlow" x="-60%" y="-60%" width="220%" height="220%">
+              <feGaussianBlur stdDeviation="7" result="blur" />
+              <feMerge>
+                <feMergeNode in="blur" />
+                <feMergeNode in="SourceGraphic" />
+              </feMerge>
+            </filter>
+
+            <clipPath id="tapeStripClip">
+              <rect id="tape-clip-rect" x="0" y="-36" width="602" height="72" rx="4" />
+            </clipPath>
+          </defs>
+
+          <!-- Background workbench subtle drafting ticks -->
+          <g id="bench-marks" opacity="0.28" stroke="#c9a66b" stroke-width="1">
+            <line x1="80" y1="538" x2="1200" y2="538" stroke-dasharray="4 10" />
+            <line x1="160" y1="530" x2="160" y2="546" />
+            <line x1="640" y1="530" x2="640" y2="546" />
+            <line x1="1120" y1="530" x2="1120" y2="546" />
+          </g>
+
+          <!-- WOODEN SHIPPING CRATE (rises into hero frame as tape applies) -->
+          <g id="crate-group" transform="translate(640, 628)">
+            <!-- Ambient grounded drop shadow -->
+            <ellipse cx="0" cy="195" rx="485" ry="30" fill="#000" opacity="0.48" />
+
+            <!-- Top horizontal bevelled ledge (crate rim where the tape lands) -->
+            <polygon points="-446,-82 446,-82 466,-56 -466,-56" fill="url(#woodBevel)" />
+            <line x1="-446" y1="-82" x2="446" y2="-82" stroke="#f0cfa0" stroke-width="1.2" opacity="0.6" />
+
+            <!-- Front crate rail (exact mounting band centered at y = -12) -->
+            <rect x="-466" y="-56" width="932" height="88" fill="url(#woodTopRail)" />
+            <line x1="-466" y1="-56" x2="466" y2="-56" stroke="rgba(255,232,198,0.34)" stroke-width="1.2" />
+            <line x1="-466" y1="32" x2="466" y2="32" stroke="#2d1c0c" stroke-width="2" />
+
+            <!-- Wood grain strokes on top rail -->
+            <g stroke="#4b2f15" stroke-width="1" opacity="0.28" fill="none">
+              <path d="M-450 -36 Q -180 -44, 120 -34 T 450 -38" />
+              <path d="M-455 -8 Q -120 2, 210 -12 T 458 -6" />
+              <path d="M-445 18 Q -80 12, 260 22 T 448 16" />
+            </g>
+
+            <!-- Recessed label contact shadow (tightens & darkens when pressed) -->
+            <rect
+              id="crate-contact-shadow"
+              x="-304"
+              y="-46"
+              width="612"
+              height="76"
+              rx="5"
+              fill="#1f1106"
+              opacity="0"
+            />
+
+            <!-- Recessed lower crate slats -->
+            <rect x="-452" y="34" width="904" height="68" fill="url(#woodSlatA)" />
+            <line x1="-452" y1="102" x2="452" y2="102" stroke="#2b1b0b" stroke-width="3" />
+            <rect x="-452" y="105" width="904" height="72" fill="url(#woodSlatB)" />
+
+            <!-- Vertical corner stiles -->
+            <rect x="-466" y="32" width="52" height="148" fill="url(#woodSlatA)" stroke="#3e2711" stroke-width="1" />
+            <rect x="414" y="32" width="52" height="148" fill="url(#woodSlatA)" stroke="#3e2711" stroke-width="1" />
+
+            <!-- Stenciled crate logistics mark -->
+            <g opacity="0.34" fill="#231508" font-family="'Mona Sans Var', sans-serif">
+              <text x="-382" y="76" font-size="14" font-weight="700" letter-spacing="0.22em">
+                LOT 18-B · FRAGILE INSTRUMENTS
+              </text>
+              <text x="382" y="76" font-size="13" font-weight="600" letter-spacing="0.16em" text-anchor="end">
+                GROSS 24.6 KG
+              </text>
+              <!-- Crate handling arrow stencil -->
+              <g stroke="#231508" stroke-width="2.5" fill="none">
+                <path d="M-362 152 L-362 126 M-372 135 L-362 124 L-352 135" />
+                <path d="M-334 152 L-334 126 M-344 135 L-334 124 L-324 135" />
+                <line x1="-378" y1="158" x2="-318" y2="158" />
+              </g>
+              <text x="318" y="148" font-size="12" font-weight="600" letter-spacing="0.2em" text-anchor="end">
+                COPENHAGEN → ZÜRICH
+              </text>
+            </g>
+
+            <!-- Brass corner brackets + slotted screws -->
+            <g fill="url(#brassBracket)" stroke="#4c3514" stroke-width="1">
+              <path d="M-470 -58 H-398 V-32 H-444 V26 H-470 Z" />
+              <path d="M470 -58 H398 V-32 H444 V26 H470 Z" />
+            </g>
+            <g fill="#5b401b" stroke="#f0d9ab" stroke-width="0.6">
+              <circle cx="-456" cy="-45" r="4.5" />
+              <circle cx="-416" cy="-45" r="4.5" />
+              <circle cx="-457" cy="8" r="4.5" />
+              <circle cx="456" cy="-45" r="4.5" />
+              <circle cx="416" cy="-45" r="4.5" />
+              <circle cx="457" cy="8" r="4.5" />
+            </g>
+            <g stroke="#2a1b08" stroke-width="1.2">
+              <line x1="-459" y1="-48" x2="-453" y2="-42" />
+              <line x1="-419" y1="-42" x2="-413" y2="-48" />
+              <line x1="-460" y1="5" x2="-454" y2="11" />
+              <line x1="453" y1="-48" x2="459" y2="-42" />
+              <line x1="413" y1="-42" x2="419" y2="-48" />
+              <line x1="454" y1="5" x2="460" y2="11" />
+            </g>
+
+            <!-- Brass inspection seal stamped after tape application -->
+            <g id="applied-seal" transform="translate(362, 134)" opacity="0">
+              <circle cx="0" cy="0" r="24" fill="none" stroke="#e2be82" stroke-width="1.4" />
+              <circle cx="0" cy="0" r="19" fill="rgba(181,38,29,0.22)" stroke="#e2be82" stroke-width="0.8" stroke-dasharray="3 2" />
+              <path d="M-8 0 L-2 6 L9 -6" fill="none" stroke="#f0d9ad" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+            </g>
+          </g>
+
+          <!-- EMBOSSED GLOSSY VINYL TAPE STRIP -->
+          <g id="tape-assembly" transform="translate(462, 392)" filter="url(#tapeShadow)">
+            <g id="tape-clip-wrap" clip-path="url(#tapeStripClip)">
+              <!-- Main crimson PVC body -->
+              <rect id="tape-body-rect" x="0" y="-34" width="602" height="68" rx="3" fill="url(#tapeBody)" />
+
+              <!-- Rolled-edge bevels along top and bottom -->
+              <rect x="0" y="-34" width="602" height="6" fill="rgba(255,214,204,0.34)" />
+              <rect x="0" y="28" width="602" height="6" fill="rgba(32,4,2,0.52)" />
+              <rect x="0" y="-26" width="602" height="20" fill="url(#tapeGloss)" />
+
+              <!-- Subtle pitch guide ticks visible only while unpunched -->
+              <g id="pitch-guides" stroke="rgba(255,235,230,0.22)" stroke-width="1" stroke-dasharray="3 4"></g>
+
+              <!-- Dynamic embossed character cells populated by main.js -->
+              <g id="tape-glyphs"></g>
+
+              <!-- Moving specular sheen sweep on press -->
+              <rect
+                id="tape-sheen"
+                x="-160"
+                y="-36"
+                width="140"
+                height="72"
+                fill="url(#glossSweep)"
+                transform="skewX(-22)"
+                opacity="0"
+              />
+            </g>
+
+            <!-- Cut notch / peeled end cap on right tail -->
+            <g id="tape-tail-notch" transform="translate(602, 0)">
+              <polygon points="-2,-34 16,-34 4,0 16,34 -2,34" fill="#9a1c14" />
+              <polygon points="-2,-34 16,-34 4,0 16,34 -2,34" fill="url(#tapeGloss)" opacity="0.5" />
+            </g>
+          </g>
+
+          <!-- ROTARY LABEL MAKER / CLICK WHEEL APPARATUS -->
+          <g id="embosser-group" transform="translate(248, 392)" filter="url(#apparatusShadow)">
+            <!-- Throat / feed chute extending right toward tape -->
+            <path
+              d="M 10 -66 H 96 Q 108 -66 108 -54 V 54 Q 108 66 96 66 H 10 Z"
+              fill="url(#bodyHousing)"
+              stroke="#534b44"
+              stroke-width="1.4"
+            />
+            <!-- Recessed tape exit slot -->
+            <rect x="64" y="-38" width="44" height="76" rx="2" fill="#0c0a08" stroke="#3c352f" stroke-width="1" />
+            <!-- Brass tension lip -->
+            <rect x="99" y="-42" width="6" height="84" rx="1" fill="url(#brassBracket)" />
+
+            <!-- Active punch flash ring (visible mid-strike) -->
+            <circle
+              id="strike-ring"
+              cx="84"
+              cy="0"
+              r="22"
+              fill="none"
+              stroke="#ffd7bd"
+              stroke-width="2.5"
+              opacity="0"
+              filter="url(#hammerGlow)"
+            />
+
+            <!-- Handle neck going off bottom-left for silhouette authenticity -->
+            <path
+              d="M -78 136 L -128 286 Q -138 312 -106 322 L -56 328 Q -32 328 -26 300 L 12 162 Z"
+              fill="url(#bodyHousing)"
+              stroke="#47403a"
+              stroke-width="1.4"
+            />
+            <path
+              d="M -52 152 L -92 292"
+              stroke="rgba(255,255,255,0.08)"
+              stroke-width="4"
+              stroke-linecap="round"
+            />
+
+            <!-- Outer stationary bezel / detent guard -->
+            <circle cx="0" cy="0" r="186" fill="url(#bodyHousing)" stroke="#584f47" stroke-width="1.6" />
+            <circle cx="0" cy="0" r="172" fill="#13110f" stroke="#2c2724" stroke-width="2" />
+
+            <!-- Rotating Click Wheel (built procedurally in main.js) -->
+            <g id="click-wheel">
+              <circle cx="0" cy="0" r="166" fill="url(#wheelOuter)" />
+              <g id="wheel-scallops"></g>
+              <circle cx="0" cy="0" r="148" fill="none" stroke="rgba(255,244,226,0.16)" stroke-width="1" />
+              <circle cx="0" cy="0" r="144" fill="url(#wheelFace)" stroke="#0d0b0a" stroke-width="1.5" />
+              <circle cx="0" cy="0" r="110" fill="none" stroke="rgba(201,166,107,0.22)" stroke-width="1" />
+              <g id="wheel-chars"></g>
+              <!-- Inner recessed die dish -->
+              <circle cx="0" cy="0" r="88" fill="#181513" stroke="#39332e" stroke-width="1.4" />
+              <g id="wheel-spokes" stroke="#2c2723" stroke-width="2"></g>
+            </g>
+
+            <!-- Center brushed chrome pivot hub -->
+            <circle cx="0" cy="0" r="46" fill="url(#chromeCap)" stroke="#231f1b" stroke-width="2" />
+            <circle cx="0" cy="0" r="37" fill="none" stroke="rgba(255,255,255,0.38)" stroke-width="0.9" />
+            <circle cx="0" cy="0" r="14" fill="#2b2622" stroke="#d5cdc0" stroke-width="1.5" />
+            <polygon points="-6,-10 6,-10 11,0 6,10 -6,10 -11,0" fill="#5b544c" stroke="#181512" stroke-width="1" />
+
+            <!-- Spring-loaded hammer anvil arm pivoting toward 3 o'clock throat -->
+            <g id="hammer-arm" transform="translate(0, -148)">
+              <path
+                d="M 10 -8 L 104 106 L 104 156 L 78 156 L 74 114 L -6 10 Z"
+                fill="url(#armMetal)"
+                stroke="#221e1a"
+                stroke-width="1.2"
+              />
+              <circle cx="2" cy="1" r="8" fill="url(#chromeCap)" stroke="#231e1b" stroke-width="1.4" />
+              <rect x="74" y="142" width="32" height="14" rx="2" fill="#b5261d" stroke="#2a0b08" stroke-width="1" />
+            </g>
+
+            <!-- Fixed crimson top index pointer marking active die character -->
+            <g transform="translate(128, 0)">
+              <polygon points="36,-10 14,0 36,10" fill="#e14839" stroke="#280907" stroke-width="1.2" />
+              <rect x="34" y="-3" width="22" height="6" rx="1" fill="#e14839" />
+            </g>
+            <!-- Small die-window magnification frame on wheel rim at 3 o'clock -->
+            <rect
+              x="108"
+              y="-19"
+              width="34"
+              height="38"
+              rx="4"
+              fill="none"
+              stroke="var(--brass)"
+              stroke-width="2"
+            />
+          </g>
+        </svg>
+
+        <footer class="scroll-hint">
+          <span id="phase-caption">Scroll to turn wheel &amp; punch tape</span>
+          <div class="progress-track">
+            <div class="progress-fill" id="progress-fill"></div>
+          </div>
+          <span>OPTICS-04</span>
+        </footer>
+      </div>
+    </div>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,490 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Hic Svnt Dracones — Antique Chart</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --vellum-light: #efe5cf;
+        --vellum-mid: #e1cfa9;
+        --vellum-edge: #bea273;
+        --ink-sepia: #2d2118;
+        --ink-mid: #57412d;
+        --ink-faint: rgba(58, 42, 26, 0.24);
+        --sea-wash: #cdd3c7;
+        --vermilion: #8e2a1f;
+        --gold-ochre: #9f793e;
+      }
+
+      html,
+      body {
+        background: #231b13;
+        color: var(--ink-sepia);
+        overflow-x: hidden;
+      }
+
+      .track {
+        position: relative;
+        height: 460vh;
+        width: 100%;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        background: radial-gradient(ellipse 84% 80% at 52% 46%, var(--vellum-light) 0%, var(--vellum-mid) 62%, var(--vellum-edge) 100%);
+      }
+
+      #grain-canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        opacity: 0.42;
+        mix-blend-mode: multiply;
+      }
+
+      .map-svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+
+      .folio-header {
+        position: absolute;
+        top: 52px;
+        left: 56px;
+        max-width: 340px;
+        pointer-events: none;
+        z-index: 3;
+      }
+
+      .folio-kicker {
+        font-family: var(--wide);
+        font-size: 10px;
+        font-weight: 650;
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: var(--ink-mid);
+        margin: 0 0 8px;
+      }
+
+      .folio-title {
+        font-family: var(--serif);
+        font-size: clamp(28px, 2.7vw, 38px);
+        font-weight: 600;
+        line-height: 1.04;
+        letter-spacing: -0.015em;
+        color: var(--ink-sepia);
+        margin: 0 0 10px;
+      }
+
+      .folio-rule {
+        width: 72px;
+        height: 1px;
+        background: var(--ink-sepia);
+        opacity: 0.45;
+        margin-bottom: 10px;
+      }
+
+      .folio-phase {
+        font-family: var(--sans);
+        font-size: 11px;
+        font-weight: 500;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--vermilion);
+        margin: 0;
+      }
+
+      .folio-progress {
+        position: absolute;
+        left: 56px;
+        top: 204px;
+        width: 196px;
+        pointer-events: none;
+        z-index: 3;
+      }
+
+      .folio-progress-meta {
+        display: flex;
+        justify-content: space-between;
+        font-family: var(--sans);
+        font-size: 9.5px;
+        font-weight: 600;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--ink-mid);
+        margin-bottom: 6px;
+      }
+
+      .folio-progress-rail {
+        height: 2px;
+        width: 100%;
+        background: rgba(45, 33, 24, 0.18);
+        position: relative;
+      }
+
+      .folio-progress-fill {
+        height: 100%;
+        width: 0%;
+        background: var(--vermilion);
+        transform-origin: left center;
+      }
+
+      /* Typographic states inside SVG */
+      .roman-cap {
+        font-family: var(--serif);
+        fill: var(--ink-sepia);
+        text-anchor: middle;
+        letter-spacing: 0.18em;
+      }
+
+      .degree-label {
+        font-family: var(--serif);
+        font-size: 9px;
+        fill: var(--ink-mid);
+        letter-spacing: 0.08em;
+        text-anchor: middle;
+      }
+
+      .coast-place {
+        font-family: var(--serif);
+        font-size: 10.5px;
+        fill: var(--ink-mid);
+        letter-spacing: 0.2em;
+        text-anchor: middle;
+      }
+
+      .scroll-cue {
+        position: absolute;
+        right: 56px;
+        bottom: 48px;
+        font-family: var(--sans);
+        font-size: 9.5px;
+        font-weight: 600;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--ink-mid);
+        pointer-events: none;
+        z-index: 3;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="track" aria-label="Antique maritime map engraving sequence">
+      <div class="stage">
+        <canvas id="grain-canvas" aria-hidden="true"></canvas>
+
+        <header class="folio-header">
+          <p class="folio-kicker">Tabvla Maritima · A.D. 1584</p>
+          <h1 class="folio-title">The Uncharted Reach</h1>
+          <div class="folio-rule" aria-hidden="true"></div>
+          <p class="folio-phase" id="phase-label">I. Bare Coastline</p>
+        </header>
+
+        <svg
+          class="map-svg"
+          id="map-svg"
+          viewBox="0 0 1280 720"
+          preserveAspectRatio="xMidYMid slice"
+          role="img"
+          aria-label="Antique engraved sea chart completing coastline hatching, sea serpent, and HIC SVNT DRACONES cartouche"
+        >
+          <defs>
+            <linearGradient id="oceanGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#c9d1c5" stop-opacity="0.48" />
+              <stop offset="55%" stop-color="#bfc9bc" stop-opacity="0.34" />
+              <stop offset="100%" stop-color="#b5beae" stop-opacity="0.52" />
+            </linearGradient>
+            <linearGradient id="landGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#efe3c9" stop-opacity="0.7" />
+              <stop offset="100%" stop-color="#dcc395" stop-opacity="0.55" />
+            </linearGradient>
+            <linearGradient id="cartoucheGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#f6eed9" />
+              <stop offset="100%" stop-color="#e3cfa5" />
+            </linearGradient>
+            <linearGradient id="quillFeather" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#fbf6ea" />
+              <stop offset="65%" stop-color="#e4d6bb" />
+              <stop offset="100%" stop-color="#b89d72" />
+            </linearGradient>
+            <clipPath id="neatClip">
+              <rect x="34" y="34" width="1212" height="652" />
+            </clipPath>
+            <filter id="softShadow" x="-15%" y="-15%" width="130%" height="140%">
+              <feDropShadow dx="4" dy="8" stdDeviation="6" flood-color="#231910" flood-opacity="0.28" />
+            </filter>
+            <filter id="stampShadow" x="-10%" y="-10%" width="120%" height="120%">
+              <feDropShadow dx="1" dy="2" stdDeviation="1.5" flood-color="#23180f" flood-opacity="0.22" />
+            </filter>
+          </defs>
+
+          <!-- Background clipped inside double neatline -->
+          <g clip-path="url(#neatClip)">
+            <!-- Ocean wash -->
+            <rect x="34" y="34" width="1212" height="652" fill="url(#oceanGrad)" />
+
+            <!-- Subtle faint latitude / longitude rhumb grid -->
+            <g id="rhumb-layer" stroke="#4d3d2c" stroke-opacity="0.14" fill="none"></g>
+
+            <!-- Mainland western landmass -->
+            <path
+              id="land-mass"
+              fill="url(#landGrad)"
+              d="M 24 24 L 468 24 C 454 58 430 82 442 114 C 456 152 486 164 474 202 C 464 234 424 244 410 278 C 396 312 436 336 420 374 C 402 414 358 424 348 456 C 338 488 378 518 358 554 C 340 586 296 594 274 624 C 258 646 250 672 246 696 L 24 696 Z"
+            />
+            <!-- Offshore islands -->
+            <path
+              id="island-1"
+              fill="url(#landGrad)"
+              d="M 520 120 C 538 106 566 108 578 124 C 588 138 574 160 554 164 C 534 168 514 156 510 140 C 508 130 512 126 520 120 Z"
+            />
+            <path
+              id="island-2"
+              fill="url(#landGrad)"
+              d="M 468 426 C 484 414 504 420 510 436 C 516 452 500 468 482 466 C 464 464 454 446 468 426 Z"
+            />
+
+            <!-- Coastline parallel copperplate hatching layer (animated) -->
+            <g id="hatch-waterlines" fill="none" stroke="#36281c" stroke-linecap="round"></g>
+            <!-- Inland cliff hachures (animated) -->
+            <g id="hatch-cliffs" fill="none" stroke="#3f2f20" stroke-linecap="round"></g>
+            <!-- Open sea engraved wave dashes -->
+            <g id="ocean-waves" fill="none" stroke="#473828" stroke-linecap="round"></g>
+            <!-- Inland engraved woodcut mountains -->
+            <g id="mountain-layer" fill="none" stroke="#352618" stroke-linecap="round" stroke-linejoin="round"></g>
+
+            <!-- Base bare coastline ink contours (always visible on stop 0) -->
+            <path
+              id="coast-outline"
+              fill="none"
+              stroke="#2d2118"
+              stroke-width="2.1"
+              stroke-linejoin="round"
+              d="M 468 24 C 454 58 430 82 442 114 C 456 152 486 164 474 202 C 464 234 424 244 410 278 C 396 312 436 336 420 374 C 402 414 358 424 348 456 C 338 488 378 518 358 554 C 340 586 296 594 274 624 C 258 646 250 672 246 696"
+            />
+            <path
+              id="island-1-outline"
+              fill="none"
+              stroke="#2d2118"
+              stroke-width="1.6"
+              d="M 520 120 C 538 106 566 108 578 124 C 588 138 574 160 554 164 C 534 168 514 156 510 140 C 508 130 512 126 520 120 Z"
+            />
+            <path
+              id="island-2-outline"
+              fill="none"
+              stroke="#2d2118"
+              stroke-width="1.6"
+              d="M 468 426 C 484 414 504 420 510 436 C 516 452 500 468 482 466 C 464 464 454 446 468 426 Z"
+            />
+
+            <!-- Inland subtle place labels -->
+            <g id="land-labels">
+              <text class="coast-place" x="194" y="272" opacity="0.76">TERRA FIRMA</text>
+              <text class="coast-place" x="172" y="468" opacity="0.76">MONTES ALBI</text>
+              <text class="coast-place" x="628" y="138" font-size="8.5" opacity="0.72">INS. SYLVA</text>
+              <text class="coast-place" x="488" y="502" font-size="8.5" opacity="0.72">SCOPVLVS</text>
+            </g>
+
+            <!-- Subtle faint dashed cartographer's guide before cartouche engraves -->
+            <g id="cartouche-guide" opacity="0.55">
+              <rect
+                x="634"
+                y="462"
+                width="500"
+                height="156"
+                fill="none"
+                stroke="#4d3d2c"
+                stroke-width="0.9"
+                stroke-dasharray="4 6"
+              />
+              <line x1="654" y1="538" x2="1114" y2="538" stroke="#4d3d2c" stroke-width="0.6" stroke-dasharray="2 7" />
+              <text class="coast-place" x="884" y="532" font-size="8.5" opacity="0.45">LOCVS CARTOVCHII</text>
+            </g>
+
+            <!-- Compass Rose (upper-right ocean, clear of serpent and cartouche) -->
+            <g id="compass-group" transform="translate(1108, 168)"></g>
+
+            <!-- Sea Serpent Engraving (center-right open ocean, x: 540..990, y: 185..385) -->
+            <g id="serpent-group" fill="none" stroke="#261a11" stroke-linecap="round" stroke-linejoin="round"></g>
+
+            <!-- Ornate Baroque Cartouche & Stamped Roman Capitals (lower-right open ocean) -->
+            <g id="cartouche-group" transform="translate(884, 540)" filter="url(#stampShadow)">
+              <!-- Parchment ribbon backing -->
+              <path
+                id="cartouche-bg"
+                fill="url(#cartoucheGrad)"
+                stroke="#2d2118"
+                stroke-width="2"
+                d="M -238 -56 C -218 -76 -160 -74 -120 -66 C -76 -58 -40 -78 0 -78 C 40 -78 76 -58 120 -66 C 160 -74 218 -76 238 -56 C 258 -36 254 -14 264 0 C 254 14 258 36 238 56 C 218 76 160 74 120 66 C 76 58 40 78 0 78 C -40 78 -76 58 -120 66 C -160 74 -218 76 -238 56 C -258 36 -254 14 -264 0 C -254 -14 -258 -36 -238 -56 Z"
+              />
+              <!-- Inner engraved double rule frame -->
+              <path
+                id="cartouche-inner"
+                fill="none"
+                stroke="#4b3825"
+                stroke-width="1.1"
+                d="M -224 -45 C -208 -60 -158 -60 -118 -53 C -76 -46 -40 -63 0 -63 C 40 -63 76 -46 118 -53 C 158 -60 208 -60 224 -45 C 238 -30 236 -10 245 0 C 236 10 238 30 224 45 C 208 60 158 60 118 53 C 76 46 40 63 0 63 C -40 63 -76 46 -118 53 C -158 60 -208 60 -224 45 C -238 30 -236 10 -245 0 C -236 -10 -238 -30 -224 -45 Z"
+              />
+              <!-- Corner scrolled volutes -->
+              <g id="cartouche-scrolls" fill="none" stroke="#2d2118" stroke-width="1.4" stroke-linecap="round">
+                <path d="M -236 -42 C -250 -52 -254 -68 -238 -72 C -226 -74 -220 -64 -228 -56" />
+                <path d="M 236 -42 C 250 -52 254 -68 238 -72 C 226 -74 220 -64 228 -56" />
+                <path d="M -236 42 C -250 52 -254 68 -238 72 C -226 74 -220 64 -228 56" />
+                <path d="M 236 42 C 250 52 254 68 238 72 C 226 74 220 64 228 56" />
+                <!-- Crown & lower pendant finials -->
+                <path d="M -18 -76 L 0 -92 L 18 -76" />
+                <circle cx="0" cy="-94" r="3" fill="#2d2118" />
+                <path d="M -16 76 L 0 90 L 16 76" />
+                <circle cx="0" cy="92" r="2.6" fill="#2d2118" />
+                <path d="M -190 -30 L 190 -30" stroke-width="0.65" stroke-opacity="0.4" />
+                <path d="M -190 22 L 190 22" stroke-width="0.65" stroke-opacity="0.4" />
+              </g>
+
+              <!-- Stamped Roman Capital Inscription -->
+              <g id="cartouche-stamp">
+                <text
+                  id="stamp-sub-top"
+                  class="roman-cap"
+                  x="0"
+                  y="-38"
+                  font-size="9.5"
+                  font-weight="600"
+                  fill="#5a412c"
+                >
+                  TERRAE INCOGNITAE · SEPTENTRIO
+                </text>
+                <text
+                  id="stamp-main"
+                  class="roman-cap"
+                  x="0"
+                  y="9"
+                  font-size="27"
+                  font-weight="700"
+                  letter-spacing="0.14em"
+                >
+                  HIC SVNT DRACONES
+                </text>
+                <text
+                  id="stamp-sub-bottom"
+                  class="roman-cap"
+                  x="0"
+                  y="40"
+                  font-size="9.5"
+                  font-weight="600"
+                  fill="#6e261e"
+                >
+                  MARE TENEBROSVM · FOLIO XIV
+                </text>
+                <!-- Vermilion wax/copperplate stamp seal on lower-right scroll corner -->
+                <g id="wax-seal" transform="translate(216, 62)">
+                  <circle r="22" fill="#8e2a1f" fill-opacity="0.96" />
+                  <circle r="18" fill="none" stroke="#f2e4c9" stroke-width="1" stroke-dasharray="2 2" />
+                  <circle r="15" fill="none" stroke="#53140e" stroke-width="1.2" />
+                  <text
+                    x="0"
+                    y="4"
+                    text-anchor="middle"
+                    font-family="var(--serif)"
+                    font-size="11"
+                    font-weight="700"
+                    fill="#f6ecd4"
+                    letter-spacing="0.06em"
+                  >
+                    XIV
+                  </text>
+                </g>
+              </g>
+            </g>
+          </g>
+
+          <!-- Outer Double-Ruled Antique Neatline Border with Degree Bars -->
+          <g id="neatline-layer"></g>
+
+          <!-- Animated Cartographer's Goose-Quill Pen -->
+          <g id="quill-group" filter="url(#softShadow)">
+            <!-- Tip is anchored at (0,0) for exact path positioning -->
+            <g id="quill-body" transform="rotate(-34)">
+              <!-- Shadowed ink nib -->
+              <path d="M 0 0 L 6 -22 L 10 -20 L 2 0 Z" fill="#1e150e" />
+              <line x1="1" y1="-1" x2="7.5" y2="-19" stroke="#d5bc8f" stroke-width="0.6" />
+              <!-- Brass ferrule collar -->
+              <path d="M 6 -22 L 11 -20 L 14 -32 L 9 -34 Z" fill="#a88142" stroke="#3c2b14" stroke-width="0.8" />
+              <!-- Quill shaft -->
+              <path d="M 11.5 -33 C 24 -76 48 -118 82 -156" fill="none" stroke="#f5ecda" stroke-width="3.2" stroke-linecap="round" />
+              <!-- Feather vane (upper/left & lower/right barbs) -->
+              <path
+                d="M 16 -46 C 12 -74 28 -114 60 -146 C 72 -158 88 -164 96 -160 C 86 -144 68 -124 58 -102 C 48 -80 34 -56 16 -46 Z"
+                fill="url(#quillFeather)"
+                stroke="#6b5134"
+                stroke-width="0.9"
+              />
+              <!-- Feather notch splits -->
+              <g stroke="#7a5e3c" stroke-width="0.7" stroke-opacity="0.65">
+                <line x1="25" y1="-64" x2="18" y2="-74" />
+                <line x1="35" y1="-82" x2="27" y2="-95" />
+                <line x1="47" y1="-102" x2="38" y2="-115" />
+                <line x1="60" y1="-122" x2="53" y2="-134" />
+                <line x1="39" y1="-70" x2="52" y2="-76" />
+                <line x1="51" y1="-90" x2="64" y2="-96" />
+                <line x1="65" y1="-112" x2="77" y2="-118" />
+              </g>
+              <!-- Center rachis line -->
+              <path d="M 12 -33 C 26 -78 52 -120 93 -159" fill="none" stroke="#9e8461" stroke-width="1" />
+              <!-- Wet ink bead on nib tip -->
+              <circle id="nib-drop" cx="0.6" cy="-1.2" r="2.1" fill="#1e150e" />
+            </g>
+          </g>
+        </svg>
+
+        <div class="folio-progress" aria-hidden="true">
+          <div class="folio-progress-meta">
+            <span>Engraving Progress</span>
+            <span id="pct-label">0%</span>
+          </div>
+          <div class="folio-progress-rail">
+            <div class="folio-progress-fill" id="progress-fill"></div>
+          </div>
+        </div>
+
+        <p class="scroll-cue" id="scroll-cue">Scroll to engrave ↓</p>
+      </div>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

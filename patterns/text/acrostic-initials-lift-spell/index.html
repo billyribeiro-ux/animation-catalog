@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Acrostic Initials Lift Spell</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --paper: #f3ede0;
+        --ink: #191612;
+        --muted: rgba(25, 22, 18, 0.56);
+        --rule: rgba(25, 22, 18, 0.14);
+        --accent: #c9381e;
+      }
+
+      body {
+        background: var(--paper);
+        color: var(--ink);
+        overflow-x: hidden;
+      }
+
+      .track {
+        position: relative;
+        height: 450vh;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+        background:
+          radial-gradient(980px 560px at 50% 48%, rgba(255, 252, 245, 0.55), transparent 72%),
+          var(--paper);
+      }
+
+      .paper-grain {
+        position: absolute;
+        inset: 0;
+        background-image: url('/assets/noise.png');
+        background-size: 320px 320px;
+        opacity: 0.045;
+        pointer-events: none;
+      }
+
+      .folio {
+        position: relative;
+        z-index: 2;
+        max-width: 1280px;
+        height: 100%;
+        margin: 0 auto;
+        padding: 30px 56px 28px;
+        display: grid;
+        grid-template-rows: auto 1fr auto;
+        gap: 16px;
+      }
+
+      .topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        border-bottom: 1px solid var(--rule);
+        padding-bottom: 14px;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: var(--muted);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .status-pill {
+        padding: 6px 13px;
+        border-radius: 999px;
+        border: 1px solid var(--rule);
+        background: rgba(255, 252, 245, 0.65);
+        color: var(--ink);
+        font-weight: 600;
+      }
+
+      /* Main reading & lifting canvas */
+      .reading-field {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      /* SVG layer draws drafted connecting lines and vertical column bracket */
+      .guide-svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        overflow: visible;
+      }
+
+      /* Column highlight band behind the aligned vertical word */
+      .column-rail {
+        position: absolute;
+        top: 50%;
+        transform: translateY(-50%);
+        border-left: 1px solid rgba(201, 56, 30, 0.32);
+        border-right: 1px solid rgba(201, 56, 30, 0.32);
+        background: linear-gradient(
+          180deg,
+          rgba(201, 56, 30, 0.0) 0%,
+          rgba(201, 56, 30, 0.045) 14%,
+          rgba(201, 56, 30, 0.045) 86%,
+          rgba(201, 56, 30, 0.0) 100%
+        );
+        opacity: 0;
+        pointer-events: none;
+      }
+
+      .column-kicker {
+        position: absolute;
+        font: 600 10px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: var(--accent);
+        opacity: 0;
+        pointer-events: none;
+        white-space: nowrap;
+      }
+
+      .column-word-tag {
+        position: absolute;
+        font: 600 10px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--muted);
+        opacity: 0;
+        pointer-events: none;
+        white-space: nowrap;
+      }
+
+      /* Literary paragraph block */
+      .prose-wrap {
+        position: relative;
+        width: min(840px, 100%);
+        padding: 36px 24px 36px 40px;
+        will-change: transform;
+      }
+
+      .prose-kicker {
+        margin: 0 0 18px;
+        font: 600 10px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+
+      .acrostic-para {
+        margin: 0;
+        font: 400 clamp(1.38rem, 2.05vw, 1.82rem) / 1.78 var(--serif);
+        letter-spacing: -0.006em;
+        color: var(--ink);
+      }
+
+      .acrostic-line {
+        display: block;
+        white-space: nowrap;
+        position: relative;
+      }
+
+      .anchor-char {
+        display: inline-block;
+        color: var(--ink);
+        will-change: opacity;
+      }
+
+      .rest-text {
+        display: inline-block;
+        will-change: opacity, transform;
+      }
+
+      /* Floating display initials that lift smoothly from their anchor slot to the column */
+      .floating-layer {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        z-index: 4;
+      }
+
+      .lift-glyph {
+        position: absolute;
+        left: 0;
+        top: 0;
+        margin: 0;
+        transform-origin: center center;
+        line-height: 1;
+        will-change: transform, color, font-size, font-weight, opacity;
+        user-select: none;
+      }
+
+      .row-index {
+        position: absolute;
+        left: 0;
+        top: 0;
+        font: 600 10px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        color: var(--accent);
+        opacity: 0;
+        font-variant-numeric: tabular-nums;
+      }
+
+      /* Bottom hairline footer */
+      .bottombar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        border-top: 1px solid var(--rule);
+        padding-top: 12px;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--muted);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .phase-bar {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .progress-track {
+        width: 112px;
+        height: 2px;
+        background: rgba(25, 22, 18, 0.14);
+        position: relative;
+      }
+
+      .progress-fill {
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 0%;
+        background: var(--accent);
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .track { height: 100vh; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="track" id="track">
+      <section class="stage" aria-label="Acrostic initials lifting into a vertical column">
+        <div class="paper-grain"></div>
+        <div class="folio">
+          <header class="topbar">
+            <span>Folio 07 · Embedded Acrostic</span>
+            <span class="status-pill" id="status-pill">Prose at Rest</span>
+          </header>
+
+          <main class="reading-field" id="reading-field">
+            <div class="column-rail" id="column-rail"></div>
+            <div class="column-kicker" id="column-kicker">Vertical Reading</div>
+            <div class="column-word-tag" id="column-word-tag">6 Initials · Hidden Key</div>
+
+            <svg class="guide-svg" id="guide-svg" aria-hidden="true"></svg>
+
+            <div class="prose-wrap" id="prose-wrap">
+              <div class="prose-kicker" id="prose-kicker">Essay Excerpt · Reading Margin</div>
+              <p class="acrostic-para" id="acrostic-para"></p>
+            </div>
+
+            <div class="floating-layer" id="floating-layer"></div>
+          </main>
+
+          <footer class="bottombar">
+            <span id="foot-note">Read across for the sentence; read down the left margin for the key.</span>
+            <div class="phase-bar">
+              <span id="phase-pct">00%</span>
+              <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+            </div>
+          </footer>
+        </div>
+      </section>
+    </div>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

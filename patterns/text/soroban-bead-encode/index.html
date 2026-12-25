@@ -1,0 +1,452 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Soroban Bead Encode</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --bg: #13110e;
+        --bg-elev: #1d1914;
+        --ivory: #f1e6d2;
+        --muted: #9a8d7a;
+        --brass: #c9a66b;
+        --vermilion: #d94f2b;
+        --rule: rgba(241, 230, 210, 0.14);
+      }
+
+      html,
+      body {
+        background: var(--bg);
+        color: var(--ivory);
+        font-family: var(--sans);
+        overflow-x: hidden;
+      }
+
+      .track {
+        height: 460vh;
+        position: relative;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: clamp(18px, 3vh, 30px) clamp(22px, 4.4vw, 56px) clamp(16px, 2.6vh, 26px);
+        background:
+          radial-gradient(ellipse 75% 65% at 50% 48%, rgba(168, 118, 62, 0.16), transparent 68%),
+          linear-gradient(180deg, #171410 0%, #110f0c 58%, #0e0c0a 100%);
+        overflow: hidden;
+      }
+
+      .stage::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background-image: repeating-linear-gradient(
+          0deg,
+          rgba(255, 240, 210, 0.014) 0px,
+          rgba(255, 240, 210, 0.014) 1px,
+          transparent 1px,
+          transparent 4px
+        );
+        opacity: 0.9;
+      }
+
+      .masthead {
+        position: relative;
+        z-index: 2;
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 24px;
+        padding-bottom: 14px;
+        border-bottom: 1px solid var(--rule);
+      }
+
+      .eyebrow {
+        margin: 0 0 8px;
+        font-size: 11px;
+        font-weight: 500;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: var(--brass);
+      }
+
+      .headline-slots {
+        display: flex;
+        align-items: center;
+        gap: clamp(8px, 1.3vw, 18px);
+        margin: 0;
+        line-height: 1;
+      }
+
+      .glyph-slot {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: clamp(36px, 4.7vw, 62px);
+        height: clamp(44px, 6.2vh, 66px);
+        font-family: var(--wide);
+        font-weight: 800;
+        font-size: clamp(28px, 4vw, 52px);
+        letter-spacing: 0.02em;
+        color: var(--ivory);
+        background: rgba(241, 230, 210, 0.035);
+        border: 1px solid rgba(201, 166, 107, 0.22);
+        border-radius: 3px;
+        transition: border-color 0.2s ease, background 0.2s ease;
+      }
+
+      .glyph-slot.active {
+        border-color: var(--vermilion);
+        background: rgba(217, 79, 43, 0.14);
+      }
+
+      .glyph-slot.committed {
+        border-color: rgba(201, 166, 107, 0.62);
+        background: rgba(201, 166, 107, 0.1);
+      }
+
+      .glyph-slot .slot-char {
+        display: block;
+        will-change: transform, opacity;
+      }
+
+      .glyph-slot .slot-dash {
+        position: absolute;
+        width: 44%;
+        height: 2px;
+        background: rgba(241, 230, 210, 0.2);
+        bottom: 12px;
+      }
+
+      .readout {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 6px;
+        min-width: 190px;
+        padding: 10px 14px;
+        background: rgba(18, 15, 11, 0.84);
+        border: 1px solid var(--rule);
+        border-radius: 3px;
+      }
+
+      .readout-top {
+        display: flex;
+        align-items: baseline;
+        gap: 12px;
+        width: 100%;
+        justify-content: space-between;
+      }
+
+      .readout-label {
+        font-size: 10px;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+
+      .readout-value {
+        font-family: var(--wide);
+        font-weight: 700;
+        font-size: 15px;
+        font-variant-numeric: tabular-nums;
+        color: var(--ivory);
+      }
+
+      .readout-state {
+        font-size: 11px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--vermilion);
+      }
+
+      .readout-bar {
+        width: 100%;
+        height: 2px;
+        background: rgba(241, 230, 210, 0.12);
+        overflow: hidden;
+      }
+
+      .readout-fill {
+        height: 100%;
+        width: 0%;
+        background: linear-gradient(90deg, var(--brass), var(--vermilion));
+      }
+
+      .board-wrap {
+        position: relative;
+        z-index: 1;
+        flex: 1;
+        min-height: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 10px 0;
+      }
+
+      .soroban-svg {
+        width: 100%;
+        max-width: 1120px;
+        height: auto;
+        max-height: 100%;
+        overflow: visible;
+        filter: drop-shadow(0 28px 46px rgba(0, 0, 0, 0.62));
+      }
+
+      .foot {
+        position: relative;
+        z-index: 2;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 24px;
+        padding-top: 12px;
+        border-top: 1px solid var(--rule);
+        font-size: 12px;
+        color: var(--muted);
+      }
+
+      .key-strip {
+        display: flex;
+        align-items: center;
+        gap: 18px;
+        flex-wrap: wrap;
+      }
+
+      .key-item {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        font-size: 11px;
+      }
+
+      .key-dot {
+        width: 10px;
+        height: 6px;
+        border-radius: 99px;
+        background: #d8bc8e;
+      }
+
+      .key-dot.vermilion {
+        background: var(--vermilion);
+      }
+
+      .foot-right {
+        font-size: 11px;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--brass);
+        font-variant-numeric: tabular-nums;
+      }
+
+      @media (max-width: 640px) {
+        .readout {
+          min-width: 140px;
+          padding: 8px 10px;
+        }
+        .key-strip {
+          gap: 10px;
+        }
+        .foot-right {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="track">
+      <section class="stage" aria-label="Soroban bead encoding instrument">
+        <header class="masthead">
+          <div>
+            <p class="eyebrow">Base-2 Soroban · Alphabetical Index 01–26</p>
+            <h1 class="headline-slots" id="headlineSlots" aria-label="CIPHER"></h1>
+          </div>
+          <div class="readout" aria-live="polite">
+            <div class="readout-top">
+              <span class="readout-label">Frame</span>
+              <span class="readout-value" id="readCount">00 / 06</span>
+            </div>
+            <div class="readout-top">
+              <span class="readout-label">Status</span>
+              <span class="readout-state" id="readState">Cleared</span>
+            </div>
+            <div class="readout-bar"><div class="readout-fill" id="readFill"></div></div>
+          </div>
+        </header>
+
+        <div class="board-wrap">
+          <svg
+            id="soroban"
+            class="soroban-svg"
+            viewBox="0 0 1120 456"
+            role="img"
+            aria-label="Six-column wooden soroban encoding the letters C, I, P, H, E, R as binary bead patterns"
+          >
+            <defs>
+              <linearGradient id="woodFrameV" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#7c5433" />
+                <stop offset="22%" stop-color="#5c3b22" />
+                <stop offset="76%" stop-color="#422917" />
+                <stop offset="100%" stop-color="#2c1b0e" />
+              </linearGradient>
+              <linearGradient id="woodFrameH" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#3c2515" />
+                <stop offset="50%" stop-color="#624025" />
+                <stop offset="100%" stop-color="#362112" />
+              </linearGradient>
+              <linearGradient id="beamGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#9e7448" />
+                <stop offset="40%" stop-color="#6d4b2b" />
+                <stop offset="100%" stop-color="#3b2614" />
+              </linearGradient>
+              <linearGradient id="cavityGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#17120e" />
+                <stop offset="30%" stop-color="#1f1914" />
+                <stop offset="100%" stop-color="#14100c" />
+              </linearGradient>
+              <linearGradient id="rodGrad" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#4e4336" />
+                <stop offset="35%" stop-color="#c9b493" />
+                <stop offset="65%" stop-color="#9c8667" />
+                <stop offset="100%" stop-color="#3b3228" />
+              </linearGradient>
+              <linearGradient id="beadIdle" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#c39d69" />
+                <stop offset="34%" stop-color="#a27948" />
+                <stop offset="66%" stop-color="#6f4d28" />
+                <stop offset="100%" stop-color="#3f2a15" />
+              </linearGradient>
+              <linearGradient id="beadActive" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#f7e9cb" />
+                <stop offset="32%" stop-color="#e3c694" />
+                <stop offset="66%" stop-color="#b98e54" />
+                <stop offset="100%" stop-color="#76522a" />
+              </linearGradient>
+              <linearGradient id="beadFlick" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#ff9975" />
+                <stop offset="36%" stop-color="#e2613b" />
+                <stop offset="72%" stop-color="#aa391c" />
+                <stop offset="100%" stop-color="#631f0f" />
+              </linearGradient>
+              <linearGradient id="brassGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#ebd29d" />
+                <stop offset="50%" stop-color="#b58d50" />
+                <stop offset="100%" stop-color="#74542a" />
+              </linearGradient>
+              <linearGradient id="readerTint" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="rgba(217, 79, 43, 0.20)" />
+                <stop offset="50%" stop-color="rgba(217, 79, 43, 0.06)" />
+                <stop offset="100%" stop-color="rgba(217, 79, 43, 0.20)" />
+              </linearGradient>
+            </defs>
+
+            <!-- Outer walnut cabinet -->
+            <rect x="24" y="26" width="1072" height="402" rx="8" fill="url(#woodFrameV)" stroke="#23150b" stroke-width="2" />
+            <rect x="30" y="32" width="1060" height="390" rx="5" fill="none" stroke="rgba(235,210,157,0.18)" stroke-width="1" />
+
+            <!-- Inner recessed cavity -->
+            <rect x="52" y="54" width="1016" height="346" rx="2" fill="url(#cavityGrad)" stroke="#120c08" stroke-width="2" />
+
+            <!-- Weight deck background bands & detent guides -->
+            <g id="laneGuides"></g>
+
+            <!-- Horizontal divider beam (hari) -->
+            <rect x="50" y="128" width="1020" height="24" fill="url(#beamGrad)" stroke="#23150b" stroke-width="1.5" />
+            <line x1="52" y1="131" x2="1068" y2="131" stroke="rgba(247,233,203,0.3)" stroke-width="1" />
+            <line x1="52" y1="150" x2="1068" y2="150" stroke="rgba(10,6,3,0.6)" stroke-width="1" />
+
+            <!-- Brass corner brackets -->
+            <g fill="url(#brassGrad)" stroke="#3d2912" stroke-width="0.8">
+              <path d="M24,26 h28 v10 h-18 v18 h-10 z" />
+              <path d="M1096,26 h-28 v10 h18 v18 h10 z" />
+              <path d="M24,428 h28 v-10 h-18 v-18 h-10 z" />
+              <path d="M1096,428 h-28 v-10 h18 v-18 h10 z" />
+            </g>
+
+            <!-- Left bit-weight legend -->
+            <g id="weightLegend" font-family="var(--wide)" font-weight="700" text-anchor="end"></g>
+
+            <!-- Dynamic rods, beads, and plates -->
+            <g id="rodLayer"></g>
+            <g id="motionLayer"></g>
+            <g id="beadLayer"></g>
+            <g id="plateLayer"></g>
+
+            <!-- Sliding vermilion reading frame -->
+            <g id="readingFrame" transform="translate(56, 0)">
+              <rect x="0" y="14" width="132" height="428" rx="4" fill="url(#readerTint)" />
+              <rect x="0" y="14" width="132" height="428" rx="4" fill="none" stroke="#d94f2b" stroke-width="3" />
+              <rect x="6" y="20" width="120" height="416" rx="2" fill="none" stroke="rgba(247,233,203,0.42)" stroke-width="0.8" />
+              <!-- Top & bottom caliper tabs -->
+              <rect x="34" y="4" width="64" height="18" rx="2" fill="#d94f2b" />
+              <text
+                id="readerTabText"
+                x="66"
+                y="16.5"
+                text-anchor="middle"
+                font-family="var(--sans)"
+                font-size="9.5"
+                font-weight="700"
+                letter-spacing="1.6"
+                fill="#fff6eb"
+              >
+                WAIT
+              </text>
+              <line x1="66" y1="42" x2="66" y2="54" stroke="#d94f2b" stroke-width="2" />
+              <line x1="66" y1="400" x2="66" y2="412" stroke="#d94f2b" stroke-width="2" />
+            </g>
+
+            <!-- Bottom commit bar -->
+            <line id="commitLine" x1="184" y1="432" x2="184" y2="432" stroke="#d94f2b" stroke-width="3" stroke-linecap="round" />
+          </svg>
+        </div>
+
+        <footer class="foot">
+          <div class="key-strip">
+            <span class="key-item"><span class="key-dot"></span>Active bead set toward rail</span>
+            <span class="key-item"><span class="key-dot vermilion"></span>Reading caliper &amp; flick vector</span>
+          </div>
+          <div class="foot-right" id="scrollPct">SCROLL 000%</div>
+        </footer>
+      </section>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>
