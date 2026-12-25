@@ -1,0 +1,585 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>SQL Select Filter Stream</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --bg: #0a0e13;
+        --panel: #10161e;
+        --panel-hi: #141d27;
+        --line: #212e3c;
+        --line-soft: #18222d;
+        --ink: #e8eef4;
+        --muted: #7d91a5;
+        --dim: #465667;
+        --pass: #2dd47a;
+        --pass-soft: rgba(45, 212, 122, 0.12);
+        --fail: #e86b5e;
+        --fail-soft: rgba(232, 107, 94, 0.11);
+        --kw: #f3b54a;
+        --mono: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+      }
+
+      html,
+      body {
+        background: var(--bg);
+        color: var(--ink);
+        font-family: var(--sans);
+        overflow-x: hidden;
+      }
+
+      .track {
+        height: 450vh;
+        position: relative;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        padding: clamp(14px, 2.5vh, 28px) clamp(16px, 3vw, 40px);
+        background:
+          radial-gradient(65% 50% at 50% 42%, rgba(45, 212, 122, 0.055), transparent 70%),
+          linear-gradient(180deg, #0b1016 0%, #090d11 100%);
+      }
+
+      .frame {
+        width: min(100%, 1180px);
+        height: min(100%, 664px);
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+
+      /* Top editorial strip */
+      .topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        flex-shrink: 0;
+      }
+
+      .brand {
+        display: flex;
+        align-items: baseline;
+        gap: 14px;
+      }
+
+      .brand h1 {
+        margin: 0;
+        font: 500 clamp(1.05rem, 1.8vw, 1.38rem) / 1 var(--wide);
+        font-stretch: 112%;
+        letter-spacing: -0.02em;
+        color: var(--ink);
+      }
+
+      .brand span {
+        font: 500 10.5px / 1 var(--mono);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+
+      .status-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 7px 12px;
+        border-radius: 999px;
+        border: 1px solid var(--line);
+        background: var(--panel);
+        font: 600 10.5px / 1 var(--mono);
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--muted);
+        white-space: nowrap;
+      }
+
+      .status-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--dim);
+      }
+
+      /* Query bar */
+      .query-bar {
+        flex-shrink: 0;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 13px 18px;
+        border-radius: 10px;
+        border: 1px solid var(--line);
+        background: linear-gradient(180deg, #121a23 0%, #0e141b 100%);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
+        min-height: 50px;
+      }
+
+      .prompt {
+        font: 700 13px / 1 var(--mono);
+        color: var(--pass);
+        user-select: none;
+      }
+
+      .sql-line {
+        flex: 1;
+        min-width: 0;
+        font: 500 clamp(11.5px, 1.15vw, 13.5px) / 1.3 var(--mono);
+        letter-spacing: 0.01em;
+        white-space: nowrap;
+        overflow: hidden;
+      }
+
+      .sql-kw {
+        color: var(--kw);
+        font-weight: 600;
+      }
+
+      .sql-id {
+        color: var(--ink);
+      }
+
+      .sql-op {
+        color: #8ab4f8;
+      }
+
+      .sql-lit {
+        color: var(--pass);
+      }
+
+      .caret {
+        display: inline-block;
+        width: 7px;
+        height: 1.08em;
+        vertical-align: -0.15em;
+        margin-left: 2px;
+        background: var(--pass);
+      }
+
+      .query-meta {
+        font: 500 10px / 1 var(--mono);
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--dim);
+        white-space: nowrap;
+      }
+
+      /* Main horizontal pipeline board */
+      .board {
+        position: relative;
+        flex: 1;
+        min-height: 0;
+        border-radius: 12px;
+        border: 1px solid var(--line);
+        background:
+          linear-gradient(90deg, rgba(255, 255, 255, 0.015) 1px, transparent 1px) 0 0 / 40px 40px,
+          linear-gradient(180deg, rgba(255, 255, 255, 0.015) 1px, transparent 1px) 0 0 / 40px 40px,
+          #0d1218;
+        overflow: hidden;
+      }
+
+      .flow-svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+      }
+
+      /* Zone headers & containers */
+      .zone-label {
+        position: absolute;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font: 600 10px / 1 var(--mono);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+
+      .zone-label strong {
+        color: var(--ink);
+        font-weight: 600;
+      }
+
+      .pane {
+        position: absolute;
+        border-radius: 9px;
+        border: 1px solid var(--line-soft);
+        background: rgba(16, 22, 30, 0.72);
+      }
+
+      .pane-result {
+        border-color: rgba(45, 212, 122, 0.24);
+        background: rgba(11, 20, 17, 0.65);
+      }
+
+      .pane-divert {
+        border-style: dashed;
+        border-color: rgba(232, 107, 94, 0.22);
+        background: rgba(20, 13, 14, 0.55);
+      }
+
+      .pane-empty {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        text-align: center;
+        padding: 12px;
+        font: 500 10.5px / 1.5 var(--mono);
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--dim);
+        pointer-events: none;
+      }
+
+      .slot-hint {
+        position: absolute;
+        left: 10px;
+        right: 10px;
+        height: 36px;
+        border-radius: 5px;
+        border: 1px dashed rgba(255, 255, 255, 0.055);
+        pointer-events: none;
+      }
+
+      .result-total {
+        position: absolute;
+        left: 12px;
+        right: 12px;
+        bottom: 10px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding-top: 8px;
+        border-top: 1px solid rgba(45, 212, 122, 0.2);
+        font: 600 10px / 1 var(--mono);
+        letter-spacing: 0.08em;
+        color: var(--pass);
+        opacity: 0;
+      }
+
+      /* Floating row cards */
+      .row-card {
+        position: absolute;
+        top: 0;
+        left: 0;
+        display: grid;
+        grid-template-columns: 42px 1fr 56px 52px;
+        align-items: center;
+        gap: 6px;
+        padding: 0 10px;
+        border-radius: 6px;
+        border: 1px solid #243242;
+        background: #131b24;
+        color: var(--ink);
+        font: 500 10.5px / 1 var(--mono);
+        white-space: nowrap;
+        will-change: transform, opacity;
+        transform-origin: center center;
+        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+      }
+
+      .row-card .rid {
+        color: var(--muted);
+        font-size: 9.5px;
+      }
+
+      .row-card .rname {
+        color: var(--ink);
+        font-weight: 600;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .row-card .rtons {
+        text-align: right;
+        color: #b7c8da;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .row-card .rstat {
+        text-align: right;
+        font-size: 9px;
+        letter-spacing: 0.06em;
+        padding: 3px 5px;
+        border-radius: 4px;
+        background: rgba(255, 255, 255, 0.05);
+        color: var(--muted);
+      }
+
+      .row-card.is-active .rstat {
+        color: #9be8bd;
+        background: rgba(45, 212, 122, 0.12);
+      }
+
+      .row-card.is-warn .rstat {
+        color: #f4a298;
+        background: rgba(232, 107, 94, 0.12);
+      }
+
+      .row-card.is-pass-settled {
+        border-color: rgba(45, 212, 122, 0.55);
+        background: linear-gradient(90deg, rgba(45, 212, 122, 0.15), #10201a 55%);
+        box-shadow: 0 0 0 1px rgba(45, 212, 122, 0.12), 0 8px 20px rgba(0, 0, 0, 0.28);
+      }
+
+      .row-card.is-fail-settled {
+        border-color: rgba(232, 107, 94, 0.28);
+        background: #171214;
+      }
+
+      .row-card .reason {
+        display: none;
+        margin-left: auto;
+        font-size: 8.5px;
+        letter-spacing: 0.06em;
+        color: var(--fail);
+      }
+
+      .row-card.show-reason .reason {
+        display: inline;
+      }
+
+      .gate-badge {
+        position: absolute;
+        left: 50%;
+        transform: translateX(-50%);
+        text-align: center;
+        pointer-events: none;
+      }
+
+      .gate-title {
+        font: 700 11px / 1 var(--mono);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+
+      .gate-rule {
+        margin-top: 6px;
+        padding: 5px 9px;
+        border-radius: 5px;
+        border: 1px solid var(--line);
+        background: rgba(12, 17, 23, 0.92);
+        font: 500 9.5px / 1.35 var(--mono);
+        color: var(--muted);
+        white-space: nowrap;
+      }
+
+      /* Footer metrics bar */
+      .foot {
+        flex-shrink: 0;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 20px;
+        font: 500 10.5px / 1 var(--mono);
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+
+      .metrics {
+        display: flex;
+        gap: 24px;
+      }
+
+      .metric strong {
+        color: var(--ink);
+        margin-left: 6px;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .metric.pass strong {
+        color: var(--pass);
+      }
+
+      .metric.fail strong {
+        color: var(--fail);
+      }
+
+      .progress-wrap {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .progress-rail {
+        width: 140px;
+        height: 3px;
+        border-radius: 2px;
+        background: var(--line);
+        overflow: hidden;
+      }
+
+      .progress-fill {
+        width: 0%;
+        height: 100%;
+        background: var(--pass);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="track" aria-label="Scroll to run the SQL filter stream">
+      <div class="stage">
+        <div class="frame">
+          <header class="topbar">
+            <div class="brand">
+              <h1>Maritime Cargo Registry</h1>
+              <span>Stream Filter · Engine 04</span>
+            </div>
+            <div class="status-chip" id="statusChip">
+              <span class="status-dot" id="statusDot"></span>
+              <span id="statusText">IDLE · 8 ROWS</span>
+            </div>
+          </header>
+
+          <div class="query-bar">
+            <span class="prompt">&rsaquo;</span>
+            <div class="sql-line" id="sqlLine"><span class="sql-kw">SELECT</span><span class="caret" id="caret"></span></div>
+            <div class="query-meta" id="queryMeta">SQL · READY</div>
+          </div>
+
+          <section class="board" id="board">
+            <svg class="flow-svg" id="flowSvg" viewBox="0 0 1180 480" preserveAspectRatio="none" aria-hidden="true">
+              <defs>
+                <linearGradient id="gateBeam" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#2dd47a" stop-opacity="0" />
+                  <stop offset="50%" stop-color="#2dd47a" stop-opacity="0.95" />
+                  <stop offset="100%" stop-color="#2dd47a" stop-opacity="0" />
+                </linearGradient>
+                <radialGradient id="gateGlow" cx="50%" cy="40%" r="55%">
+                  <stop offset="0%" stop-color="#2dd47a" stop-opacity="0.32" />
+                  <stop offset="60%" stop-color="#2dd47a" stop-opacity="0.06" />
+                  <stop offset="100%" stop-color="#2dd47a" stop-opacity="0" />
+                </radialGradient>
+                <linearGradient id="passRibbon" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0%" stop-color="#2dd47a" stop-opacity="0.1" />
+                  <stop offset="50%" stop-color="#2dd47a" stop-opacity="0.65" />
+                  <stop offset="100%" stop-color="#2dd47a" stop-opacity="0.25" />
+                </linearGradient>
+                <linearGradient id="failRibbon" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#e86b5e" stop-opacity="0.15" />
+                  <stop offset="55%" stop-color="#e86b5e" stop-opacity="0.52" />
+                  <stop offset="100%" stop-color="#e86b5e" stop-opacity="0.15" />
+                </linearGradient>
+              </defs>
+
+              <!-- Passive guide rails -->
+              <path d="M 380 205 C 465 205, 515 190, 590 190" fill="none" stroke="#1e2b38" stroke-width="1.5" stroke-dasharray="4 5" />
+              <path d="M 590 190 C 665 190, 715 142, 792 142" fill="none" stroke="#1d2f28" stroke-width="1.5" stroke-dasharray="4 5" />
+              <path d="M 590 218 C 662 218, 690 360, 792 360" fill="none" stroke="#2d1f21" stroke-width="1.5" stroke-dasharray="4 5" />
+
+              <!-- Active glowing stream ribbons -->
+              <path id="ribbonIn" d="M 380 205 C 465 205, 515 190, 590 190" fill="none" stroke="#4f83b8" stroke-width="2.5" opacity="0" />
+              <path id="ribbonPass" d="M 590 190 C 665 190, 715 142, 792 142" fill="none" stroke="url(#passRibbon)" stroke-width="3" opacity="0" />
+              <path id="ribbonFail" d="M 590 218 C 662 218, 690 360, 792 360" fill="none" stroke="url(#failRibbon)" stroke-width="2.5" stroke-dasharray="7 6" opacity="0" />
+
+              <!-- Gate aura and frame -->
+              <ellipse id="gateAura" cx="590" cy="202" rx="92" ry="155" fill="url(#gateGlow)" opacity="0" />
+              <rect id="gateOuter" x="564" y="88" width="52" height="236" rx="10" fill="#0d141c" stroke="#243242" stroke-width="1.5" />
+              <rect id="gateSlit" x="587" y="102" width="6" height="208" rx="3" fill="url(#gateBeam)" opacity="0.15" />
+              <line id="gateScan" x1="569" y1="120" x2="611" y2="120" stroke="#2dd47a" stroke-width="2" opacity="0" />
+              <!-- Gate corner notches -->
+              <path d="M 556 102 L 556 80 L 578 80 M 602 80 L 624 80 L 624 102 M 556 310 L 556 332 L 578 332 M 602 332 L 624 332 L 624 310" fill="none" stroke="#314456" stroke-width="1.2" />
+              <!-- Direction chevrons -->
+              <circle id="pulsePass" cx="690" cy="166" r="4" fill="#2dd47a" opacity="0" />
+              <circle id="pulseFail" cx="688" cy="306" r="3.5" fill="#e86b5e" opacity="0" />
+            </svg>
+
+            <!-- Zone headers -->
+            <div class="zone-label" style="left: 2.2%; top: 4.5%; width: 29.8%;">
+              <strong>fleet</strong>
+              <span id="sourceCount">8 / 8</span>
+            </div>
+            <div class="zone-label" style="left: 67.2%; top: 4.5%; width: 30.6%;">
+              <strong id="resultTitle">result set</strong>
+              <span id="resultCount">0 ROWS</span>
+            </div>
+            <div class="zone-label" style="left: 67.2%; top: 49.6%; width: 30.6%;">
+              <span>diverted</span>
+              <span id="divertCount">0</span>
+            </div>
+
+            <!-- Source table container -->
+            <div class="pane" id="sourcePane" style="left: 2.2%; top: 9.5%; width: 29.8%; height: 85%;">
+              <div id="sourceHints"></div>
+            </div>
+
+            <!-- Gate label -->
+            <div class="gate-badge" id="gateBadge" style="top: 72%;">
+              <div class="gate-title" id="gateTitle">WHERE GATE</div>
+              <div class="gate-rule" id="gateRule">tons &gt; 12000<br />AND status = 'ACTIVE'</div>
+            </div>
+
+            <!-- Result pane -->
+            <div class="pane pane-result" id="resultPane" style="left: 67.2%; top: 9.5%; width: 30.6%; height: 36.2%;">
+              <div class="pane-empty" id="resultEmpty">Awaiting matching rows<br />from WHERE predicate</div>
+              <div class="result-total" id="resultTotal">
+                <span>TOTAL TONNAGE</span>
+                <span>55,450 t</span>
+              </div>
+            </div>
+
+            <!-- Diverted pane -->
+            <div class="pane pane-divert" id="divertPane" style="left: 67.2%; top: 54.4%; width: 30.6%; height: 40.1%;">
+              <div class="pane-empty" id="divertEmpty">Filtered-out rows<br />divert here</div>
+            </div>
+
+            <!-- Dynamic row cards injected by JS -->
+            <div id="rowsLayer" style="position: absolute; inset: 0;"></div>
+          </section>
+
+          <footer class="foot">
+            <div class="metrics">
+              <div class="metric">SCANNED<strong id="mScanned">0</strong></div>
+              <div class="metric pass">PASSED<strong id="mPassed">0</strong></div>
+              <div class="metric fail">DIVERTED<strong id="mDiverted">0</strong></div>
+            </div>
+            <div class="progress-wrap">
+              <span id="phaseLabel">SCROLL TO EXECUTE</span>
+              <div class="progress-rail"><div class="progress-fill" id="progressFill"></div></div>
+            </div>
+          </footer>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

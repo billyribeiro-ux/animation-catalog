@@ -1,6 +1,6 @@
 # Motion Catalog: what is left
 
-_5,203 of 5,306 patterns pass the gate. Generated 2026-12-25 00:05 UTC by `node tools/progress.mjs`; `node tools/build.mjs` refreshes this file on every build, so it stays current while the gallery is served._
+_5,223 of 5,306 patterns pass the gate. Generated 2026-12-25 00:10 UTC by `node tools/progress.mjs`; `node tools/build.mjs` refreshes this file on every build, so it stays current while the gallery is served._
 
 **Working order: one category at a time, top to bottom.** A category is finished when every pattern in it passes the gate; each new wave of authors works on the first category that still has something left. `node tools/backlog.mjs assign current 6` hands out the next patterns from that category.
 
@@ -8,13 +8,13 @@ _5,203 of 5,306 patterns pass the gate. Generated 2026-12-25 00:05 UTC by `node 
 | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | done | scroll | 684 | 0 | 0 | 0 | 0 | 684 | 100% |
 | done | gl | 626 | 0 | 0 | 0 | 0 | 626 | 100% |
-| **now** | text | 645 | 0 | 0 | 0 | 32 | 677 | 95% |
+| **now** | text | 665 | 0 | 0 | 0 | 12 | 677 | 98% |
 |  | image | 625 | 0 | 0 | 0 | 71 | 696 | 90% |
 | done | transition | 642 | 0 | 0 | 0 | 0 | 642 | 100% |
 | done | canvas | 655 | 0 | 0 | 0 | 0 | 655 | 100% |
 | done | pointer | 661 | 0 | 0 | 0 | 0 | 661 | 100% |
 | done | ui | 665 | 0 | 0 | 0 | 0 | 665 | 100% |
-| | **All** | 5,203 | 0 | 0 | 0 | 103 | 5,306 | 98% |
+| | **All** | 5,223 | 0 | 0 | 0 | 83 | 5,306 | 98% |
 
 Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in italics) · `[~]` written, awaiting the gate · `[>]` assigned to an author · `[ ]` not started.
 
@@ -1346,28 +1346,8 @@ _Nothing left._
 
 </details>
 
-## 3. text — 32 to do of 677
+## 3. text — 12 to do of 677
 
-- [ ] `text.injection-mold-fill-eject` — An injection mould closes on the word-shaped cavity; molten plastic shots in under pressure, the tool cracks open on steam and ejector pins push the glossy headline free. Stills: closed tool, filled cavity, ejected part.
-- [ ] `text.git-diff-gutter-render` — A commit renders live: crimson deletions strike, pinch and collapse into the gutter, green additions unfold line by line, the hunk header tallies plus and minus. Stills: red-blocked file, mid-collapse, clean green result.
-- [ ] `text.chromatography-pigment-rise` — Black ink letters on blotting paper wick water upward: each stroke climbs and separates into banded cyan, magenta and ochre pigment. Stills: solid black word, half-risen bands, fully split spectral strokes under a wet tide line.
-- [ ] `text.regex-match-flash-sweep` — A regex pattern sits above a paragraph; the match engine sweeps and candidate spans snap bright inside thin brackets, pattern tokens lighting in sync. Stills: plain text, mid-sweep flares, full field of tagged spans.
-- [ ] `text.testcard-standby-slate` — A broadcast test card warms up: SMPTE bars snap on band by band, the graticule circle traces, the callsign types in under PLEASE STAND BY. Stills: dark tube, half-lit color bars, full standby card holding steady.
-- [ ] `text.archive-digitize-scan` — A brittle newsprint page digitizes under a scan bar: above it the type stays yellowed halftone, below the bar it re-sets as crisp modern type, the seam travelling down. Stills: sepia page, scan line mid-page, clean re-set page.
-- [ ] `text.skywriting-vapor-script` — A stunt plane writes the headline across open sky in white vapor, stroke by stroke; wind shears the tail letters into ragged wisps that dissolve. Stills: clean blue sky, half-written script, full word already fringing into cloud.
-- [ ] `text.boustrophedon-ox-turn` — An inscription set boustrophedon: alternate lines run right-to-left with mirrored glyphs, a serpentine reading cursor reversing at each line end. Stills: first line normal, cursor mid-reversal, mirrored second line.
-- [ ] `text.one-time-pad-slide-reveal` — A ciphertext strip hides the headline; a key strip slides beneath and where the two align a readable word surfaces in a lit band before the pad shifts on. Stills: opaque cipher, alignment glow, full plaintext.
-- [ ] `text.bezier-handle-cage-edit` — Display glyphs open their construction: vector outlines reveal control-point cages, on-curve nodes glinting; a hand drags handles and the curves swell and relax. Stills: clean letterforms, cage exposed, counters breathing.
-- [ ] `text.soap-film-interference-burst` — A taut soap film stretched across the frame carries swirling thin-film interference colors that drain around a hidden headline; the film pops into hanging droplets. Stills: intact iridescent swirl, draining bands, burst beads.
-- [ ] `text.chart-countdown-reorder` — A Top-40 board re-ranks on a results beat: rows slide over each other, climbers gain green arrows, fallers sink red, the new number one swaps up in gold. Stills: last week's board, mid-reshuffle, settled chart with gold number one.
-- [ ] `text.sql-select-filter-stream` — A SELECT statement types across a query bar, then table rows stream through a glowing WHERE gate; failing rows dim and divert while passing ones stack into a result pane. Stills: idle table, rows mid-filter, green result set.
-- [ ] `text.acrostic-initial-rail` — An acrostic betrays itself: each line's initial blooms red in turn down the margin until the hidden name reads vertically in the rail. Stills: plain stanza, initials igniting, margin rail spelling the word.
-- [ ] `text.chronogram-date-embed` — A chronogram, decoded: an engraved-style sentence carries hidden Roman numerals that swell and re-ink one by one, then assemble into the year in the margin. Stills: plain inscription, numerals enlarged in red, MDCXLVIII gathered at the foot.
-- [ ] `text.oulipo-n7-substitution` — An Oulipo pass: every noun in a sentence swaps for the noun seven entries deeper in the dictionary, a dictionary strip sliding beneath to make each pick. Stills: plain sentence, strip mid-slide, absurd recast line.
-- [ ] `text.interlinear-gloss-align` — An interlinear translation serves itself: under each foreign word a gloss slot opens and its English drops in word by word, column-aligned. Stills: bare manuscript line, glosses landing, fully served double line.
-- [ ] `text.plagiarism-overlap-highlight` — Twin documents scroll side by side while a similarity pass links matching phrases with colored spans and hairline bridges; unique text stays dim. Stills: two plain columns, first bridges drawing, fully linked pair.
-- [ ] `text.shelf-spine-pull` — A shelf of clothbound spines: hovering tilts one volume out and its horizontal spine title rolls around the edge into upright cover type as the book leans. Stills: flush shelf, book leaned out mid-roll, cover title reading.
-- [ ] `text.rice-paddy-season-spell` — Aerial time-lapse of paddy art: flooded mud sprouts two cultivars whose leaves grow to paint the headline across the terrace, hue deepening all season. Stills: mirrored floodwater, young sprout pattern, lush two-tone word.
 - [ ] `text.silent-intertitle-iris` — A silent-film intertitle plays: an ornate framed card gate-weaves at hand-crank cadence with flicker and scratches, then an iris circle closes on the card and reopens on the next. Stills: card mid-flicker, iris pinholing, next title blooming.
 - [ ] `text.cascade-precedence-duel` — Two stylesheets fight over one headline word: rule cards slide in with scores, the word strobes between their colors as precedence computes, then the winner settles it. Stills: contested word, mid-duel strobe, settled accent.
 - [ ] `text.undo-history-scrub` — A document rewinds through its own edit history on a scrub: words untype, deleted phrases ghost back in, the layout restores, until the raw first draft stands; scrub forward to replay. Stills: finished page, mid-rewind, rough draft.
@@ -1381,7 +1361,7 @@ _Nothing left._
 - [ ] `text.rsvp-speed-read-pivot` — The paragraph collapses into a speed-reading stream: words fly to center one at a time, each held on its red pivot letter, then release back into the page. Stills: full paragraph, one word fixed on its pivot, the stream racing.
 - [ ] `text.cricket-scorebook-over-ink` — A scorer's record fills as the over is bowled: dots ink for dot balls, a W slashes for the wicket, the tally runs in the margin until the over boxes and totals. Stills: blank grid, mid-over ink, boxed over with totals.
 
-<details><summary>Done (645)</summary>
+<details><summary>Done (665)</summary>
 
 - [x] `text.line-mask-reveal` — Reference pattern. Text split into lines, each in a clipped mask, rising into view as its block enters.
 - [x] `text.char-stagger-scroll` — SplitText chars scrubbed by scroll: characters enter from the left with a negative stagger, hold, then exit to the right (the Codrops cinematic scroll pattern).
@@ -1990,27 +1970,47 @@ _Nothing left._
 - [x] `text.broadsheet-frontpage-build` — A broadsheet front page sets itself: masthead lands, column rules snap in, the lead headline drops huge, body copy floods the columns, a halftone plate slots last. Stills: empty ruled grid, headlines landing, finished six-column page.
 - [x] `text.pcb-autoroute-copper-spell` — On a dark PCB blank, an autorouter lays copper traces that turn at 45 degrees and end in vias — and the routed net is the headline itself, traces tinning bright as the mask greens over. Stills: bare board, routing passes, tinned word.
 - [x] `text.masthead-condense-scroll` — Scroll condenses a giant serif masthead into its sticky bar: date line and price drop away, rules collapse, the wordmark shrinks and docks top-left. Stills: monumental masthead, mid-collapse, compact newspaper bar.
+- [x] `text.injection-mold-fill-eject` — An injection mould closes on the word-shaped cavity; molten plastic shots in under pressure, the tool cracks open on steam and ejector pins push the glossy headline free. Stills: closed tool, filled cavity, ejected part.
+- [x] `text.git-diff-gutter-render` — A commit renders live: crimson deletions strike, pinch and collapse into the gutter, green additions unfold line by line, the hunk header tallies plus and minus. Stills: red-blocked file, mid-collapse, clean green result.
 - [x] `text.word-ladder-doublets` — Lewis Carroll's doublets: a four-letter word steps down a ladder to its opposite, one letter mutating per rung under proofing carets. Stills: COLD at the top, a rung mid-mutation, WARM locking in at the foot.
+- [x] `text.chromatography-pigment-rise` — Black ink letters on blotting paper wick water upward: each stroke climbs and separates into banded cyan, magenta and ochre pigment. Stills: solid black word, half-risen bands, fully split spectral strokes under a wet tide line.
+- [x] `text.regex-match-flash-sweep` — A regex pattern sits above a paragraph; the match engine sweeps and candidate spans snap bright inside thin brackets, pattern tokens lighting in sync. Stills: plain text, mid-sweep flares, full field of tagged spans.
 - [x] `text.shipping-forecast-gale` — A shipping-forecast map reads itself: sea areas highlight in litany order, wind and visibility lines type on beneath, a red gale warning stamps two areas crimson. Stills: quiet chart, forecast mid-litany, gale warnings slamming down.
+- [x] `text.testcard-standby-slate` — A broadcast test card warms up: SMPTE bars snap on band by band, the graticule circle traces, the callsign types in under PLEASE STAND BY. Stills: dark tube, half-lit color bars, full standby card holding steady.
 - [x] `text.ocr-scanline-recognize` — A scan head passes down an aged typed page: behind its light bar fuzzy letterforms snap crisp in bounding boxes, one low-confidence word flickering correct. Stills: smudged scan, half-converted, clean page.
 - [x] `text.markdown-raw-render-morph` — A document morphs from raw markdown to rendered output in place: hash marks fly off as headings swell, asterisks pop away leaving bold and italic, links bloom underlined. Stills: raw source, mid-morph half-syntax, fully rendered page.
 - [x] `text.multiviewer-tally-hop` — A monitor wall of nine boxes carrying one wordmark in nine treatments; a red tally frame hops box to box on a rundown and the box it lands on goes live while the rest dim. Stills: dim wall, tally mid-hop, one box lit bright.
 - [x] `text.json-format-assemble` — A minified JSON payload pretty-prints itself: braces breathe apart, keys align on a gutter, syntax-colored values type in, a lint tick confirms validity. Stills: dense one-liner, mid-expansion color tree, indented document with green check.
+- [x] `text.archive-digitize-scan` — A brittle newsprint page digitizes under a scan bar: above it the type stays yellowed halftone, below the bar it re-sets as crisp modern type, the seam travelling down. Stills: sepia page, scan line mid-page, clean re-set page.
+- [x] `text.skywriting-vapor-script` — A stunt plane writes the headline across open sky in white vapor, stroke by stroke; wind shears the tail letters into ragged wisps that dissolve. Stills: clean blue sky, half-written script, full word already fringing into cloud.
+- [x] `text.boustrophedon-ox-turn` — An inscription set boustrophedon: alternate lines run right-to-left with mirrored glyphs, a serpentine reading cursor reversing at each line end. Stills: first line normal, cursor mid-reversal, mirrored second line.
 - [x] `text.kwic-concordance-align` — A keyword-in-context concordance: fragments snap into a stack aligned on one central keyword column; the keyword swaps and every line re-threads to it in a ripple. Stills: raw sentences, aligned red-keyword stack, re-aligned stack.
 - [x] `text.screenplay-format-build` — A screenplay page formats itself: the slugline slams in caps, action sets full measure, a character name centers, dialogue indents, a parenthetical slides in. Stills: bare page, slugline and action set, full scene block with correct indents.
+- [x] `text.one-time-pad-slide-reveal` — A ciphertext strip hides the headline; a key strip slides beneath and where the two align a readable word surfaces in a lit band before the pad shifts on. Stills: opaque cipher, alignment glow, full plaintext.
 - [x] `text.stylebook-recast-live` — A house-style pass over a messy headline: numerals spell out, title case sinks to sentence case, abbreviations expand, each substitution ticked by a red style-rule callout. Stills: raw headline, mid re-set with callouts, recast line.
 - [x] `text.shorthand-stroke-expand` — Pitman shorthand writes itself down a line, thin and thick strokes with hooks and circles, then each stroke unfolds into its roman word beneath, doubling the page. Stills: bare strokes, words unfolding, two-tier transcript.
+- [x] `text.bezier-handle-cage-edit` — Display glyphs open their construction: vector outlines reveal control-point cages, on-curve nodes glinting; a hand drags handles and the curves swell and relax. Stills: clean letterforms, cage exposed, counters breathing.
 - [x] `text.ipa-vowel-chart-glide` — An IPA vowel trapezoid: a word's vowels sound as a glowing glyph glides between their chart coordinates, the grid lighting under it. Stills: empty trapezoid, glyph mid-glide, the word set above with its vowels lit.
 - [x] `text.acronym-collapse-initials` — An acronym forms: a phrase's words fade while their capitals shrink together and lock into one bold initialism, then the expansion slides back beneath on a hairline. Stills: full phrase, capitals converging, sealed acronym.
+- [x] `text.soap-film-interference-burst` — A taut soap film stretched across the frame carries swirling thin-film interference colors that drain around a hidden headline; the film pops into hanging droplets. Stills: intact iridescent swirl, draining bands, burst beads.
 - [x] `text.piglatin-word-transmute` — Pig Latin as animation: each word's opening consonants arc over the word to its tail and an AY suffix snaps on, the whole sentence transmuting in one travelling wave. Stills: plain sentence, clusters mid-arc, fully pig-latinized line.
 - [x] `text.bacon-cipher-weight-hiding` — An innocent paragraph hides a message in type weights: slightly heavier glyphs spell a secret word as a legend sweeps the page tagging each face until the hidden headline ignites gold. Stills: plain text, tagged weights, gold word.
 - [x] `text.live-multi-caret-edit` — Three colored named carets type into one paragraph at once, words nudging aside as lines rewrap around concurrent inserts, then all lift away leaving clean prose. Stills: single dim paragraph, tri-caret chaos, settled text with author chips.
+- [x] `text.chart-countdown-reorder` — A Top-40 board re-ranks on a results beat: rows slide over each other, climbers gain green arrows, fallers sink red, the new number one swaps up in gold. Stills: last week's board, mid-reshuffle, settled chart with gold number one.
+- [x] `text.sql-select-filter-stream` — A SELECT statement types across a query bar, then table rows stream through a glowing WHERE gate; failing rows dim and divert while passing ones stack into a result pane. Stills: idle table, rows mid-filter, green result set.
 - [x] `text.column-flow-continued` — A magazine story pours live from column one into two into three, the rag moving as text transfers, each column foot earning its jump line. Stills: first column full, text mid-transfer, three columns fed.
 - [x] `text.prose-to-verse-rebreak` — A prose paragraph re-breaks into verse: line endings travel left, sentences split into short lines with air between, until a stanza stands where a block was. Stills: justified prose, breaks mid-travel, open lyric stanza.
 - [x] `text.epg-now-bar-crawl` — An electronic programme guide in real time: the red NOW bar crawls across the listings grid, finished programmes slide off left, the selected cell opens into a synopsis. Stills: evening grid, NOW bar mid-page, cell expanded.
 - [x] `text.translation-alignment-arcs` — An English sentence sits above an empty German line; as translation runs, arcs spring between aligned word pairs and target words drop onto their arc ends, reordered. Stills: source only, arc web mid-build, aligned bilingual pair.
 - [x] `text.emergency-alert-banner` — An emergency-alert slate interrupts: a crimson banner slams over the frozen title, its message types on in urgent caps, then the banner splits and retracts. Stills: frozen title, banner down mid-message, retracting release.
+- [x] `text.acrostic-initial-rail` — An acrostic betrays itself: each line's initial blooms red in turn down the margin until the hidden name reads vertically in the rail. Stills: plain stanza, initials igniting, margin rail spelling the word.
+- [x] `text.chronogram-date-embed` — A chronogram, decoded: an engraved-style sentence carries hidden Roman numerals that swell and re-ink one by one, then assemble into the year in the margin. Stills: plain inscription, numerals enlarged in red, MDCXLVIII gathered at the foot.
+- [x] `text.oulipo-n7-substitution` — An Oulipo pass: every noun in a sentence swaps for the noun seven entries deeper in the dictionary, a dictionary strip sliding beneath to make each pick. Stills: plain sentence, strip mid-slide, absurd recast line.
 - [x] `text.ime-candidate-commit` — Pinyin letters compose underlined in a text field; a candidate bar floats up with numbered hanzi, the selection flashes, and the chosen characters stamp in as latin dissolves. Stills: raw pinyin, candidate popover, committed hanzi.
+- [x] `text.interlinear-gloss-align` — An interlinear translation serves itself: under each foreign word a gloss slot opens and its English drops in word by word, column-aligned. Stills: bare manuscript line, glosses landing, fully served double line.
+- [x] `text.plagiarism-overlap-highlight` — Twin documents scroll side by side while a similarity pass links matching phrases with colored spans and hairline bridges; unique text stays dim. Stills: two plain columns, first bridges drawing, fully linked pair.
+- [x] `text.shelf-spine-pull` — A shelf of clothbound spines: hovering tilts one volume out and its horizontal spine title rolls around the edge into upright cover type as the book leans. Stills: flush shelf, book leaned out mid-roll, cover title reading.
+- [x] `text.rice-paddy-season-spell` — Aerial time-lapse of paddy art: flooded mud sprouts two cultivars whose leaves grow to paint the headline across the terrace, hue deepening all season. Stills: mirrored floodwater, young sprout pattern, lush two-tone word.
 - [x] `text.swash-flourish-grow` — A display serif grows swashes: calligraphic tails extend from its capitals, sweep under neighboring letters and tie the line together, then retract. Stills: plain capitals, tails mid-sweep, fully flourished lockup.
 - [x] `text.catchword-folio-jump` — A book's catchwords: each leaf's bottom corner carries the next page's first word; as the leaf turns the word lifts and settles into the new page's opening line. Stills: catchword at folio corner, word mid-jump, word set at page top.
 - [x] `text.emphasis-marks-stamp-phrase` — Scroll. A pull quote: as the scroll passes, emphasis dots stamp above each word in turn, like a teacher's marks, with a tiny settle, and a chip counts the words emphasised. Stills: quote bare; dots over the first half; every word dotted. Quote filling the frame. Cream paper, ink serif, vermilion dots.

@@ -1,0 +1,564 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Git Diff Gutter Render</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --bg: #0b0e12;
+        --card: #12161c;
+        --card-bar: #171c24;
+        --gutter: #0f1318;
+        --border: rgba(244, 241, 234, 0.11);
+        --muted: rgba(244, 241, 234, 0.52);
+        --del: #f05252;
+        --del-bg: rgba(224, 52, 62, 0.24);
+        --del-bg-strong: rgba(224, 52, 62, 0.36);
+        --add: #22c55e;
+        --add-bg: rgba(22, 163, 74, 0.22);
+        --add-bg-strong: rgba(34, 197, 94, 0.34);
+        --mono: ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace;
+      }
+
+      html,
+      body {
+        background: var(--bg);
+        color: var(--ink);
+        overflow-x: hidden;
+      }
+
+      .track {
+        height: 450vh;
+        position: relative;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        padding: 24px 32px;
+        gap: 18px;
+        overflow: hidden;
+        background:
+          radial-gradient(58% 50% at 50% 42%, var(--aura, rgba(224, 52, 62, 0.18)) 0%, rgba(11, 14, 18, 0) 72%),
+          linear-gradient(180deg, #090c10 0%, #0d1117 100%);
+      }
+
+      .editorial-head {
+        width: min(1060px, 100%);
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 24px;
+      }
+
+      .eyebrow {
+        font-family: var(--mono);
+        font-size: 11px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--muted);
+        margin-bottom: 6px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .eyebrow-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--del);
+      }
+
+      .headline {
+        margin: 0;
+        font-family: var(--wide);
+        font-size: clamp(22px, 2.5vw, 32px);
+        font-weight: 700;
+        font-stretch: 106%;
+        letter-spacing: -0.025em;
+        line-height: 1.05;
+      }
+
+      .commit-meta {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        font-family: var(--mono);
+        font-size: 12px;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .branch-pill {
+        padding: 6px 10px;
+        border-radius: 6px;
+        background: rgba(244, 241, 234, 0.05);
+        border: 1px solid var(--border);
+        color: rgba(244, 241, 234, 0.78);
+      }
+
+      .tally-chip {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 12px;
+        border-radius: 6px;
+        background: var(--card-bar);
+        border: 1px solid var(--border);
+        font-weight: 700;
+      }
+
+      .tally-minus {
+        color: #ff6b6b;
+      }
+
+      .tally-plus {
+        color: #4ade80;
+      }
+
+      /* Diff Window */
+      .diff-window {
+        width: min(1060px, 100%);
+        border-radius: 10px;
+        background: var(--card);
+        border: 1px solid var(--frame-border, rgba(240, 82, 82, 0.38));
+        box-shadow:
+          0 28px 64px -20px rgba(0, 0, 0, 0.72),
+          0 0 0 1px rgba(255, 255, 255, 0.03) inset;
+        overflow: hidden;
+      }
+
+      .file-bar {
+        height: 42px;
+        padding: 0 16px;
+        background: var(--card-bar);
+        border-bottom: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        font-family: var(--mono);
+        font-size: 12px;
+      }
+
+      .file-left {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 0;
+      }
+
+      .file-path {
+        color: var(--ink);
+        font-weight: 600;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .file-badge {
+        padding: 2px 7px;
+        border-radius: 4px;
+        font-size: 10px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        font-weight: 700;
+        background: rgba(240, 82, 82, 0.18);
+        color: #ff7b7b;
+      }
+
+      .delta-bar {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-shrink: 0;
+      }
+
+      .delta-squares {
+        display: flex;
+        gap: 3px;
+      }
+
+      .sq {
+        width: 8px;
+        height: 8px;
+        border-radius: 2px;
+        background: rgba(244, 241, 234, 0.12);
+      }
+
+      /* Hunk header strip */
+      .hunk-header {
+        height: 36px;
+        display: grid;
+        grid-template-columns: 96px 1fr auto;
+        align-items: center;
+        background: rgba(56, 139, 253, 0.08);
+        border-bottom: 1px solid rgba(244, 241, 234, 0.08);
+        font-family: var(--mono);
+        font-size: 11.5px;
+        color: rgba(147, 197, 253, 0.88);
+        padding-right: 16px;
+      }
+
+      .hunk-gutter {
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: rgba(56, 139, 253, 0.12);
+        border-right: 1px solid rgba(244, 241, 234, 0.08);
+        color: rgba(147, 197, 253, 0.72);
+        letter-spacing: 0.12em;
+      }
+
+      .hunk-range {
+        padding-left: 16px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .hunk-range .fn {
+        color: rgba(244, 241, 234, 0.45);
+        margin-left: 8px;
+      }
+
+      .hunk-status {
+        font-size: 10.5px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: #ff7b7b;
+      }
+
+      /* Diff body */
+      .diff-body {
+        position: relative;
+        font-family: var(--mono);
+        font-size: 13px;
+        line-height: 29px;
+      }
+
+      .row {
+        position: relative;
+        display: grid;
+        grid-template-columns: 96px 1fr;
+        height: 29px;
+        overflow: hidden;
+        will-change: height, opacity;
+      }
+
+      .row.ctx {
+        color: rgba(244, 241, 234, 0.56);
+      }
+
+      .row.del {
+        background: var(--del-bg);
+      }
+
+      .row.add {
+        background: var(--add-bg);
+      }
+
+      .gutter {
+        position: relative;
+        display: grid;
+        grid-template-columns: 36px 36px 24px;
+        align-items: center;
+        background: var(--gutter);
+        border-right: 1px solid rgba(244, 241, 234, 0.08);
+        font-size: 11px;
+        color: rgba(244, 241, 234, 0.34);
+        font-variant-numeric: tabular-nums;
+        user-select: none;
+      }
+
+      .row.del .gutter {
+        background: rgba(224, 52, 62, 0.22);
+        color: rgba(255, 165, 165, 0.8);
+        border-left: 3px solid var(--del);
+      }
+
+      .row.add .gutter {
+        background: rgba(22, 163, 74, 0.2);
+        color: rgba(134, 239, 172, 0.88);
+        border-left: 3px solid var(--add);
+      }
+
+      .ln {
+        text-align: right;
+        padding-right: 6px;
+      }
+
+      .sigil {
+        text-align: center;
+        font-weight: 700;
+        font-size: 13px;
+      }
+
+      .row.del .sigil {
+        color: #ff6b6b;
+      }
+
+      .row.add .sigil {
+        color: #4ade80;
+      }
+
+      .code-cell {
+        position: relative;
+        padding: 0 18px 0 14px;
+        white-space: pre;
+        overflow: hidden;
+        transform-origin: left center;
+      }
+
+      .code-text {
+        position: relative;
+        display: inline-block;
+      }
+
+      .strike-line {
+        position: absolute;
+        left: -2px;
+        right: -4px;
+        top: 50%;
+        height: 2px;
+        margin-top: -1px;
+        background: #ff5b5b;
+        box-shadow: 0 0 8px rgba(255, 80, 80, 0.7);
+        transform-origin: left center;
+        transform: scaleX(0);
+        pointer-events: none;
+      }
+
+      .add-sweep {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(90deg, rgba(74, 222, 128, 0.28) 0%, rgba(74, 222, 128, 0) 75%);
+        transform-origin: left center;
+        transform: scaleX(0);
+        pointer-events: none;
+      }
+
+      /* Gutter collapsed fold bar (appears as deletions collapse into the gutter) */
+      .fold-bar {
+        display: grid;
+        grid-template-columns: 96px 1fr;
+        align-items: center;
+        height: 0px;
+        opacity: 0;
+        overflow: hidden;
+        background: rgba(240, 82, 82, 0.06);
+        border-top: 1px solid rgba(240, 82, 82, 0);
+        border-bottom: 1px solid rgba(240, 82, 82, 0);
+      }
+
+      .fold-gutter {
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+        background: rgba(224, 52, 62, 0.26);
+        border-left: 3px solid var(--del);
+        border-right: 1px solid rgba(240, 82, 82, 0.35);
+        font-size: 10px;
+        font-weight: 700;
+        color: #ff9c9c;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .fold-note {
+        padding-left: 14px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 11px;
+        color: rgba(255, 165, 165, 0.72);
+      }
+
+      .fold-ticks {
+        display: flex;
+        gap: 2px;
+      }
+
+      .fold-ticks span {
+        width: 10px;
+        height: 3px;
+        border-radius: 1px;
+        background: rgba(240, 82, 82, 0.75);
+      }
+
+      /* Syntax tints */
+      .kw { color: #c792ea; }
+      .fn { color: #82aaff; }
+      .str { color: #f6c177; }
+      .num { color: #f78c6c; }
+      .cmt { color: rgba(244, 241, 234, 0.36); }
+      .id { color: #e6edf3; }
+      .row.del .id { color: #ffd7d7; }
+      .row.del .kw { color: #ff9bb3; }
+      .row.del .fn { color: #ffb4b4; }
+      .row.add .id { color: #dcffe4; }
+      .row.add .kw { color: #7ee787; }
+      .row.add .fn { color: #a5f3fc; }
+
+      .editorial-foot {
+        width: min(1060px, 100%);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        font-family: var(--sans);
+        font-size: 12.5px;
+        color: var(--muted);
+      }
+
+      .progress-track {
+        width: 220px;
+        height: 3px;
+        border-radius: 99px;
+        background: rgba(244, 241, 234, 0.1);
+        overflow: hidden;
+      }
+
+      .progress-fill {
+        height: 100%;
+        width: 0%;
+        background: linear-gradient(90deg, #f05252 0%, #f59e0b 48%, #22c55e 100%);
+      }
+
+      @media (max-width: 720px) {
+        .stage {
+          padding: 10px 12px;
+          gap: 8px;
+        }
+        .headline {
+          font-size: 15px;
+        }
+        .eyebrow,
+        .branch-pill,
+        .editorial-foot {
+          display: none;
+        }
+        .file-bar {
+          height: 28px;
+          padding: 0 10px;
+          font-size: 10px;
+        }
+        .hunk-header {
+          height: 24px;
+          font-size: 9px;
+          grid-template-columns: 54px 1fr auto;
+        }
+        .hunk-range .fn {
+          display: none;
+        }
+        .row {
+          grid-template-columns: 54px 1fr;
+          font-size: 9.5px;
+          line-height: 18px;
+        }
+        .gutter {
+          grid-template-columns: 18px 18px 18px;
+          font-size: 8px;
+        }
+        .fold-bar {
+          grid-template-columns: 54px 1fr;
+        }
+        .fold-note {
+          font-size: 9px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="track" aria-label="Live git diff gutter collapse">
+      <section class="stage" id="stage">
+        <header class="editorial-head">
+          <div>
+            <div class="eyebrow">
+              <span class="eyebrow-dot" id="eyebrowDot"></span>
+              <span id="eyebrowText">COMMIT a84f2c9 &middot; PENDING DELETIONS</span>
+            </div>
+            <h1 class="headline">Live Commit Diff</h1>
+          </div>
+          <div class="commit-meta">
+            <span class="branch-pill">main &larr; feat/scrub</span>
+            <div class="tally-chip">
+              <span class="tally-minus" id="topMinus">&minus;9</span>
+              <span class="tally-plus" id="topPlus">+0</span>
+            </div>
+          </div>
+        </header>
+
+        <article class="diff-window" id="diffWindow">
+          <div class="file-bar">
+            <div class="file-left">
+              <span class="file-path">src/motion/scrub-engine.ts</span>
+              <span class="file-badge" id="fileBadge">9 DEL</span>
+            </div>
+            <div class="delta-bar">
+              <div class="delta-squares" id="deltaSquares"></div>
+              <span id="deltaText" style="color: #ff7b7b; font-weight: 700;">&minus;9 / +0</span>
+            </div>
+          </div>
+
+          <div class="hunk-header">
+            <div class="hunk-gutter">&middot;&middot;</div>
+            <div class="hunk-range">
+              <span id="hunkCoords">@@ -14,15 +14,6 @@</span>
+              <span class="fn">export function createScrubEngine(track)</span>
+            </div>
+            <span class="hunk-status" id="hunkStatus">RED BLOCK</span>
+          </div>
+
+          <div class="diff-body" id="diffBody"></div>
+        </article>
+
+        <footer class="editorial-foot">
+          <span>
+            Crimson deletions strike, pinch, and collapse into the gutter seam while emerald
+            additions unfold line by line.
+          </span>
+          <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+        </footer>
+      </section>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

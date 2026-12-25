@@ -1,0 +1,471 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Acrostic Initial Rail</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --bg: #f3ede2;
+        --paper-hi: #f8f4ec;
+        --ink: #1c1915;
+        --soft-ink: #5a534a;
+        --muted: #847a6d;
+        --rule: #d8cfc0;
+        --rubric: #b81f2a;
+        --rubric-soft: rgba(184, 31, 42, 0.14);
+      }
+
+      html,
+      body {
+        background: var(--bg);
+        color: var(--ink);
+        font-family: var(--sans);
+        overflow-x: hidden;
+      }
+
+      .track {
+        height: 440vh;
+        position: relative;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        padding: clamp(18px, 3vh, 36px) clamp(20px, 4vw, 56px);
+        background:
+          radial-gradient(60% 55% at 50% 45%, #faf6ef 0%, var(--bg) 72%, #e9e0d0 100%);
+      }
+
+      .sheet {
+        position: relative;
+        width: min(100%, 1120px);
+        height: min(100%, 648px);
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        border: 1px solid var(--rule);
+        background: rgba(250, 246, 238, 0.6);
+        box-shadow: 0 22px 60px rgba(45, 34, 20, 0.08);
+        padding: clamp(20px, 3.2vh, 34px) clamp(24px, 4vw, 52px);
+      }
+
+      .sheet::before {
+        content: '';
+        position: absolute;
+        inset: 7px;
+        border: 1px solid rgba(28, 25, 21, 0.07);
+        pointer-events: none;
+      }
+
+      /* Masthead */
+      .mast {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding-bottom: 14px;
+        border-bottom: 1px solid var(--rule);
+      }
+
+      .mast-left {
+        display: flex;
+        align-items: baseline;
+        gap: 14px;
+      }
+
+      .mast-kicker {
+        font: 600 10.5px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+
+      .mast-title {
+        margin: 0;
+        font: 500 clamp(1.1rem, 1.8vw, 1.35rem) / 1 var(--serif);
+        color: var(--ink);
+      }
+
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 12px;
+        border: 1px solid var(--rule);
+        background: var(--paper-hi);
+        font: 600 10.5px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--muted);
+        white-space: nowrap;
+      }
+
+      .badge strong {
+        color: var(--ink);
+        letter-spacing: 0.14em;
+      }
+
+      /* Center composition: Rail | Poem | Colophon */
+      .body-grid {
+        position: relative;
+        flex: 1;
+        min-height: 0;
+        display: grid;
+        grid-template-columns: 112px 1fr 228px;
+        gap: clamp(18px, 3vw, 44px);
+        align-items: center;
+        padding: 12px 0;
+      }
+
+      /* Left vertical acrostic margin rail */
+      .rail-col {
+        position: relative;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+      }
+
+      .rail-track {
+        position: relative;
+        width: 82px;
+        height: 416px;
+        display: grid;
+        grid-template-rows: repeat(7, 1fr);
+      }
+
+      .rail-bracket {
+        position: absolute;
+        inset: -8px -4px;
+        width: calc(100% + 8px);
+        height: calc(100% + 16px);
+        pointer-events: none;
+        overflow: visible;
+      }
+
+      .rail-caption {
+        position: absolute;
+        top: -28px;
+        left: 0;
+        right: 0;
+        text-align: center;
+        font: 600 9.5px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--rubric);
+        opacity: 0;
+      }
+
+      .rail-cell {
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-bottom: 1px dashed rgba(28, 25, 21, 0.12);
+      }
+
+      .rail-cell:last-child {
+        border-bottom: none;
+      }
+
+      .rail-index {
+        position: absolute;
+        left: -22px;
+        font: 500 9px / 1 var(--sans);
+        letter-spacing: 0.08em;
+        color: var(--muted);
+        opacity: 0;
+      }
+
+      .rail-glyph {
+        font: 700 clamp(2.1rem, 3.6vw, 2.85rem) / 1 var(--wide);
+        font-stretch: 112%;
+        color: var(--rubric);
+        opacity: 0;
+        transform: translateX(26px) scale(0.72);
+        will-change: transform, opacity;
+      }
+
+      /* Stanza column */
+      .poem-col {
+        position: relative;
+        height: 416px;
+        display: grid;
+        grid-template-rows: repeat(7, 1fr);
+      }
+
+      .verse-line {
+        position: relative;
+        display: flex;
+        align-items: center;
+        border-bottom: 1px solid rgba(216, 207, 192, 0.55);
+        font: 400 clamp(1.22rem, 2.05vw, 1.62rem) / 1.2 var(--serif);
+        letter-spacing: -0.005em;
+        color: var(--ink);
+        white-space: nowrap;
+      }
+
+      .verse-line:last-child {
+        border-bottom: none;
+      }
+
+      .initial-wrap {
+        position: relative;
+        display: inline-flex;
+        align-items: baseline;
+        justify-content: center;
+        flex-shrink: 0;
+      }
+
+      .initial-halo {
+        position: absolute;
+        width: 1.85em;
+        height: 1.85em;
+        border-radius: 50%;
+        background: radial-gradient(circle, rgba(184, 31, 42, 0.28) 0%, rgba(184, 31, 42, 0.07) 58%, transparent 72%);
+        opacity: 0;
+        transform: scale(0.3);
+        pointer-events: none;
+      }
+
+      .initial-ring {
+        position: absolute;
+        width: 1.62em;
+        height: 1.62em;
+        border-radius: 50%;
+        border: 1.4px solid var(--rubric);
+        opacity: 0;
+        transform: scale(0.5);
+        pointer-events: none;
+      }
+
+      .initial-char {
+        position: relative;
+        z-index: 2;
+        display: inline-block;
+        font-weight: 500;
+        color: var(--ink);
+        transform-origin: center center;
+        will-change: transform, color;
+      }
+
+      .rest-line {
+        position: relative;
+        z-index: 1;
+        color: var(--ink);
+      }
+
+      .leader {
+        position: absolute;
+        right: calc(100% + 14px);
+        top: 50%;
+        height: 1.4px;
+        width: clamp(24px, 3.2vw, 44px);
+        background: var(--rubric);
+        transform-origin: right center;
+        transform: scaleX(0);
+        opacity: 0;
+        pointer-events: none;
+      }
+
+      .leader::before {
+        content: '';
+        position: absolute;
+        left: -3px;
+        top: -2.2px;
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--rubric);
+      }
+
+      /* Right archival colophon */
+      .colophon {
+        border-left: 1px solid var(--rule);
+        padding-left: clamp(18px, 2.2vw, 28px);
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+      }
+
+      .colo-label {
+        margin: 0 0 6px;
+        font: 600 9.5px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+
+      .colo-body {
+        margin: 0;
+        font: 400 13px / 1.6 var(--sans);
+        color: var(--soft-ink);
+      }
+
+      .key-box {
+        padding: 14px 16px;
+        border: 1px solid var(--rule);
+        background: var(--paper-hi);
+      }
+
+      .key-word {
+        margin-top: 6px;
+        font: 700 1.18rem / 1 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: 0.08em;
+        color: var(--rubric);
+        min-height: 1.3rem;
+        white-space: nowrap;
+      }
+
+      .key-slots {
+        display: flex;
+        gap: 5px;
+        margin-top: 10px;
+      }
+
+      .key-pip {
+        flex: 1;
+        height: 4px;
+        background: var(--rule);
+      }
+
+      /* Lantern hairline emblem */
+      .emblem {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      /* Footer */
+      .foot {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding-top: 12px;
+        border-top: 1px solid var(--rule);
+        font: 500 10px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+
+      .foot-bar {
+        width: 120px;
+        height: 2px;
+        background: var(--rule);
+        overflow: hidden;
+      }
+
+      .foot-fill {
+        height: 100%;
+        width: 0%;
+        background: var(--rubric);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="track" aria-label="Scroll to reveal the hidden acrostic">
+      <div class="stage">
+        <article class="sheet">
+          <header class="mast">
+            <div class="mast-left">
+              <span class="mast-kicker">Folio XIV</span>
+              <h1 class="mast-title">Harbor Watch</h1>
+            </div>
+            <div class="badge" id="statusBadge">
+              <span id="statusLabel">STANZA</span>
+              <strong id="statusValue">PLAIN TEXT</strong>
+            </div>
+          </header>
+
+          <main class="body-grid">
+            <!-- Vertical margin rail -->
+            <aside class="rail-col" aria-label="Decoded acrostic word">
+              <div class="rail-track" id="railTrack">
+                <div class="rail-caption" id="railCaption">READ DOWN</div>
+                <svg class="rail-bracket" viewBox="0 0 90 432" preserveAspectRatio="none" aria-hidden="true">
+                  <path id="bracketL" d="M 18 0 L 4 0 L 4 432 L 18 432" fill="none" stroke="#b81f2a" stroke-width="1.8" opacity="0" />
+                  <path id="bracketR" d="M 72 0 L 86 0 L 86 432 L 72 432" fill="none" stroke="#b81f2a" stroke-width="1.8" opacity="0" />
+                  <rect id="railTint" x="4" y="0" width="82" height="432" fill="#b81f2a" opacity="0" />
+                </svg>
+              </div>
+            </aside>
+
+            <!-- Verse stanza -->
+            <section class="poem-col" id="poemCol" aria-label="Seven-line acrostic stanza"></section>
+
+            <!-- Right editorial colophon -->
+            <aside class="colophon">
+              <div>
+                <p class="colo-label">Annotation</p>
+                <p class="colo-body">
+                  Set as an ordinary harbor stanza, each line conceals one letter of the watchman’s
+                  key in its opening character.
+                </p>
+              </div>
+
+              <div class="key-box">
+                <p class="colo-label" style="margin: 0;">Margin Key</p>
+                <div class="key-word" id="keyWord">&middot; &middot; &middot; &middot; &middot; &middot; &middot;</div>
+                <div class="key-slots" id="keySlots"></div>
+              </div>
+
+              <div class="emblem">
+                <svg width="36" height="48" viewBox="0 0 36 48" fill="none" aria-hidden="true">
+                  <path d="M18 2v6M11 10h14M13 10l-3 22h16l-3-22M10 32h16M14 32v6h8v-6M11 40h14" stroke="#847a6d" stroke-width="1.2" />
+                  <circle id="lanternFlame" cx="18" cy="22" r="5" fill="#b81f2a" opacity="0.1" />
+                  <circle id="lanternCore" cx="18" cy="22" r="2.2" fill="#b81f2a" opacity="0.15" />
+                </svg>
+                <p class="colo-body" style="font-size: 11.5px; color: var(--muted);">
+                  Seven lines.<br />Rubricated initial spine.
+                </p>
+              </div>
+            </aside>
+          </main>
+
+          <footer class="foot">
+            <span>Hidden Signature &mdash; 7 Initials</span>
+            <div style="display: flex; align-items: center; gap: 14px;">
+              <span id="phaseNote">Scroll to rubricate</span>
+              <div class="foot-bar"><div class="foot-fill" id="footFill"></div></div>
+            </div>
+          </footer>
+        </article>
+      </div>
+    </div>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

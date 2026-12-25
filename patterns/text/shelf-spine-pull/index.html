@@ -1,0 +1,692 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Shelf Spine Pull</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --wall: #171412;
+        --wall-light: #2b231d;
+        --oak: #3e2c1e;
+        --oak-top: #5e4430;
+        --gold: #ecc878;
+        --cream: #ebe2cf;
+        --muted: #a69987;
+        --spine-w: 88px;
+        --cover-w: 256px;
+        --book-h: 368px;
+        --book-d: 256px;
+      }
+
+      html,
+      body {
+        background: var(--wall);
+        color: var(--cream);
+        overflow-x: hidden;
+      }
+
+      .scroll-track {
+        height: 450vh;
+        position: relative;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 36px 56px 0;
+        background:
+          radial-gradient(ellipse 68% 58% at 50% 42%, var(--wall-light) 0%, var(--wall) 70%, #100e0d 100%);
+        overflow: hidden;
+      }
+
+      /* Subtle overhead gallery light cone */
+      .stage::before {
+        content: '';
+        position: absolute;
+        top: -120px;
+        left: 50%;
+        width: 780px;
+        height: 640px;
+        transform: translateX(-50%);
+        background: radial-gradient(ellipse 50% 50% at 50% 25%, rgba(255, 224, 174, 0.14), transparent 72%);
+        pointer-events: none;
+      }
+
+      /* Header */
+      .header {
+        position: relative;
+        z-index: 4;
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        padding-bottom: 18px;
+        border-bottom: 1px solid rgba(235, 226, 207, 0.12);
+      }
+
+      .eyebrow {
+        display: block;
+        margin-bottom: 8px;
+        font: 600 10.5px / 1 var(--wide);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: var(--gold);
+      }
+
+      h1 {
+        margin: 0;
+        font: 400 clamp(1.7rem, 2.8vw, 2.45rem) / 1.04 var(--serif);
+        letter-spacing: -0.02em;
+        color: var(--cream);
+      }
+
+      .readout-group {
+        display: flex;
+        align-items: center;
+        gap: 18px;
+        font: 600 10.5px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--muted);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .chip {
+        padding: 7px 12px;
+        border: 1px solid rgba(236, 200, 120, 0.28);
+        background: rgba(18, 15, 13, 0.72);
+        color: var(--cream);
+      }
+
+      .chip strong {
+        color: var(--gold);
+        margin-left: 5px;
+      }
+
+      /* Shelf Arena */
+      .shelf-area {
+        position: relative;
+        z-index: 2;
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
+        align-items: center;
+        padding-bottom: 58px;
+      }
+
+      .books-row {
+        position: relative;
+        width: 100%;
+        max-width: 1120px;
+        height: 416px;
+        display: flex;
+        justify-content: center;
+        align-items: flex-end;
+        gap: 3px;
+        perspective: 1700px;
+        perspective-origin: 50% 42%;
+        transform-style: preserve-3d;
+      }
+
+      /* Woven bookcloth texture helper */
+      .cloth-tex {
+        background-image:
+          repeating-linear-gradient(
+            0deg,
+            rgba(255, 255, 255, 0.03) 0px,
+            rgba(255, 255, 255, 0.03) 1px,
+            transparent 1px,
+            transparent 3px
+          ),
+          repeating-linear-gradient(
+            90deg,
+            rgba(0, 0, 0, 0.06) 0px,
+            rgba(0, 0, 0, 0.06) 1px,
+            transparent 1px,
+            transparent 3px
+          );
+      }
+
+      /* Neighboring static/yielding clothbound spines */
+      .spine-book {
+        position: relative;
+        flex: 0 0 auto;
+        width: var(--w, 68px);
+        height: var(--h, 340px);
+        border-radius: 3px 3px 1px 1px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        align-items: center;
+        padding: 20px 8px 18px;
+        box-shadow:
+          inset 5px 0 10px rgba(255, 255, 255, 0.08),
+          inset -7px 0 14px rgba(0, 0, 0, 0.36),
+          0 18px 28px rgba(0, 0, 0, 0.45);
+        transform-origin: bottom center;
+        will-change: transform, opacity;
+        transition: filter 0.25s ease;
+        cursor: pointer;
+        border-top: 2px solid rgba(255, 255, 255, 0.08);
+      }
+
+      .spine-book:hover {
+        filter: brightness(1.1);
+      }
+
+      .spine-book .band {
+        width: 100%;
+        height: 1px;
+        background: currentColor;
+        opacity: 0.38;
+      }
+
+      .spine-book .band.double {
+        height: 4px;
+        background: transparent;
+        border-top: 1px solid currentColor;
+        border-bottom: 1px solid currentColor;
+      }
+
+      .spine-book .s-title {
+        width: 100%;
+        text-align: center;
+        font: 600 11.5px / 1.18 var(--serif);
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: currentColor;
+        opacity: 0.9;
+      }
+
+      .spine-book .s-author {
+        font: 500 8.5px / 1.1 var(--wide);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: currentColor;
+        opacity: 0.65;
+      }
+
+      .spine-book .s-vol {
+        font: 600 9.5px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        color: currentColor;
+        opacity: 0.72;
+      }
+
+      /* Shelf cast shadow behind hero volume */
+      .alcove-shadow {
+        position: absolute;
+        bottom: 0;
+        left: 50%;
+        width: 220px;
+        height: 368px;
+        transform: translateX(-50%);
+        background: radial-gradient(ellipse 55% 65% at 50% 50%, rgba(0, 0, 0, 0.72), transparent 72%);
+        opacity: 0;
+        pointer-events: none;
+        z-index: 1;
+      }
+
+      /* === HERO 3D VOLUME === */
+      .hero-slot {
+        position: relative;
+        flex: 0 0 var(--spine-w);
+        width: var(--spine-w);
+        height: var(--book-h);
+        transform-style: preserve-3d;
+        z-index: 10;
+        cursor: pointer;
+      }
+
+      .hero-book {
+        position: absolute;
+        inset: 0;
+        transform-style: preserve-3d;
+        transform-origin: var(--spine-w) bottom;
+        will-change: transform;
+      }
+
+      .hero-face {
+        position: absolute;
+        backface-visibility: hidden;
+        -webkit-backface-visibility: hidden;
+      }
+
+      /* Hero Spine */
+      .hero-spine {
+        left: 0;
+        top: 0;
+        width: var(--spine-w);
+        height: var(--book-h);
+        background-color: #7c291f;
+        border-radius: 3px 0 0 2px;
+        box-shadow:
+          inset 6px 0 12px rgba(255, 218, 175, 0.14),
+          inset -8px 0 14px rgba(24, 5, 3, 0.52);
+        border-top: 2px solid rgba(255, 224, 180, 0.16);
+        border-bottom: 2px solid rgba(0, 0, 0, 0.45);
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 22px 0 20px;
+      }
+
+      .hero-spine-rule {
+        margin: 0 12px;
+        height: 5px;
+        border-top: 1px solid rgba(236, 200, 120, 0.65);
+        border-bottom: 1px solid rgba(236, 200, 120, 0.35);
+      }
+
+      .hero-spine-meta {
+        text-align: center;
+        font: 600 9px / 1.3 var(--wide);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: rgba(236, 200, 120, 0.85);
+      }
+
+      .hero-spine-title-window {
+        position: relative;
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 10px;
+        overflow: hidden;
+      }
+
+      .spine-word-line {
+        display: block;
+        width: 100%;
+        text-align: center;
+        font: 700 17px / 1.05 var(--serif);
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--gold);
+        text-shadow: 0 1px 0 rgba(0, 0, 0, 0.45);
+        white-space: nowrap;
+        will-change: transform, opacity;
+      }
+
+      /* Rounded gold-ruled bevel bridge along the hinge edge (visible mid-roll) */
+      .hinge-bevel {
+        position: absolute;
+        left: calc(var(--spine-w) - 10px);
+        top: 0;
+        width: 20px;
+        height: var(--book-h);
+        background: linear-gradient(
+          90deg,
+          rgba(42, 10, 8, 0.62) 0%,
+          rgba(160, 58, 42, 0.92) 45%,
+          rgba(255, 224, 178, 0.24) 55%,
+          rgba(54, 13, 10, 0.72) 100%
+        );
+        transform-origin: center center;
+        transform: translateZ(2px) rotateY(45deg);
+        pointer-events: none;
+        overflow: hidden;
+        opacity: 0;
+        backface-visibility: visible;
+      }
+
+      /* Hero Front Cover */
+      .hero-cover {
+        left: var(--spine-w);
+        top: 0;
+        width: var(--cover-w);
+        height: var(--book-h);
+        background-color: #7c291f;
+        transform-origin: left center;
+        transform: rotateY(90deg);
+        border-radius: 0 3px 3px 0;
+        box-shadow:
+          inset 14px 0 22px rgba(24, 5, 3, 0.42),
+          inset -2px 0 0 rgba(255, 220, 170, 0.14),
+          inset 0 2px 0 rgba(255, 220, 170, 0.14),
+          inset 0 -3px 6px rgba(0, 0, 0, 0.45);
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 26px 26px 24px 32px;
+      }
+
+      /* Blind-debossed cover rule frame */
+      .hero-cover::after {
+        content: '';
+        position: absolute;
+        inset: 14px 14px 14px 20px;
+        border: 1px solid rgba(236, 200, 120, 0.36);
+        pointer-events: none;
+      }
+
+      /* Dynamic cloth specular sheen as book pivots */
+      .cover-sheen {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(
+          115deg,
+          transparent 18%,
+          rgba(255, 232, 188, 0.14) 48%,
+          transparent 72%
+        );
+        pointer-events: none;
+        opacity: 0;
+      }
+
+      .cover-kicker {
+        font: 600 9.5px / 1 var(--wide);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: rgba(236, 200, 120, 0.85);
+        opacity: 0;
+        transform: translateX(-16px);
+      }
+
+      .cover-title-window {
+        position: relative;
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 6px;
+        overflow: hidden;
+        margin: 0 -8px;
+        padding: 0 8px;
+      }
+
+      .cover-word-line {
+        display: block;
+        font: 600 44px / 0.94 var(--serif);
+        letter-spacing: -0.02em;
+        text-transform: uppercase;
+        color: var(--gold);
+        text-shadow: 0 2px 3px rgba(0, 0, 0, 0.38);
+        white-space: nowrap;
+        transform-origin: left center;
+        will-change: transform, opacity;
+      }
+
+      .cover-footer {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        padding-top: 12px;
+        border-top: 1px solid rgba(236, 200, 120, 0.28);
+        opacity: 0;
+        transform: translateY(8px);
+      }
+
+      .cover-sub {
+        font: 500 9.5px / 1.35 var(--wide);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: rgba(235, 226, 207, 0.86);
+      }
+
+      .cover-author {
+        font: 600 10px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--gold);
+      }
+
+      /* Hero Back Cover */
+      .hero-back {
+        left: 0;
+        top: 0;
+        width: var(--book-d);
+        height: var(--book-h);
+        background: #5e1d15;
+        transform-origin: left center;
+        transform: rotateY(90deg) translateZ(-1px);
+      }
+
+      /* Hero Top Page Block */
+      .hero-top {
+        left: 4px;
+        top: 8px;
+        width: calc(var(--spine-w) - 6px);
+        height: calc(var(--book-d) - 12px);
+        transform-origin: top center;
+        transform: rotateX(-90deg);
+        background: repeating-linear-gradient(
+          90deg,
+          #dfd5c1 0px,
+          #dfd5c1 2px,
+          #c9bca3 2px,
+          #c9bca3 3px
+        );
+        box-shadow: inset 0 0 18px rgba(45, 32, 18, 0.25);
+      }
+
+      /* Hero Fore-Edge (back-right page face visible if angled past) */
+      .hero-pages-back {
+        left: 4px;
+        top: 8px;
+        width: calc(var(--spine-w) - 6px);
+        height: calc(var(--book-h) - 16px);
+        transform: translateZ(calc(var(--book-d) * -1 + 12px)) rotateY(180deg);
+        background: repeating-linear-gradient(
+          90deg,
+          #e3dac8 0px,
+          #e3dac8 2px,
+          #c7baa2 2px,
+          #c7baa2 3px
+        );
+      }
+
+      /* Wooden Oak Shelf Plank */
+      .shelf-plank {
+        position: relative;
+        width: 100%;
+        max-width: 1200px;
+        height: 22px;
+        background: linear-gradient(180deg, var(--oak-top) 0%, var(--oak) 38%, #281b12 100%);
+        border-radius: 2px;
+        box-shadow:
+          0 2px 0 rgba(255, 224, 178, 0.14) inset,
+          0 26px 46px rgba(0, 0, 0, 0.72);
+        z-index: 3;
+      }
+
+      .shelf-under {
+        width: 100%;
+        max-width: 1160px;
+        height: 36px;
+        background: linear-gradient(180deg, rgba(0, 0, 0, 0.45), transparent);
+      }
+
+      /* Footer hairline progress */
+      .footer-bar {
+        position: relative;
+        z-index: 5;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 0 0 22px;
+        font: 500 10px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+
+      .track-line {
+        width: 210px;
+        height: 2px;
+        background: rgba(235, 226, 207, 0.14);
+        overflow: hidden;
+      }
+
+      .track-fill {
+        width: 100%;
+        height: 100%;
+        background: var(--gold);
+        transform-origin: left center;
+        transform: scaleX(0);
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .track-fill {
+          transform: scaleX(1);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="scroll-track" id="track">
+      <section class="stage" aria-label="Clothbound book shelf spine-to-cover title roll">
+        <header class="header">
+          <div>
+            <span class="eyebrow">Archival Editions · Monograph Row</span>
+            <h1>Clothbound</h1>
+          </div>
+          <div class="readout-group">
+            <span id="stateLabel">Flush Shelf</span>
+            <span class="chip">Pivot <strong id="angleReadout">00°</strong></span>
+          </div>
+        </header>
+
+        <div class="shelf-area">
+          <div class="books-row" id="booksRow">
+            <div class="alcove-shadow" id="alcoveShadow" aria-hidden="true"></div>
+
+            <!-- Left neighbors -->
+            <div class="spine-book cloth-tex" data-side="-1" data-idx="4" style="--w:66px;--h:332px;background-color:#243a4d;color:#d6ccb8;">
+              <span class="band double"></span>
+              <span class="s-title">Light<br/>&amp;<br/>Brick</span>
+              <span class="s-author">A. Novak</span>
+              <span class="s-vol">I</span>
+            </div>
+            <div class="spine-book cloth-tex" data-side="-1" data-idx="3" style="--w:72px;--h:356px;background-color:#224234;color:#e5d3a3;">
+              <span class="band"></span>
+              <span class="s-title">Garden<br/>Walls</span>
+              <span class="s-author">T. Sato</span>
+              <span class="s-vol">II</span>
+            </div>
+            <div class="spine-book cloth-tex" data-side="-1" data-idx="2" style="--w:62px;--h:318px;background-color:#4b2d3c;color:#e3d7c3;">
+              <span class="band double"></span>
+              <span class="s-title">Quiet<br/>Rooms</span>
+              <span class="s-author">M. Bell</span>
+              <span class="s-vol">III</span>
+            </div>
+            <div class="spine-book cloth-tex" data-side="-1" data-idx="1" style="--w:70px;--h:348px;background-color:#2f2f33;color:#d9c89f;">
+              <span class="band"></span>
+              <span class="s-title">Form<br/>Study</span>
+              <span class="s-author">E. Lind</span>
+              <span class="s-vol">IV</span>
+            </div>
+
+            <!-- Hero Volume -->
+            <div class="hero-slot" id="heroSlot" tabindex="0" aria-label="The Quiet Grid by H. Morita">
+              <div class="hero-book" id="heroBook">
+                <div class="hero-face hero-spine cloth-tex">
+                  <div class="hero-spine-rule"></div>
+                  <div class="hero-spine-title-window">
+                    <span class="spine-word-line" data-w="0">THE</span>
+                    <span class="spine-word-line" data-w="1">QUIET</span>
+                    <span class="spine-word-line" data-w="2">GRID</span>
+                  </div>
+                  <div class="hero-spine-meta">H. Morita<br/>Vol. V</div>
+                  <div class="hero-spine-rule"></div>
+                </div>
+
+                <div class="hinge-bevel" id="hingeBevel" aria-hidden="true"></div>
+
+                <div class="hero-face hero-cover cloth-tex">
+                  <div class="cover-sheen" id="coverSheen"></div>
+                  <span class="cover-kicker" id="coverKicker">Koma Press · Volume V</span>
+                  <div class="cover-title-window">
+                    <span class="cover-word-line" data-cw="0">THE</span>
+                    <span class="cover-word-line" data-cw="1">QUIET</span>
+                    <span class="cover-word-line" data-cw="2">GRID</span>
+                  </div>
+                  <div class="cover-footer" id="coverFooter">
+                    <span class="cover-sub">Notes on<br/>Proportion</span>
+                    <span class="cover-author">H. Morita</span>
+                  </div>
+                </div>
+
+                <div class="hero-face hero-back"></div>
+                <div class="hero-face hero-top"></div>
+                <div class="hero-face hero-pages-back"></div>
+              </div>
+            </div>
+
+            <!-- Right neighbors -->
+            <div class="spine-book cloth-tex" data-side="1" data-idx="1" style="--w:68px;--h:342px;background-color:#846431;color:#f3ebd9;">
+              <span class="band double"></span>
+              <span class="s-title">Cedar<br/>Joinery</span>
+              <span class="s-author">K. Ito</span>
+              <span class="s-vol">VI</span>
+            </div>
+            <div class="spine-book cloth-tex" data-side="1" data-idx="2" style="--w:74px;--h:360px;background-color:#1e2c3b;color:#dec88c;">
+              <span class="band"></span>
+              <span class="s-title">North<br/>Light</span>
+              <span class="s-author">S. Holm</span>
+              <span class="s-vol">VII</span>
+            </div>
+            <div class="spine-book cloth-tex" data-side="1" data-idx="3" style="--w:64px;--h:328px;background-color:#3f5246;color:#ebe1ce;">
+              <span class="band double"></span>
+              <span class="s-title">Moss<br/>&amp;<br/>Stone</span>
+              <span class="s-author">R. Cho</span>
+              <span class="s-vol">VIII</span>
+            </div>
+            <div class="spine-book cloth-tex" data-side="1" data-idx="4" style="--w:70px;--h:346px;background-color:#724029;color:#f0dfc0;">
+              <span class="band"></span>
+              <span class="s-title">Kiln<br/>Clay</span>
+              <span class="s-author">P. Vega</span>
+              <span class="s-vol">IX</span>
+            </div>
+          </div>
+
+          <div class="shelf-plank"></div>
+          <div class="shelf-under"></div>
+        </div>
+
+        <footer class="footer-bar">
+          <span>Scroll or hover Volume V to roll title from spine to cover</span>
+          <div class="track-line" aria-hidden="true">
+            <div class="track-fill" id="trackFill"></div>
+          </div>
+        </footer>
+      </section>
+    </div>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

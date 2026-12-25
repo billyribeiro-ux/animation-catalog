@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Soap Film Interference Burst</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --dark: #06070a;
+        --pearl: #f4f3ef;
+        --muted: rgba(244, 243, 239, 0.62);
+      }
+
+      html,
+      body {
+        background: var(--dark);
+        color: var(--pearl);
+        font-family: var(--sans);
+        overflow-x: hidden;
+      }
+
+      .track {
+        height: 460vh;
+        position: relative;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        background: radial-gradient(ellipse 90% 80% at 50% 45%, #11131b 0%, #07080c 68%, #040507 100%);
+      }
+
+      /* Brushed wire frame container */
+      .frame-shell {
+        position: absolute;
+        inset: 34px 44px;
+        border-radius: 18px;
+        overflow: hidden;
+        box-shadow:
+          0 0 0 1.5px rgba(255, 255, 255, 0.22),
+          0 0 0 4px rgba(10, 12, 18, 0.92),
+          0 0 0 5px rgba(255, 255, 255, 0.08),
+          inset 0 0 36px rgba(0, 0, 0, 0.55);
+      }
+
+      #film-canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+
+      /* Real accessible headline sitting optically inside the frame */
+      .hero-copy {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        pointer-events: none;
+        padding: 0 60px;
+        z-index: 3;
+      }
+
+      .display-title {
+        font-family: var(--wide);
+        font-weight: 850;
+        font-stretch: 118%;
+        font-size: clamp(56px, 9.4vw, 134px);
+        line-height: 0.88;
+        letter-spacing: -0.035em;
+        margin: 0;
+        text-transform: uppercase;
+        color: var(--pearl);
+        text-shadow: 0 12px 48px rgba(0, 0, 0, 0.6);
+        will-change: opacity, transform;
+      }
+
+      .deck {
+        font-family: var(--serif);
+        font-size: 16px;
+        line-height: 1.45;
+        color: rgba(244, 243, 239, 0.78);
+        max-width: 440px;
+        margin: 22px 0 0;
+        letter-spacing: -0.005em;
+      }
+
+      /* Foreground sharp droplet + meniscus canvas */
+      #fx-canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+        pointer-events: none;
+        z-index: 4;
+      }
+
+      /* Editorial corner HUD inside safe margin */
+      .hud-top,
+      .hud-bottom {
+        position: fixed;
+        left: 62px;
+        right: 62px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        z-index: 8;
+        pointer-events: none;
+      }
+
+      .hud-top {
+        top: 50px;
+      }
+
+      .hud-bottom {
+        bottom: 50px;
+      }
+
+      .chip {
+        background: rgba(6, 8, 12, 0.88);
+        backdrop-filter: blur(8px);
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        border-radius: 999px;
+        padding: 6px 14px;
+        font-size: 10.5px;
+        font-weight: 600;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: rgba(244, 243, 239, 0.94);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .chip.muted {
+        color: rgba(244, 243, 239, 0.8);
+      }
+
+      .phase-note {
+        font-size: 12px;
+        color: rgba(244, 243, 239, 0.88);
+        background: rgba(6, 8, 12, 0.88);
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        border-radius: 999px;
+        padding: 6px 15px;
+        letter-spacing: 0.01em;
+      }
+
+      .scroll-meter {
+        position: fixed;
+        right: 18px;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 2px;
+        height: 112px;
+        background: rgba(255, 255, 255, 0.14);
+        z-index: 9;
+      }
+
+      .scroll-fill {
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(to bottom, #6cf1ff, #ff66d4, #ffdd7a);
+        transform-origin: top center;
+        transform: scaleY(0);
+      }
+
+      @media (max-width: 720px) {
+        .frame-shell {
+          inset: 14px;
+          border-radius: 12px;
+        }
+        .hud-top,
+        .hud-bottom {
+          left: 24px;
+          right: 24px;
+        }
+        .hud-top {
+          top: 24px;
+        }
+        .hud-bottom {
+          bottom: 24px;
+        }
+        .phase-note {
+          display: none;
+        }
+        .deck {
+          font-size: 13px;
+          margin-top: 12px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="track" id="track">
+      <section class="stage" aria-label="Thin-film soap interference draining around typography">
+        <div class="frame-shell" id="frame-shell">
+          <canvas id="film-canvas" width="320" height="180" aria-hidden="true"></canvas>
+
+          <div class="hero-copy">
+            <h1 class="display-title" id="title">
+              Surface<br />Tension
+            </h1>
+            <p class="deck" id="deck">
+              Thin-film interference drains around the raised letterforms until capillary collapse snaps the sheet into hanging beads.
+            </p>
+          </div>
+
+          <canvas id="fx-canvas" aria-hidden="true"></canvas>
+        </div>
+
+        <div class="hud-top">
+          <span class="chip" id="hud-phase">01 / Film Intact</span>
+          <span class="chip muted" id="hud-readout">Thickness 640 nm</span>
+        </div>
+
+        <div class="hud-bottom">
+          <span class="phase-note" id="hud-note">Iridescent swirl suspended across brushed wire frame</span>
+          <span class="chip muted" id="hud-count">Sheet 100%</span>
+        </div>
+
+        <div class="scroll-meter" aria-hidden="true">
+          <div class="scroll-fill" id="scroll-fill"></div>
+        </div>
+      </section>
+    </div>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

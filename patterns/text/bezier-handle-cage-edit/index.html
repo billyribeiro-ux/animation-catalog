@@ -1,0 +1,363 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Bezier Handle Cage Edit</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --vellum: #f3efe6;
+        --vellum-deep: #e8e2d5;
+        --ink-draft: #171614;
+        --ink-soft: #5f5b53;
+        --rule: rgba(23, 22, 20, 0.12);
+        --grid: rgba(23, 22, 20, 0.055);
+        --cage: #1954f2;
+        --handle: #d94326;
+        --glint: #c8870a;
+      }
+
+      html,
+      body {
+        background: var(--vellum);
+        color: var(--ink-draft);
+        font-family: var(--sans);
+        overflow-x: hidden;
+      }
+
+      .track {
+        height: 450vh;
+        position: relative;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        background:
+          radial-gradient(ellipse 90% 80% at 50% 48%, #f8f5ee 0%, var(--vellum) 64%, var(--vellum-deep) 100%);
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 32px 48px 34px;
+      }
+
+      /* Subtle foundry drafting grid */
+      .draft-grid {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background-image:
+          linear-gradient(to right, var(--grid) 1px, transparent 1px),
+          linear-gradient(to bottom, var(--grid) 1px, transparent 1px);
+        background-size: 32px 32px;
+        opacity: 0.4;
+        transition: opacity 0.2s linear;
+      }
+
+      .chrome {
+        position: relative;
+        z-index: 4;
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 24px;
+      }
+
+      .eyebrow {
+        font-family: var(--sans);
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--ink-soft);
+        margin: 0 0 8px;
+      }
+
+      .headline {
+        font-family: var(--serif);
+        font-size: 22px;
+        font-weight: 500;
+        letter-spacing: -0.015em;
+        line-height: 1.25;
+        color: var(--ink-draft);
+        margin: 0;
+        max-width: 440px;
+      }
+
+      .telemetry {
+        display: flex;
+        align-items: stretch;
+        gap: 10px;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .chip {
+        background: rgba(248, 245, 238, 0.9);
+        border: 1px solid rgba(23, 22, 20, 0.14);
+        padding: 8px 14px;
+        min-width: 96px;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+
+      .chip-label {
+        font-size: 9.5px;
+        font-weight: 600;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--ink-soft);
+      }
+
+      .chip-value {
+        font-family: var(--wide);
+        font-size: 14px;
+        font-weight: 700;
+        color: var(--ink-draft);
+        letter-spacing: -0.01em;
+      }
+
+      .chip-value.accent {
+        color: var(--cage);
+      }
+
+      .chip-value.warm {
+        color: var(--handle);
+      }
+
+      .canvas-wrap {
+        position: relative;
+        z-index: 2;
+        width: 100%;
+        flex: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 0;
+        padding: 12px 0;
+      }
+
+      #glyph-stage {
+        width: min(100%, 1180px);
+        height: auto;
+        max-height: 460px;
+        overflow: visible;
+      }
+
+      .footer {
+        position: relative;
+        z-index: 4;
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        border-top: 1px solid var(--rule);
+        padding-top: 14px;
+        gap: 24px;
+      }
+
+      .note {
+        font-family: var(--sans);
+        font-size: 12.5px;
+        line-height: 1.45;
+        color: var(--ink-soft);
+        margin: 0;
+        max-width: 540px;
+      }
+
+      .note strong {
+        color: var(--ink-draft);
+        font-weight: 600;
+      }
+
+      .legend {
+        display: flex;
+        align-items: center;
+        gap: 18px;
+        font-size: 10.5px;
+        font-weight: 600;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--ink-soft);
+        white-space: nowrap;
+      }
+
+      .legend-item {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+      }
+
+      .swatch-node {
+        width: 8px;
+        height: 8px;
+        background: var(--glint);
+        border: 1.5px solid var(--ink-draft);
+        transform: rotate(45deg);
+      }
+
+      .swatch-handle {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--vellum);
+        border: 2px solid var(--cage);
+      }
+
+      .swatch-active {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--handle);
+      }
+
+      .progress-rail {
+        position: fixed;
+        right: 20px;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 2px;
+        height: 120px;
+        background: rgba(23, 22, 20, 0.12);
+        z-index: 6;
+      }
+
+      .progress-fill {
+        width: 100%;
+        height: 100%;
+        background: var(--ink-draft);
+        transform-origin: top center;
+        transform: scaleY(0);
+      }
+
+      .sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
+      }
+
+      @media (max-width: 760px) {
+        .stage {
+          padding: 18px 20px 20px;
+        }
+        .headline {
+          font-size: 16px;
+        }
+        .telemetry {
+          display: none;
+        }
+        .legend {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="track" id="track">
+      <section class="stage" aria-label="Cubic outline foundry inspection">
+        <div class="draft-grid" id="draft-grid"></div>
+
+        <header class="chrome">
+          <div>
+            <p class="eyebrow">Specimen 04 · Cubic Outline Foundry</p>
+            <h1 class="headline">OPUS opens its vector cages, revealing on-curve anchors and breathing counter curves.</h1>
+          </div>
+          <div class="telemetry" aria-hidden="true">
+            <div class="chip">
+              <span class="chip-label">State</span>
+              <span class="chip-value" id="val-state">Clean</span>
+            </div>
+            <div class="chip">
+              <span class="chip-label">Nodes</span>
+              <span class="chip-value accent" id="val-nodes">36 pts</span>
+            </div>
+            <div class="chip">
+              <span class="chip-label">Counter Δ</span>
+              <span class="chip-value warm" id="val-tension">+0.0%</span>
+            </div>
+          </div>
+        </header>
+
+        <div class="canvas-wrap">
+          <p class="sr-only">OPUS display letterforms</p>
+          <svg
+            id="glyph-stage"
+            viewBox="-84 0 1248 410"
+            role="img"
+            aria-label="OPUS glyph outlines with cubic bezier control cages"
+          >
+            <defs>
+              <radialGradient id="glint-grad" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#f2bd3a" stop-opacity="0.9" />
+                <stop offset="45%" stop-color="#d99a16" stop-opacity="0.38" />
+                <stop offset="100%" stop-color="#d99a16" stop-opacity="0" />
+              </radialGradient>
+              <radialGradient id="active-glow" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#e04826" stop-opacity="0.55" />
+                <stop offset="100%" stop-color="#e04826" stop-opacity="0" />
+              </radialGradient>
+              <filter id="cursor-shadow" x="-30%" y="-30%" width="160%" height="160%">
+                <feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#171614" flood-opacity="0.22" />
+              </filter>
+            </defs>
+
+            <g id="layer-guides"></g>
+            <g id="layer-ghost"></g>
+            <g id="layer-fill"></g>
+            <g id="layer-stroke"></g>
+            <g id="layer-callouts"></g>
+            <g id="layer-cage"></g>
+            <g id="layer-nodes"></g>
+            <g id="layer-cursor"></g>
+          </svg>
+        </div>
+
+        <footer class="footer">
+          <p class="note" id="caption-note">
+            <strong>01 / Specimen Proof</strong> — Solid cubic letterforms locked to cap height 276u and +8u optical overshoot.
+          </p>
+          <div class="legend" id="legend">
+            <span class="legend-item"><span class="swatch-node"></span>On-Curve</span>
+            <span class="legend-item"><span class="swatch-handle"></span>Handle</span>
+            <span class="legend-item"><span class="swatch-active"></span>Drag Vector</span>
+          </div>
+        </footer>
+      </section>
+      <div class="progress-rail" aria-hidden="true">
+        <div class="progress-fill" id="progress-fill"></div>
+      </div>
+    </div>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

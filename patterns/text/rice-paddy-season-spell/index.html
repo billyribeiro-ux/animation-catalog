@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Rice Paddy Season Spell</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #25291e;
+        color: #f4f1ea;
+        overflow-x: hidden;
+      }
+
+      .scroll-track {
+        height: 460vh;
+        position: relative;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        background: #25291e;
+      }
+
+      #paddyCanvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+
+      /* Editorial aerial HUD chips pinned to outer bund edges */
+      .hud-top {
+        position: absolute;
+        top: 22px;
+        left: 28px;
+        right: 28px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        pointer-events: none;
+        z-index: 4;
+      }
+
+      .hud-bottom {
+        position: absolute;
+        bottom: 20px;
+        left: 28px;
+        right: 28px;
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        pointer-events: none;
+        z-index: 4;
+      }
+
+      .chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 12px;
+        padding: 9px 14px;
+        background: rgba(20, 23, 17, 0.78);
+        border: 1px solid rgba(244, 241, 234, 0.16);
+        backdrop-filter: blur(6px);
+        color: #f4f1ea;
+        font: 600 10.5px / 1 var(--wide);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .chip .accent {
+        color: #e9c964;
+      }
+
+      .chip .sep {
+        width: 1px;
+        height: 11px;
+        background: rgba(244, 241, 234, 0.24);
+      }
+
+      .caption-chip {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        padding: 11px 16px;
+        background: rgba(20, 23, 17, 0.78);
+        border: 1px solid rgba(244, 241, 234, 0.16);
+        backdrop-filter: blur(6px);
+      }
+
+      .caption-title {
+        font: 500 1.02rem / 1.15 var(--serif);
+        color: #f6f2e8;
+        letter-spacing: -0.01em;
+      }
+
+      .caption-sub {
+        font: 500 10.5px / 1.2 var(--sans);
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: rgba(244, 241, 234, 0.72);
+      }
+
+      .season-panel {
+        padding: 11px 16px 12px;
+        background: rgba(20, 23, 17, 0.78);
+        border: 1px solid rgba(244, 241, 234, 0.16);
+        backdrop-filter: blur(6px);
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        min-width: 248px;
+      }
+
+      .season-months {
+        display: flex;
+        justify-content: space-between;
+        font: 600 9.5px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        color: rgba(244, 241, 234, 0.62);
+      }
+
+      .season-rail {
+        position: relative;
+        height: 3px;
+        background: rgba(244, 241, 234, 0.18);
+        overflow: hidden;
+      }
+
+      .season-fill {
+        height: 100%;
+        width: 100%;
+        background: linear-gradient(90deg, #98bdd0 0%, #8eb354 45%, #e6c456 100%);
+        transform-origin: left center;
+        transform: scaleX(0);
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .season-fill {
+          transform: scaleX(1);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="scroll-track" id="track">
+      <section class="stage" aria-label="Aerial time-lapse of rice paddy cultivar art">
+        <canvas id="paddyCanvas"></canvas>
+
+        <div class="hud-top">
+          <div class="chip">
+            <span class="accent">Aomori · 40.6°N</span>
+            <span class="sep"></span>
+            <span>Aerial Terrace Log</span>
+          </div>
+          <div class="chip">
+            <span id="dateReadout">May 08</span>
+            <span class="sep"></span>
+            <span id="stageReadout">Flooded Mirror</span>
+            <span class="sep"></span>
+            <span class="accent" id="heightReadout">00 cm</span>
+          </div>
+        </div>
+
+        <div class="hud-bottom">
+          <div class="caption-chip">
+            <span class="caption-title">Two heirloom cultivars spell the season</span>
+            <span class="caption-sub">Tsugaru jade &amp; Yukiasobi gold · planted along surveyor twine</span>
+          </div>
+          <div class="season-panel">
+            <div class="season-months">
+              <span>May</span><span>Jun</span><span>Jul</span><span>Aug</span>
+            </div>
+            <div class="season-rail">
+              <div class="season-fill" id="seasonFill"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

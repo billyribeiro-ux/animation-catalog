@@ -1,0 +1,597 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Chart Countdown Reorder</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --board-bg: #0c0e13;
+        --panel: #14171f;
+        --row-bg: #171a23;
+        --border: rgba(255, 255, 255, 0.085);
+        --cream: #f4f0e8;
+        --pewter: #8f95a1;
+        --up: #2ed47a;
+        --up-bg: rgba(46, 212, 122, 0.14);
+        --down: #f0524f;
+        --down-bg: rgba(240, 82, 79, 0.13);
+        --gold: #f0be45;
+        --gold-bright: #ffd972;
+        --gold-bg: rgba(240, 190, 69, 0.15);
+      }
+
+      html,
+      body {
+        background: var(--board-bg);
+        color: var(--cream);
+        font-family: var(--sans);
+        overflow-x: hidden;
+      }
+
+      .track {
+        height: 440vh;
+        position: relative;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        background:
+          radial-gradient(ellipse 75% 55% at 22% 18%, rgba(240, 190, 69, 0.065) 0%, transparent 60%),
+          radial-gradient(ellipse 80% 60% at 85% 90%, rgba(46, 212, 122, 0.05) 0%, transparent 60%),
+          linear-gradient(180deg, #10131a 0%, #0b0d12 100%);
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 26px 44px 24px;
+      }
+
+      /* Top masthead */
+      .masthead {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        padding-bottom: 16px;
+        border-bottom: 1px solid var(--border);
+        gap: 24px;
+      }
+
+      .eyebrow {
+        font-size: 10.5px;
+        font-weight: 700;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--pewter);
+        margin: 0 0 4px;
+      }
+
+      .title-row {
+        display: flex;
+        align-items: baseline;
+        gap: 16px;
+      }
+
+      .title {
+        font-family: var(--wide);
+        font-weight: 850;
+        font-stretch: 112%;
+        font-size: 36px;
+        letter-spacing: -0.03em;
+        line-height: 1;
+        margin: 0;
+        color: var(--cream);
+      }
+
+      .issue {
+        font-family: var(--serif);
+        font-size: 14px;
+        color: var(--pewter);
+      }
+
+      .mast-right {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+      }
+
+      .legend {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--pewter);
+      }
+
+      .legend .up { color: var(--up); }
+      .legend .dn { color: var(--down); }
+      .legend .gd { color: var(--gold); }
+
+      .status-pill {
+        font-size: 10.5px;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        padding: 7px 14px;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        background: rgba(255, 255, 255, 0.05);
+        color: var(--cream);
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .status-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--pewter);
+      }
+
+      /* Main two-column broadcast layout */
+      .board-grid {
+        display: grid;
+        grid-template-columns: 292px minmax(0, 1fr);
+        gap: 28px;
+        align-items: stretch;
+        flex: 1;
+        min-height: 0;
+        padding: 18px 0 12px;
+      }
+
+      /* Left #1 spotlight card */
+      .spotlight {
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 22px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        position: relative;
+        overflow: hidden;
+      }
+
+      .spot-glow {
+        position: absolute;
+        inset: -30% -20% auto;
+        height: 210px;
+        background: radial-gradient(circle, rgba(240, 190, 69, 0.32) 0%, transparent 70%);
+        opacity: 0;
+        pointer-events: none;
+      }
+
+      .spot-kicker {
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--pewter);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        position: relative;
+        z-index: 2;
+      }
+
+      .spot-crown {
+        padding: 3px 8px;
+        border-radius: 999px;
+        font-size: 9.5px;
+        letter-spacing: 0.12em;
+        background: rgba(255, 255, 255, 0.08);
+        color: var(--cream);
+      }
+
+      .spot-num {
+        font-family: var(--wide);
+        font-weight: 900;
+        font-stretch: 118%;
+        font-size: 118px;
+        line-height: 0.88;
+        letter-spacing: -0.055em;
+        font-variant-numeric: tabular-nums;
+        color: var(--cream);
+        margin: 18px 0 14px;
+        position: relative;
+        z-index: 2;
+      }
+
+      .spot-track {
+        position: relative;
+        z-index: 2;
+        border-top: 1px solid var(--border);
+        padding-top: 16px;
+      }
+
+      .spot-title {
+        font-family: var(--wide);
+        font-size: 24px;
+        font-weight: 800;
+        letter-spacing: -0.025em;
+        line-height: 1.1;
+        margin: 0 0 6px;
+        color: var(--cream);
+      }
+
+      .spot-artist {
+        font-family: var(--serif);
+        font-size: 15px;
+        color: var(--pewter);
+        margin: 0 0 16px;
+      }
+
+      .spot-meta {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 10px;
+      }
+
+      .meta-box {
+        background: rgba(255, 255, 255, 0.035);
+        border: 1px solid rgba(255, 255, 255, 0.07);
+        border-radius: 8px;
+        padding: 9px 11px;
+      }
+
+      .meta-k {
+        font-size: 9px;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--pewter);
+        margin-bottom: 3px;
+      }
+
+      .meta-v {
+        font-family: var(--wide);
+        font-size: 15px;
+        font-weight: 750;
+        font-variant-numeric: tabular-nums;
+        color: var(--cream);
+      }
+
+      .spot-footer {
+        font-size: 11px;
+        color: var(--pewter);
+        line-height: 1.4;
+        margin-top: 14px;
+        padding-top: 12px;
+        border-top: 1px solid var(--border);
+        position: relative;
+        z-index: 2;
+      }
+
+      /* Right leaderboard column */
+      .table-zone {
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+      }
+
+      .col-heads {
+        display: grid;
+        grid-template-columns: 58px 82px minmax(0, 1fr) 150px 76px;
+        align-items: center;
+        padding: 0 32px 8px 54px;
+        font-size: 9.5px;
+        font-weight: 700;
+        letter-spacing: 0.15em;
+        text-transform: uppercase;
+        color: var(--pewter);
+      }
+
+      .col-heads span:last-child {
+        text-align: right;
+      }
+
+      .rows-stage {
+        position: relative;
+        flex: 1;
+        min-height: 496px;
+      }
+
+      .swap-rails {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 34px;
+        height: 500px;
+        pointer-events: none;
+        z-index: 1;
+      }
+
+      .chart-row {
+        position: absolute;
+        left: 36px;
+        right: 14px;
+        top: 0;
+        height: 55px;
+        display: grid;
+        grid-template-columns: 58px 82px minmax(0, 1fr) 150px 76px;
+        align-items: center;
+        padding: 0 18px;
+        background-color: #161922;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        transform-origin: center center;
+        will-change: transform;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .rank-cell {
+        font-family: var(--wide);
+        font-size: 24px;
+        font-weight: 850;
+        letter-spacing: -0.04em;
+        color: var(--cream);
+      }
+
+      .delta-badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+        height: 25px;
+        min-width: 60px;
+        padding: 0 9px;
+        border-radius: 999px;
+        font-size: 11px;
+        font-weight: 800;
+        letter-spacing: 0.04em;
+        background: rgba(255, 255, 255, 0.06);
+        color: var(--pewter);
+        width: fit-content;
+      }
+
+      .track-cell {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        min-width: 0;
+        padding-right: 16px;
+      }
+
+      .track-title-line {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 0;
+      }
+
+      .track-name {
+        font-family: var(--wide);
+        font-size: 16px;
+        font-weight: 750;
+        letter-spacing: -0.015em;
+        color: var(--cream);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .new-one-tag {
+        font-size: 9px;
+        font-weight: 800;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: #161105;
+        background: var(--gold-bright);
+        padding: 2.5px 7px;
+        border-radius: 4px;
+        opacity: 0;
+        flex-shrink: 0;
+      }
+
+      .track-artist {
+        font-size: 12px;
+        color: var(--pewter);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .meter-cell {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        padding-right: 14px;
+      }
+
+      .meter-track {
+        width: 100%;
+        height: 5px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.08);
+        overflow: hidden;
+      }
+
+      .meter-fill {
+        height: 100%;
+        border-radius: 999px;
+        background: rgba(244, 240, 232, 0.62);
+      }
+
+      .meter-label {
+        font-size: 10px;
+        color: var(--pewter);
+        letter-spacing: 0.05em;
+      }
+
+      .pts-cell {
+        text-align: right;
+        font-family: var(--wide);
+        font-size: 14.5px;
+        font-weight: 750;
+        color: var(--cream);
+      }
+
+      .pts-sub {
+        display: block;
+        font-family: var(--sans);
+        font-size: 9.5px;
+        font-weight: 600;
+        color: var(--pewter);
+      }
+
+      /* Footer bar */
+      .board-footer {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border-top: 1px solid var(--border);
+        padding-top: 11px;
+        font-size: 11px;
+        color: var(--pewter);
+      }
+
+      .progress-line {
+        width: 180px;
+        height: 3px;
+        background: rgba(255, 255, 255, 0.1);
+        border-radius: 999px;
+        overflow: hidden;
+      }
+
+      .progress-bar {
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(90deg, var(--cream), var(--up), var(--gold));
+        transform-origin: left center;
+        transform: scaleX(0);
+      }
+
+      @media (max-width: 900px) {
+        .board-grid {
+          grid-template-columns: 1fr;
+        }
+        .spotlight {
+          display: none;
+        }
+        .stage {
+          padding: 16px 18px;
+        }
+        .legend {
+          display: none;
+        }
+        .col-heads,
+        .chart-row {
+          grid-template-columns: 42px 62px minmax(0, 1fr) 62px;
+        }
+        .meter-cell,
+        .col-heads span:nth-child(4) {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="track" id="track">
+      <section class="stage" aria-label="Weekly Top 40 chart countdown reordering">
+        <header class="masthead">
+          <div>
+            <p class="eyebrow">Broadcast Singles Desk · Top 40</p>
+            <div class="title-row">
+              <h1 class="title">Hot 40</h1>
+              <span class="issue" id="issue-label">Week 417 · Prior Ranking</span>
+            </div>
+          </div>
+          <div class="mast-right">
+            <div class="legend" aria-hidden="true">
+              <span class="up">▲ Climb</span>
+              <span class="dn">▼ Drop</span>
+              <span class="gd">★ New #1</span>
+            </div>
+            <div class="status-pill" id="status-pill">
+              <span class="status-dot" id="status-dot"></span>
+              <span id="status-text">Prior Board</span>
+            </div>
+          </div>
+        </header>
+
+        <div class="board-grid">
+          <aside class="spotlight" id="spotlight" aria-label="Number one spotlight">
+            <div class="spot-glow" id="spot-glow"></div>
+            <div class="spot-kicker">
+              <span id="spot-week">Week 417 Leader</span>
+              <span class="spot-crown" id="spot-crown">HOLD #1</span>
+            </div>
+            <div class="spot-num" id="spot-num">01</div>
+            <div class="spot-track">
+              <h2 class="spot-title" id="spot-title">Velvet Static</h2>
+              <p class="spot-artist" id="spot-artist">Mara Solis</p>
+              <div class="spot-meta">
+                <div class="meta-box">
+                  <div class="meta-k">Last Week</div>
+                  <div class="meta-v" id="spot-prev">#01</div>
+                </div>
+                <div class="meta-box">
+                  <div class="meta-k">Change</div>
+                  <div class="meta-v" id="spot-delta">— 0</div>
+                </div>
+              </div>
+              <p class="spot-footer" id="spot-footer">
+                Nine weeks on chart · broadcast tally locks at the top of the hour.
+              </p>
+            </div>
+          </aside>
+
+          <div class="table-zone">
+            <div class="col-heads" aria-hidden="true">
+              <span>Pos</span>
+              <span>Move</span>
+              <span>Title / Artist</span>
+              <span>Airplay Share</span>
+              <span>Points</span>
+            </div>
+            <div class="rows-stage" id="rows-stage">
+              <svg class="swap-rails" id="swap-rails" viewBox="0 0 34 500" preserveAspectRatio="none" aria-hidden="true"></svg>
+            </div>
+          </div>
+        </div>
+
+        <footer class="board-footer">
+          <span id="footer-note">Showing contenders #01–#08 of 40 · Scroll to trigger the Week 418 results reshuffle.</span>
+          <div class="progress-line" aria-hidden="true">
+            <div class="progress-bar" id="progress-bar"></div>
+          </div>
+        </footer>
+      </section>
+    </div>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>
