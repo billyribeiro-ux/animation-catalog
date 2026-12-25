@@ -1,0 +1,562 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Cascade Precedence Duel</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --bg: #0b0e13;
+        --panel: #121720;
+        --panel-hi: #161c27;
+        --rule: rgba(244, 241, 234, 0.12);
+        --bone: #efeae0;
+        --muted: rgba(239, 234, 224, 0.56);
+        --cyan: #38bdf8;
+        --cyan-soft: rgba(56, 189, 248, 0.18);
+        --amber: #ff5a1f;
+        --amber-soft: rgba(255, 90, 31, 0.2);
+        --mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+      }
+
+      html,
+      body {
+        background: var(--bg);
+        color: var(--bone);
+        overflow-x: hidden;
+      }
+
+      .scroll-track {
+        height: 450vh;
+        position: relative;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: clamp(20px, 3.2vh, 32px) clamp(24px, 4.5vw, 64px);
+        background:
+          linear-gradient(to right, rgba(244, 241, 234, 0.03) 1px, transparent 1px) 0 0 / 64px 100%,
+          radial-gradient(circle at 50% 24%, rgba(44, 52, 70, 0.36) 0%, rgba(11, 14, 19, 0.98) 66%);
+        overflow: hidden;
+      }
+
+      /* Top metadata bar */
+      .topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        font-family: var(--wide);
+        font-size: clamp(10px, 0.92vw, 12px);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--muted);
+        border-bottom: 1px solid var(--rule);
+        padding-bottom: 12px;
+        font-variant-numeric: tabular-nums;
+      }
+      .topbar strong { color: var(--bone); font-weight: 600; }
+      .status-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 4px 12px;
+        border: 1px solid var(--rule);
+        border-radius: 999px;
+        font-family: var(--mono);
+        font-size: 11px;
+        letter-spacing: 0.08em;
+        color: var(--bone);
+        background: rgba(255, 255, 255, 0.03);
+      }
+      .status-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--bone);
+      }
+
+      /* Centerpiece contested headline */
+      .hero {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        margin-top: clamp(6px, 1.5vh, 18px);
+        z-index: 4;
+      }
+      .lead {
+        font-family: var(--serif);
+        font-size: clamp(20px, 2.5vw, 34px);
+        font-weight: 400;
+        color: rgba(239, 234, 224, 0.72);
+        letter-spacing: -0.01em;
+        margin: 0 0 22px;
+      }
+
+      .word-frame {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 12px 46px 14px;
+        border: 1px dashed rgba(239, 234, 224, 0.28);
+        border-radius: 4px;
+      }
+      .word-tag {
+        position: absolute;
+        top: -10px;
+        left: 12px;
+        padding: 1px 7px;
+        background: var(--bg);
+        font-family: var(--mono);
+        font-size: 10px;
+        letter-spacing: 0.06em;
+        color: var(--muted);
+        white-space: nowrap;
+      }
+
+      .word-stack {
+        position: relative;
+        display: inline-block;
+        font-family: var(--wide);
+        font-size: clamp(58px, 10.6vw, 146px);
+        line-height: 0.94;
+        letter-spacing: -0.03em;
+        white-space: nowrap;
+        user-select: none;
+      }
+      .word-layer {
+        display: inline-block;
+        font-weight: 600;
+        font-stretch: 100%;
+        will-change: transform, color, opacity, clip-path;
+      }
+      .word-core {
+        position: relative;
+        color: var(--bone);
+        z-index: 3;
+      }
+      .word-ghost {
+        position: absolute;
+        left: 0;
+        top: 0;
+        pointer-events: none;
+        opacity: 0;
+      }
+      .word-ghost-a {
+        color: var(--cyan);
+        z-index: 2;
+      }
+      .word-ghost-b {
+        color: var(--amber);
+        z-index: 4;
+      }
+
+      /* Strobe scan stripe strictly behind the word slices */
+      .strobe-bar {
+        position: absolute;
+        left: -6px;
+        right: -6px;
+        height: 4px;
+        top: 50%;
+        background: linear-gradient(90deg, var(--cyan), #fff 50%, var(--amber));
+        opacity: 0;
+        z-index: 5;
+        pointer-events: none;
+        box-shadow: 0 0 14px rgba(255, 255, 255, 0.45);
+      }
+
+      /* Computed property readout strip below headline */
+      .delta-strip {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: clamp(10px, 2vw, 24px);
+        margin-top: clamp(12px, 2vh, 20px);
+        font-family: var(--mono);
+        font-size: clamp(10px, 0.88vw, 12px);
+        color: var(--muted);
+        flex-wrap: wrap;
+      }
+      .delta-chip {
+        padding: 4px 10px;
+        border: 1px solid var(--rule);
+        border-radius: 3px;
+        background: rgba(255, 255, 255, 0.025);
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+      .delta-chip b { color: var(--bone); font-weight: 600; }
+
+      /* Connector rails (strictly below the headline word) */
+      .bus-svg {
+        width: 100%;
+        max-width: 1120px;
+        height: 44px;
+        margin: 0 auto;
+        display: block;
+        flex-shrink: 0;
+      }
+
+      /* Rule cards arena */
+      .arena {
+        position: relative;
+        width: 100%;
+        max-width: 1120px;
+        margin: 0 auto;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 118px minmax(0, 1fr);
+        align-items: stretch;
+        gap: clamp(10px, 1.8vw, 22px);
+        z-index: 3;
+      }
+
+      .rule-card {
+        position: relative;
+        background: var(--panel);
+        border: 1px solid var(--rule);
+        border-radius: 8px;
+        padding: clamp(14px, 2vh, 22px) clamp(16px, 2vw, 24px);
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 12px;
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+        will-change: transform, opacity, border-color, box-shadow;
+      }
+      .rule-card::before {
+        content: '';
+        position: absolute;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        width: 4px;
+        border-radius: 8px 0 0 8px;
+        background: var(--card-accent, var(--bone));
+      }
+      .card-a { --card-accent: var(--cyan); }
+      .card-b { --card-accent: var(--amber); }
+
+      .card-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        border-bottom: 1px solid var(--rule);
+        padding-bottom: 10px;
+      }
+      .source-file {
+        font-family: var(--mono);
+        font-size: clamp(11px, 0.95vw, 13px);
+        color: var(--bone);
+        font-weight: 600;
+      }
+      .card-badge {
+        font-family: var(--wide);
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        padding: 3px 8px;
+        border-radius: 3px;
+        border: 1px solid currentColor;
+        white-space: nowrap;
+      }
+      .card-a .card-badge { color: var(--cyan); }
+      .card-b .card-badge { color: var(--amber); }
+
+      .code-block {
+        font-family: var(--mono);
+        font-size: clamp(11.5px, 1.02vw, 14px);
+        line-height: 1.56;
+        margin: 0;
+        color: rgba(239, 234, 224, 0.86);
+      }
+      .sel { color: var(--card-accent); font-weight: 600; }
+      .decl {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        padding-left: 16px;
+        position: relative;
+      }
+      .prop { color: rgba(239, 234, 224, 0.62); }
+      .val { color: var(--bone); font-weight: 600; }
+      .card-a .val-color { color: var(--cyan); }
+      .card-b .val-color { color: var(--amber); }
+      .decl.struck {
+        opacity: 0.42;
+        text-decoration: line-through;
+        text-decoration-color: rgba(239, 234, 224, 0.65);
+      }
+
+      /* 3-slot CSS specificity odometer */
+      .spec-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding-top: 10px;
+        border-top: 1px solid var(--rule);
+      }
+      .spec-label {
+        font-family: var(--wide);
+        font-size: 10px;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .spec-tuple {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-family: var(--mono);
+        font-variant-numeric: tabular-nums;
+      }
+      .spec-cell {
+        min-width: 44px;
+        padding: 4px 6px;
+        text-align: center;
+        border-radius: 4px;
+        border: 1px solid var(--rule);
+        background: rgba(255, 255, 255, 0.03);
+      }
+      .spec-num {
+        display: block;
+        font-size: 16px;
+        font-weight: 700;
+        line-height: 1.1;
+        color: var(--bone);
+      }
+      .spec-sub {
+        display: block;
+        font-size: 8.5px;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--muted);
+        margin-top: 2px;
+      }
+      .spec-cell.lit {
+        border-color: var(--card-accent);
+        background: rgba(255, 255, 255, 0.06);
+      }
+      .spec-cell.lit .spec-num {
+        color: var(--card-accent);
+      }
+
+      /* Center arbitration column */
+      .vs-column {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        text-align: center;
+      }
+      .vs-badge {
+        width: 46px;
+        height: 46px;
+        border-radius: 50%;
+        border: 1px solid var(--rule);
+        background: var(--panel-hi);
+        display: grid;
+        place-items: center;
+        font-family: var(--wide);
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.12em;
+        color: var(--bone);
+      }
+      .vs-math {
+        font-family: var(--mono);
+        font-size: 11px;
+        line-height: 1.45;
+        color: var(--muted);
+        white-space: nowrap;
+      }
+      .vs-math strong { color: var(--bone); }
+
+      /* Bottom timeline progress rail */
+      .footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding-top: 12px;
+        border-top: 1px solid var(--rule);
+        font-family: var(--mono);
+        font-size: 11px;
+        color: var(--muted);
+        font-variant-numeric: tabular-nums;
+      }
+      .progress-track {
+        flex: 1 1 auto;
+        max-width: 360px;
+        height: 2px;
+        background: var(--rule);
+        position: relative;
+        overflow: hidden;
+      }
+      .progress-fill {
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 100%;
+        background: var(--bone);
+        transform-origin: left center;
+        transform: scaleX(0);
+      }
+
+      @media (max-width: 780px) {
+        .arena {
+          grid-template-columns: 1fr;
+          gap: 10px;
+        }
+        .vs-column { flex-direction: row; }
+        .bus-svg { height: 22px; }
+        .spec-cell { min-width: 36px; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="scroll-track" aria-hidden="true"></div>
+
+    <main class="stage" aria-label="CSS cascade specificity precedence duel">
+      <header class="topbar">
+        <div><strong>CSS CASCADE</strong> &nbsp;·&nbsp; SPECIFICITY ARBITRATION</div>
+        <div class="status-pill" id="status-pill">
+          <span class="status-dot" id="status-dot"></span>
+          <span id="status-text">CONFLICT DETECTED</span>
+        </div>
+      </header>
+
+      <section class="hero">
+        <p class="lead">Typography obeys</p>
+        <div class="word-frame" id="word-frame">
+          <span class="word-tag" id="word-tag">&lt;h1 class="word"&gt;</span>
+          <div class="word-stack">
+            <span class="word-layer word-ghost word-ghost-a" id="ghost-a" aria-hidden="true">cascade.</span>
+            <span class="word-layer word-core" id="word-core">cascade.</span>
+            <span class="word-layer word-ghost word-ghost-b" id="ghost-b" aria-hidden="true">cascade.</span>
+            <span class="strobe-bar" id="strobe-bar" aria-hidden="true"></span>
+          </div>
+        </div>
+
+        <div class="delta-strip">
+          <span class="delta-chip" id="chip-color">color: <b>#efeae0</b></span>
+          <span class="delta-chip" id="chip-weight">font-weight: <b>600</b></span>
+          <span class="delta-chip" id="chip-stretch">font-stretch: <b>100%</b></span>
+        </div>
+      </section>
+
+      <svg class="bus-svg" viewBox="0 0 1120 44" preserveAspectRatio="none" aria-hidden="true">
+        <path id="wire-a" d="M260,44 C260,18 520,26 560,0" fill="none" stroke="rgba(56,189,248,0.3)" stroke-width="2" />
+        <path id="wire-b" d="M860,44 C860,18 600,26 560,0" fill="none" stroke="rgba(255,90,31,0.3)" stroke-width="2" />
+        <circle cx="560" cy="4" r="3.5" fill="#efeae0" id="bus-node" />
+      </svg>
+
+      <section class="arena" aria-label="Competing stylesheet rules">
+        <!-- Rule A -->
+        <article class="rule-card card-a" id="card-a">
+          <div>
+            <div class="card-head">
+              <span class="source-file">tokens.css:14</span>
+              <span class="card-badge" id="badge-a">PENDING</span>
+            </div>
+            <div class="code-block" style="margin-top: 10px;">
+              <div><span class="sel">.article .headline .word</span> {</div>
+              <div class="decl" data-decl-a><span class="prop">color:</span><span class="val val-color">#38bdf8;</span></div>
+              <div class="decl" data-decl-a><span class="prop">font-weight:</span><span class="val">400;</span></div>
+              <div class="decl" data-decl-a><span class="prop">font-stretch:</span><span class="val">118%;</span></div>
+              <div>}</div>
+            </div>
+          </div>
+          <div class="spec-row">
+            <span class="spec-label">Specificity</span>
+            <div class="spec-tuple">
+              <div class="spec-cell" id="a-id"><span class="spec-num" id="a-id-n">0</span><span class="spec-sub">ID</span></div>
+              <div class="spec-cell" id="a-cl"><span class="spec-num" id="a-cl-n">0</span><span class="spec-sub">CLS</span></div>
+              <div class="spec-cell" id="a-ty"><span class="spec-num" id="a-ty-n">0</span><span class="spec-sub">EL</span></div>
+            </div>
+          </div>
+        </article>
+
+        <!-- Center Comparator -->
+        <div class="vs-column" aria-live="polite">
+          <div class="vs-badge" id="vs-badge">VS</div>
+          <div class="vs-math" id="vs-math">
+            <div>(?, ?, ?)</div>
+            <div>vs</div>
+            <div>(?, ?, ?)</div>
+          </div>
+        </div>
+
+        <!-- Rule B -->
+        <article class="rule-card card-b" id="card-b">
+          <div>
+            <div class="card-head">
+              <span class="source-file">campaign.css:08</span>
+              <span class="card-badge" id="badge-b">PENDING</span>
+            </div>
+            <div class="code-block" style="margin-top: 10px;">
+              <div><span class="sel">#hero h1.word</span> {</div>
+              <div class="decl"><span class="prop">color:</span><span class="val val-color">#ff5a1f;</span></div>
+              <div class="decl"><span class="prop">font-weight:</span><span class="val">850;</span></div>
+              <div class="decl"><span class="prop">font-stretch:</span><span class="val">86%;</span></div>
+              <div>}</div>
+            </div>
+          </div>
+          <div class="spec-row">
+            <span class="spec-label">Specificity</span>
+            <div class="spec-tuple">
+              <div class="spec-cell" id="b-id"><span class="spec-num" id="b-id-n">0</span><span class="spec-sub">ID</span></div>
+              <div class="spec-cell" id="b-cl"><span class="spec-num" id="b-cl-n">0</span><span class="spec-sub">CLS</span></div>
+              <div class="spec-cell" id="b-ty"><span class="spec-num" id="b-ty-n">0</span><span class="spec-sub">EL</span></div>
+            </div>
+          </div>
+        </article>
+      </section>
+
+      <footer class="footer">
+        <span id="footer-left">ORIGIN: AUTHOR &nbsp;·&nbsp; LAYER: BASE</span>
+        <div class="progress-track" aria-hidden="true"><i class="progress-fill" id="progress-fill"></i></div>
+        <span id="footer-right">STEP 01 / 03</span>
+      </footer>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

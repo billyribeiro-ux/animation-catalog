@@ -1,0 +1,863 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Cricket Scorebook Over Ink</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --table: #18231f;
+        --ledger: #f4eddc;
+        --ledger-tint: #ebe2cc;
+        --rule-green: #2c5548;
+        --rule-soft: rgba(44, 85, 72, 0.24);
+        --rule-mid: rgba(44, 85, 72, 0.56);
+        --ink-blue: #142a4f;
+        --ink-red: #b81d24;
+        --ink-muted: #56635c;
+      }
+
+      html,
+      body {
+        background: var(--table);
+        color: var(--rule-green);
+        font-family: var(--sans);
+        overflow-x: hidden;
+      }
+
+      .scroll-track {
+        height: 440vh;
+        position: relative;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: clamp(12px, 2.2vw, 30px);
+        background:
+          radial-gradient(ellipse 105% 88% at 50% 42%, #23332d 0%, #121a17 100%);
+      }
+
+      /* Heavyweight archival ledger page */
+      .ledger-sheet {
+        position: relative;
+        width: min(1160px, 100%);
+        height: min(640px, 100%);
+        background:
+          linear-gradient(180deg, rgba(255, 252, 244, 0.55) 0%, rgba(235, 226, 204, 0.45) 100%),
+          var(--ledger);
+        border-radius: 3px;
+        box-shadow:
+          0 32px 72px rgba(0, 0, 0, 0.54),
+          0 2px 6px rgba(0, 0, 0, 0.35),
+          inset 0 0 0 1px rgba(44, 85, 72, 0.25);
+        padding: 22px 30px 20px;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+
+      /* Printed double outer ledger frame */
+      .ledger-sheet::before {
+        content: '';
+        position: absolute;
+        inset: 9px;
+        border: 1.5px solid var(--rule-mid);
+        pointer-events: none;
+      }
+
+      .ledger-sheet::after {
+        content: '';
+        position: absolute;
+        inset: 13px;
+        border: 1px solid var(--rule-soft);
+        pointer-events: none;
+      }
+
+      /* Subtle horizontal faint ledger ruling in background */
+      .ledger-header {
+        position: relative;
+        z-index: 2;
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        padding-bottom: 12px;
+        margin-bottom: 14px;
+        border-bottom: 2px solid var(--rule-green);
+      }
+
+      .match-eyebrow {
+        font-size: 9.5px;
+        font-weight: 700;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--ink-muted);
+        margin: 0 0 3px;
+      }
+
+      .match-title {
+        font-family: var(--serif);
+        font-size: clamp(24px, 2.8vw, 36px);
+        font-weight: 600;
+        line-height: 1.05;
+        color: var(--rule-green);
+        margin: 0;
+        letter-spacing: -0.015em;
+      }
+
+      .match-sub {
+        font-family: var(--serif);
+        font-size: 12.5px;
+        color: var(--ink-muted);
+        margin-left: 12px;
+        font-weight: 400;
+      }
+
+      .header-meta {
+        display: flex;
+        gap: 16px;
+        align-items: stretch;
+      }
+
+      .meta-box {
+        border: 1px solid var(--rule-mid);
+        background: rgba(255, 252, 246, 0.45);
+        padding: 5px 12px;
+        min-width: 112px;
+      }
+
+      .meta-label {
+        display: block;
+        font-size: 8.5px;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--ink-muted);
+        margin-bottom: 2px;
+      }
+
+      .meta-val {
+        display: block;
+        font-family: var(--serif);
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--rule-green);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .meta-val.ink-live {
+        color: var(--ink-blue);
+      }
+
+      /* Main 2-column body: 6-ball sheet + running margin tally */
+      .ledger-body {
+        position: relative;
+        z-index: 2;
+        flex: 1;
+        display: grid;
+        grid-template-columns: 1fr 228px;
+        gap: 20px;
+        min-height: 0;
+      }
+
+      .left-col {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        min-height: 0;
+      }
+
+      /* Six-ball delivery grid */
+      .over-strip-wrap {
+        position: relative;
+        border: 1.5px solid var(--rule-green);
+        background: rgba(255, 252, 246, 0.35);
+      }
+
+      .over-strip-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 5px 12px;
+        border-bottom: 1px solid var(--rule-mid);
+        background: rgba(44, 85, 72, 0.08);
+        font-size: 9.5px;
+        font-weight: 700;
+        letter-spacing: 0.15em;
+        text-transform: uppercase;
+        color: var(--rule-green);
+      }
+
+      .over-grid {
+        display: grid;
+        grid-template-columns: repeat(6, 1fr);
+        position: relative;
+      }
+
+      .ball-cell {
+        position: relative;
+        border-right: 1px solid var(--rule-mid);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 8px 6px 10px;
+        height: 174px;
+      }
+
+      .ball-cell:last-child {
+        border-right: 0;
+      }
+
+      .ball-cell.is-wicket-cell {
+        background: rgba(184, 29, 36, 0.032);
+      }
+
+      .ball-label {
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.12em;
+        color: var(--ink-muted);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .ball-svg {
+        width: 100%;
+        flex: 1;
+        overflow: visible;
+      }
+
+      .ball-note {
+        font-size: 9px;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--ink-blue);
+        opacity: 0;
+        height: 12px;
+        line-height: 12px;
+      }
+
+      .ball-note.red {
+        color: var(--ink-red);
+      }
+
+      /* Hand-inked enclosing over box SVG overlay */
+      .over-box-svg {
+        position: absolute;
+        inset: -6px;
+        width: calc(100% + 12px);
+        height: calc(100% + 12px);
+        pointer-events: none;
+        overflow: visible;
+        z-index: 5;
+      }
+
+      /* Lower register: Batter sheet + Bowler over summary box */
+      .register-row {
+        display: grid;
+        grid-template-columns: 1.35fr 1fr;
+        gap: 16px;
+        flex: 1;
+        min-height: 0;
+      }
+
+      .register-card {
+        border: 1.5px solid var(--rule-mid);
+        background: rgba(255, 252, 246, 0.35);
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+
+      .register-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 5px 12px;
+        border-bottom: 1px solid var(--rule-mid);
+        background: rgba(44, 85, 72, 0.08);
+        font-size: 9.5px;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--rule-green);
+      }
+
+      .batter-table {
+        padding: 8px 14px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-around;
+        flex: 1;
+      }
+
+      .batter-row {
+        display: grid;
+        grid-template-columns: 118px 1fr 56px;
+        align-items: center;
+        padding: 8px 0;
+        border-bottom: 1px dashed var(--rule-soft);
+        position: relative;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .batter-row:last-child {
+        border-bottom: 0;
+      }
+
+      .batter-name {
+        font-family: var(--serif);
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--rule-green);
+      }
+
+      .batter-status {
+        font-family: var(--serif);
+        font-size: 12px;
+        color: var(--ink-muted);
+      }
+
+      .batter-status.is-out {
+        color: var(--ink-red);
+        font-weight: 600;
+      }
+
+      .batter-score {
+        text-align: right;
+        font-family: var(--serif);
+        font-size: 17px;
+        font-weight: 700;
+        color: var(--ink-blue);
+      }
+
+      .batter-strike {
+        position: absolute;
+        left: 0;
+        right: 64px;
+        top: 50%;
+        height: 1.5px;
+        background: var(--ink-red);
+        transform-origin: left center;
+        transform: scaleX(0);
+        opacity: 0.72;
+      }
+
+      /* Bowler's figures table */
+      .bowler-body {
+        padding: 10px 14px 12px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        flex: 1;
+      }
+
+      .bowler-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        border: 1px solid var(--rule-mid);
+        text-align: center;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .b-head {
+        font-size: 9px;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        color: var(--ink-muted);
+        padding: 5px 0;
+        border-bottom: 1px solid var(--rule-mid);
+        border-right: 1px solid var(--rule-soft);
+        background: rgba(44, 85, 72, 0.06);
+      }
+
+      .b-head:last-child {
+        border-right: 0;
+      }
+
+      .b-val {
+        font-family: var(--serif);
+        font-size: 20px;
+        font-weight: 700;
+        color: var(--ink-blue);
+        padding: 10px 0;
+        border-right: 1px solid var(--rule-soft);
+      }
+
+      .b-val:last-child {
+        border-right: 0;
+      }
+
+      .b-val.red {
+        color: var(--ink-red);
+      }
+
+      /* Over 14 Boxed Summary Callout */
+      .over-summary-box {
+        position: relative;
+        border: 1px dashed var(--rule-mid);
+        padding: 10px 14px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-top: 8px;
+      }
+
+      .summary-label {
+        font-size: 9.5px;
+        font-weight: 700;
+        letter-spacing: 0.15em;
+        text-transform: uppercase;
+        color: var(--rule-green);
+      }
+
+      .summary-sub {
+        display: block;
+        font-family: var(--serif);
+        font-size: 11px;
+        color: var(--ink-muted);
+        margin-top: 2px;
+        letter-spacing: 0;
+        text-transform: none;
+        font-weight: 400;
+      }
+
+      .summary-figure {
+        font-family: var(--serif);
+        font-size: 26px;
+        font-weight: 700;
+        color: var(--ink-blue);
+        letter-spacing: -0.01em;
+        opacity: 0;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .summary-figure .dash-red {
+        color: var(--ink-red);
+      }
+
+      .summary-seal-svg {
+        position: absolute;
+        inset: -4px;
+        width: calc(100% + 8px);
+        height: calc(100% + 8px);
+        pointer-events: none;
+        overflow: visible;
+      }
+
+      /* Right column: Margin Running Tally */
+      .margin-tally {
+        border: 1.5px solid var(--rule-green);
+        background: rgba(255, 252, 246, 0.35);
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+
+      .tally-list {
+        flex: 1;
+        padding: 8px 12px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+      }
+
+      .tally-row {
+        display: grid;
+        grid-template-columns: 42px 1fr 64px;
+        align-items: center;
+        padding: 6px 4px;
+        border-bottom: 1px solid var(--rule-soft);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .tally-row:last-child {
+        border-bottom: 0;
+      }
+
+      .tally-ball {
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        color: var(--ink-muted);
+      }
+
+      .tally-event {
+        font-size: 9.5px;
+        font-weight: 600;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--ink-blue);
+        opacity: 0;
+      }
+
+      .tally-event.red {
+        color: var(--ink-red);
+      }
+
+      .tally-cum {
+        text-align: right;
+        font-family: var(--serif);
+        font-size: 15.5px;
+        font-weight: 700;
+        color: var(--ink-blue);
+        opacity: 0;
+      }
+
+      .tally-cum.red {
+        color: var(--ink-red);
+      }
+
+      /* Cumulative run worm sparkline */
+      .spark-wrap {
+        padding: 6px 12px 10px;
+        border-top: 1px solid var(--rule-mid);
+        background: rgba(44, 85, 72, 0.05);
+      }
+
+      .spark-label {
+        font-size: 8.5px;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--ink-muted);
+        margin-bottom: 4px;
+        display: flex;
+        justify-content: space-between;
+      }
+
+      .spark-svg {
+        width: 100%;
+        height: 54px;
+        display: block;
+      }
+
+      /* Footer stamp line */
+      .ledger-footer {
+        position: relative;
+        z-index: 2;
+        margin-top: 12px;
+        padding-top: 9px;
+        border-top: 1.5px solid var(--rule-green);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--ink-muted);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .stamp-pill {
+        padding: 3px 10px;
+        border: 1.5px solid var(--ink-blue);
+        color: var(--ink-blue);
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        opacity: 0;
+      }
+
+      .stamp-pill.is-wicket {
+        border-color: var(--ink-red);
+        color: var(--ink-red);
+      }
+
+      .nib-dot {
+        position: absolute;
+        width: 11px;
+        height: 11px;
+        border-radius: 50%;
+        background: #fff8f5;
+        border: 2.5px solid var(--ink-red);
+        box-shadow: 0 0 0 4px rgba(184, 29, 36, 0.25);
+        pointer-events: none;
+        opacity: 0;
+        z-index: 12;
+        transform: translate(-50%, -50%);
+      }
+
+      /* Small card viewports */
+      @media (max-width: 760px) {
+        .ledger-body {
+          grid-template-columns: 1fr;
+        }
+        .margin-tally,
+        .register-row,
+        .header-meta {
+          display: none;
+        }
+        .ledger-sheet {
+          padding: 16px 18px;
+        }
+        .ball-cell {
+          height: 112px;
+          padding: 4px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="scroll-track" aria-hidden="true"></div>
+
+    <main class="stage">
+      <article class="ledger-sheet" aria-label="Cricket scorebook ledger sheet for Over 14">
+        <header class="ledger-header">
+          <div>
+            <p class="match-eyebrow">Official Scorebook &middot; First Innings &middot; Lord&rsquo;s</p>
+            <h1 class="match-title">
+              Over 14<span class="match-sub">St. Jude XI v. County Rovers</span>
+            </h1>
+          </div>
+          <div class="header-meta">
+            <div class="meta-box">
+              <span class="meta-label">Bowler</span>
+              <span class="meta-val">H. Ashford (RF)</span>
+            </div>
+            <div class="meta-box">
+              <span class="meta-label">End</span>
+              <span class="meta-val">Pavilion</span>
+            </div>
+            <div class="meta-box">
+              <span class="meta-label">Score</span>
+              <span class="meta-val ink-live" id="headerScore">112 / 2</span>
+            </div>
+          </div>
+        </header>
+
+        <div class="ledger-body">
+          <div class="left-col">
+            <!-- Six-Ball Delivery Grid -->
+            <div class="over-strip-wrap">
+              <div class="over-strip-head">
+                <span>Delivery Record &middot; Over 14</span>
+                <span id="overStatusLabel">Awaiting First Ball</span>
+              </div>
+              <div class="over-grid" id="overGrid">
+                <!-- Ball 1: DOT -->
+                <div class="ball-cell" data-ball="0">
+                  <span class="ball-label">14.1</span>
+                  <svg class="ball-svg" viewBox="0 0 100 100">
+                    <path class="ink-path" data-seg="b1-dot" d="M 50 50 m -6 0 a 6 6 0 1 0 12 0 a 6 6 0 1 0 -12 0" fill="none" stroke="#142a4f" stroke-width="14" stroke-linecap="round" />
+                    <path class="ink-path" data-seg="b1-ring" d="M 30 50 C 30 34, 70 34, 70 50 C 70 66, 30 66, 30 50" fill="none" stroke="#142a4f" stroke-width="1.8" stroke-opacity="0.34" stroke-linecap="round" />
+                  </svg>
+                  <span class="ball-note" data-note="0">Dot</span>
+                </div>
+
+                <!-- Ball 2: FOUR -->
+                <div class="ball-cell" data-ball="1">
+                  <span class="ball-label">14.2</span>
+                  <svg class="ball-svg" viewBox="0 0 100 100">
+                    <path class="ink-path" data-seg="b2-a" d="M 58 20 L 24 62 L 76 62" fill="none" stroke="#142a4f" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round" />
+                    <path class="ink-path" data-seg="b2-b" d="M 59 19 L 58 81" fill="none" stroke="#142a4f" stroke-width="7.5" stroke-linecap="round" />
+                    <path class="ink-path" data-seg="b2-u" d="M 30 86 Q 52 83 72 86" fill="none" stroke="#142a4f" stroke-width="2.6" stroke-linecap="round" />
+                  </svg>
+                  <span class="ball-note" data-note="1">Four</span>
+                </div>
+
+                <!-- Ball 3: DOT -->
+                <div class="ball-cell" data-ball="2">
+                  <span class="ball-label">14.3</span>
+                  <svg class="ball-svg" viewBox="0 0 100 100">
+                    <path class="ink-path" data-seg="b3-dot" d="M 50 50 m -6 0 a 6 6 0 1 0 12 0 a 6 6 0 1 0 -12 0" fill="none" stroke="#142a4f" stroke-width="14" stroke-linecap="round" />
+                    <path class="ink-path" data-seg="b3-ring" d="M 30 50 C 30 34, 70 34, 70 50 C 70 66, 30 66, 30 50" fill="none" stroke="#142a4f" stroke-width="1.8" stroke-opacity="0.34" stroke-linecap="round" />
+                  </svg>
+                  <span class="ball-note" data-note="2">Dot</span>
+                </div>
+
+                <!-- Ball 4: WICKET (Bold W + diagonal crimson slash) -->
+                <div class="ball-cell is-wicket-cell" data-ball="3">
+                  <span class="ball-label">14.4</span>
+                  <svg class="ball-svg" viewBox="0 0 100 100">
+                    <path class="ink-path" data-seg="b4-w" d="M 18 26 L 34 76 L 50 38 L 66 76 L 82 24" fill="none" stroke="#b81d24" stroke-width="7.8" stroke-linecap="round" stroke-linejoin="round" />
+                    <path class="ink-path" data-seg="b4-slash" d="M 14 86 L 88 12" fill="none" stroke="#b81d24" stroke-width="5.2" stroke-linecap="round" />
+                  </svg>
+                  <span class="ball-note red" data-note="3">Wicket</span>
+                </div>
+
+                <!-- Ball 5: ONE -->
+                <div class="ball-cell" data-ball="4">
+                  <span class="ball-label">14.5</span>
+                  <svg class="ball-svg" viewBox="0 0 100 100">
+                    <path class="ink-path" data-seg="b5-a" d="M 36 33 L 52 20 L 52 80" fill="none" stroke="#142a4f" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round" />
+                    <path class="ink-path" data-seg="b5-b" d="M 37 80 L 67 80" fill="none" stroke="#142a4f" stroke-width="6.5" stroke-linecap="round" />
+                  </svg>
+                  <span class="ball-note" data-note="4">Single</span>
+                </div>
+
+                <!-- Ball 6: FOUR -->
+                <div class="ball-cell" data-ball="5">
+                  <span class="ball-label">14.6</span>
+                  <svg class="ball-svg" viewBox="0 0 100 100">
+                    <path class="ink-path" data-seg="b6-a" d="M 58 20 L 24 62 L 76 62" fill="none" stroke="#142a4f" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round" />
+                    <path class="ink-path" data-seg="b6-b" d="M 59 19 L 58 81" fill="none" stroke="#142a4f" stroke-width="7.5" stroke-linecap="round" />
+                    <path class="ink-path" data-seg="b6-u" d="M 30 86 Q 52 83 72 86" fill="none" stroke="#142a4f" stroke-width="2.6" stroke-linecap="round" />
+                  </svg>
+                  <span class="ball-note" data-note="5">Four</span>
+                </div>
+              </div>
+
+              <!-- Hand-inked enclosing double frame sealing the over -->
+              <svg class="over-box-svg" viewBox="0 0 900 220" preserveAspectRatio="none">
+                <rect class="box-stroke" id="overOuterBox" x="3" y="3" width="894" height="214" rx="2" fill="none" stroke="#142a4f" stroke-width="3.6" />
+                <rect class="box-stroke" id="overInnerBox" x="9" y="9" width="882" height="202" rx="1" fill="none" stroke="#b81d24" stroke-width="1.6" stroke-opacity="0.7" />
+              </svg>
+            </div>
+
+            <!-- Lower Register: Batters & Bowler Box -->
+            <div class="register-row">
+              <div class="register-card">
+                <div class="register-head">
+                  <span>Batting Register</span>
+                  <span>Innings Tally</span>
+                </div>
+                <div class="batter-table">
+                  <div class="batter-row">
+                    <span class="batter-name">M. Carter</span>
+                    <span class="batter-status" id="carterStatus">not out &middot; at crease</span>
+                    <span class="batter-score" id="carterScore">34</span>
+                    <div class="batter-strike" id="carterStrike"></div>
+                  </div>
+                  <div class="batter-row">
+                    <span class="batter-name">J. Bellamy</span>
+                    <span class="batter-status">not out &middot; non-striker</span>
+                    <span class="batter-score" id="bellamyScore">26*</span>
+                  </div>
+                  <div class="batter-row">
+                    <span class="batter-name" id="rouseName">D. Rouse</span>
+                    <span class="batter-status" id="rouseStatus">to bat</span>
+                    <span class="batter-score" id="rouseScore">&mdash;</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="register-card">
+                <div class="register-head">
+                  <span>Bowler Analysis</span>
+                  <span>H. Ashford</span>
+                </div>
+                <div class="bowler-body">
+                  <div class="bowler-grid">
+                    <div class="b-head">O</div>
+                    <div class="b-head">M</div>
+                    <div class="b-head">R</div>
+                    <div class="b-head">W</div>
+                    <div class="b-val" id="bowO">13.0</div>
+                    <div class="b-val" id="bowM">2</div>
+                    <div class="b-val" id="bowR">32</div>
+                    <div class="b-val red" id="bowW">1</div>
+                  </div>
+
+                  <div class="over-summary-box">
+                    <div>
+                      <span class="summary-label">Over 14 Total</span>
+                      <span class="summary-sub">Runs &ndash; Wickets</span>
+                    </div>
+                    <div class="summary-figure" id="summaryFigure">9<span class="dash-red"> &ndash; 1</span></div>
+                    <svg class="summary-seal-svg" viewBox="0 0 320 74" preserveAspectRatio="none">
+                      <rect class="box-stroke" id="summaryBoxStroke" x="2" y="2" width="316" height="70" rx="2" fill="none" stroke="#142a4f" stroke-width="3.2" />
+                      <rect class="box-stroke" id="summaryDiagStroke" x="7" y="7" width="306" height="60" rx="1" fill="none" stroke="#b81d24" stroke-width="1.4" stroke-opacity="0.65" />
+                    </svg>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Margin Running Tally -->
+          <aside class="margin-tally">
+            <div class="register-head">
+              <span>Margin Tally</span>
+              <span>Cum.</span>
+            </div>
+            <div class="tally-list" id="tallyList">
+              <div class="tally-row" data-t="0">
+                <span class="tally-ball">14.1</span>
+                <span class="tally-event">Dot</span>
+                <span class="tally-cum">112/2</span>
+              </div>
+              <div class="tally-row" data-t="1">
+                <span class="tally-ball">14.2</span>
+                <span class="tally-event">+4</span>
+                <span class="tally-cum">116/2</span>
+              </div>
+              <div class="tally-row" data-t="2">
+                <span class="tally-ball">14.3</span>
+                <span class="tally-event">Dot</span>
+                <span class="tally-cum">116/2</span>
+              </div>
+              <div class="tally-row" data-t="3">
+                <span class="tally-ball">14.4</span>
+                <span class="tally-event red">Wkt</span>
+                <span class="tally-cum red">116/3</span>
+              </div>
+              <div class="tally-row" data-t="4">
+                <span class="tally-ball">14.5</span>
+                <span class="tally-event">+1</span>
+                <span class="tally-cum">117/3</span>
+              </div>
+              <div class="tally-row" data-t="5">
+                <span class="tally-ball">14.6</span>
+                <span class="tally-event">+4</span>
+                <span class="tally-cum">121/3</span>
+              </div>
+            </div>
+            <div class="spark-wrap">
+              <div class="spark-label">
+                <span>Run Curve</span>
+                <span id="sparkRange">112 &rarr; 112</span>
+              </div>
+              <svg class="spark-svg" viewBox="0 0 200 54">
+                <line x1="8" y1="46" x2="192" y2="46" stroke="rgba(44,85,72,0.28)" stroke-width="1" />
+                <line x1="8" y1="26" x2="192" y2="26" stroke="rgba(44,85,72,0.16)" stroke-dasharray="3 3" stroke-width="1" />
+                <line x1="8" y1="8" x2="192" y2="8" stroke="rgba(44,85,72,0.16)" stroke-dasharray="3 3" stroke-width="1" />
+                <path id="sparkPath" d="M 10 44 L 40 44 L 70 28 L 100 28 L 130 28 L 160 23 L 190 7" fill="none" stroke="#142a4f" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+                <circle id="wicketDot" cx="130" cy="28" r="4.5" fill="#b81d24" opacity="0" />
+              </svg>
+            </div>
+          </aside>
+        </div>
+
+        <footer class="ledger-footer">
+          <span id="footerCallout">Ball 0 of 6 &middot; Pre-over Baseline</span>
+          <span class="stamp-pill" id="stampPill">Over Complete &middot; 9 Runs &middot; 1 Wkt</span>
+        </footer>
+
+        <div class="nib-dot" id="nibDot" aria-hidden="true"></div>
+      </article>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

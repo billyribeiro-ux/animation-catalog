@@ -1,0 +1,506 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Float Image Line Rewrap</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --bg: #f4efe4;
+        --surface: #fbf8f1;
+        --text: #1b1914;
+        --muted: #6c6457;
+        --rule: rgba(27, 25, 20, 0.16);
+        --vermilion: #c44123;
+      }
+
+      html,
+      body {
+        background: var(--bg);
+        color: var(--text);
+        font-family: var(--sans);
+        overflow-x: hidden;
+      }
+
+      .scroll-track {
+        height: 450vh;
+        position: relative;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 28px 40px 24px;
+        background:
+          radial-gradient(ellipse 90% 70% at 50% 0%, #faf6ed 0%, var(--bg) 68%, #ebe3d3 100%);
+      }
+
+      .paper-sheet {
+        position: relative;
+        width: min(1120px, 100%);
+        height: min(668px, calc(100vh - 48px));
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+      }
+
+      .masthead {
+        display: grid;
+        grid-template-columns: 1fr auto 1fr;
+        align-items: center;
+        padding-bottom: 12px;
+        border-bottom: 1px solid var(--rule);
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+
+      .masthead .center {
+        font-weight: 600;
+        color: var(--text);
+        letter-spacing: 0.22em;
+      }
+
+      .masthead .status {
+        justify-self: end;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .status-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--muted);
+        transition: background 0.2s ease;
+      }
+
+      .status-dot.active {
+        background: var(--vermilion);
+      }
+
+      .header-block {
+        width: min(840px, 100%);
+        margin: 18px auto 12px;
+        display: grid;
+        grid-template-columns: 1fr auto;
+        align-items: end;
+        gap: 24px;
+      }
+
+      .kicker {
+        font: 600 10.5px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--vermilion);
+        margin-bottom: 8px;
+      }
+
+      h1 {
+        margin: 0;
+        font: 500 clamp(1.85rem, 3.1vw, 2.75rem) / 1.04 var(--serif);
+        letter-spacing: -0.025em;
+        color: var(--text);
+      }
+
+      .byline {
+        text-align: right;
+        font: 400 12px / 1.45 var(--sans);
+        color: var(--muted);
+        padding-bottom: 3px;
+        white-space: nowrap;
+      }
+
+      .article-shell {
+        position: relative;
+        width: min(840px, 100%);
+        height: 430px;
+        margin: 0 auto;
+        border-top: 1px solid var(--rule);
+        padding-top: 18px;
+      }
+
+      .margin-rail {
+        position: absolute;
+        top: 18px;
+        bottom: 0;
+        width: 96px;
+        pointer-events: none;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        font: 500 9.5px / 1.35 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--muted);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .margin-rail.left {
+        left: -120px;
+        text-align: right;
+        padding-right: 12px;
+        border-right: 1px solid rgba(27, 25, 20, 0.08);
+      }
+
+      .margin-rail.right {
+        right: -120px;
+        padding-left: 12px;
+        border-left: 1px solid rgba(27, 25, 20, 0.08);
+      }
+
+      .rail-metric {
+        color: var(--text);
+        font-weight: 600;
+        font-size: 11px;
+        display: block;
+        margin-top: 3px;
+      }
+
+      .article-stage {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+      }
+
+      .guides-svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        overflow: visible;
+        z-index: 1;
+      }
+
+      .words-layer {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        z-index: 2;
+      }
+
+      .word {
+        position: absolute;
+        left: 0;
+        top: 0;
+        font: 400 18.5px / 1 var(--serif);
+        color: var(--text);
+        white-space: pre;
+        will-change: transform;
+        letter-spacing: -0.005em;
+      }
+
+      .word.lead-cap {
+        font-weight: 600;
+      }
+
+      /* Floating museum specimen plate */
+      .plate {
+        position: absolute;
+        left: 0;
+        top: 0;
+        margin: 0;
+        width: 274px;
+        background: var(--surface);
+        padding: 10px 10px 11px;
+        border: 1px solid rgba(27, 25, 20, 0.2);
+        box-shadow: 0 24px 52px rgba(26, 20, 12, 0.24);
+        transform-origin: center center;
+        will-change: transform, opacity;
+        z-index: 4;
+        pointer-events: none;
+      }
+
+      .plate-clearance {
+        position: absolute;
+        inset: -14px -20px;
+        border: 1px dashed rgba(196, 65, 35, 0.72);
+        pointer-events: none;
+        opacity: 0;
+      }
+
+      .plate-clearance::before,
+      .plate-clearance::after {
+        content: '';
+        position: absolute;
+        width: 8px;
+        height: 8px;
+        border-color: var(--vermilion);
+        border-style: solid;
+      }
+
+      .plate-clearance::before {
+        top: -1px;
+        left: -1px;
+        border-width: 1.5px 0 0 1.5px;
+      }
+
+      .plate-clearance::after {
+        bottom: -1px;
+        right: -1px;
+        border-width: 0 1.5px 1.5px 0;
+      }
+
+      .plate-tag {
+        position: absolute;
+        top: -23px;
+        left: -1px;
+        font: 600 9px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--vermilion);
+        background: var(--bg);
+        padding: 2px 6px;
+        border: 1px solid rgba(196, 65, 35, 0.35);
+        white-space: nowrap;
+      }
+
+      .plate-frame {
+        position: relative;
+        width: 100%;
+        height: 174px;
+        overflow: hidden;
+        background: #d8c9b0;
+        border: 1px solid rgba(27, 25, 20, 0.12);
+      }
+
+      .plate-frame img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: center;
+        filter: contrast(1.04) saturate(0.95);
+      }
+
+      .plate-caption {
+        margin-top: 9px;
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 8px;
+        font: 400 10.5px / 1.25 var(--sans);
+        color: var(--muted);
+      }
+
+      .plate-caption strong {
+        font: 600 10px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--text);
+      }
+
+      .footer-bar {
+        display: grid;
+        grid-template-columns: auto 1fr auto;
+        align-items: center;
+        gap: 24px;
+        padding-top: 12px;
+        border-top: 1px solid var(--rule);
+        font: 500 10.5px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+
+      .progress-rail {
+        position: relative;
+        height: 2px;
+        background: rgba(27, 25, 20, 0.12);
+        overflow: hidden;
+      }
+
+      .progress-fill {
+        height: 100%;
+        width: 100%;
+        background: var(--vermilion);
+        transform-origin: left center;
+        transform: scaleX(0);
+      }
+
+      .folio-steps {
+        display: flex;
+        gap: 14px;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .folio-steps span.is-on {
+        color: var(--text);
+        font-weight: 600;
+      }
+
+      /* Accessible original copy kept intact for screen readers */
+      .sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
+
+      @media (max-width: 1120px) {
+        .margin-rail {
+          display: none;
+        }
+      }
+
+      @media (max-width: 720px) {
+        .stage {
+          padding: 16px 18px;
+        }
+        .header-block {
+          grid-template-columns: 1fr;
+          gap: 6px;
+        }
+        .byline {
+          text-align: left;
+        }
+        .word {
+          font-size: 14px;
+        }
+        .plate {
+          width: 170px;
+        }
+        .plate-frame {
+          height: 108px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="scroll-track">
+      <section class="stage" aria-label="Article with dynamic floating plate reflow">
+        <div class="paper-sheet">
+          <header class="masthead">
+            <span>Monograph No. 14</span>
+            <span class="center">Meridian Quarterly</span>
+            <span class="status">
+              <span class="status-dot" id="statusDot"></span>
+              <span id="statusLabel">Full Column</span>
+            </span>
+          </header>
+
+          <div class="header-block">
+            <div>
+              <div class="kicker">Cartography &amp; Light</div>
+              <h1>Drift Along the Outer Basin</h1>
+            </div>
+            <div class="byline">
+              By Hannah Lindholm<br />
+              Folio IV &middot; pp. 42&ndash;43
+            </div>
+          </div>
+
+          <div class="article-shell" id="articleShell">
+            <aside class="margin-rail left" aria-hidden="true">
+              <div>
+                Measure
+                <span class="rail-metric" id="railMeasure">840 px</span>
+              </div>
+              <div>
+                Lines
+                <span class="rail-metric" id="railLines">09</span>
+              </div>
+              <div>
+                Gutter
+                <span class="rail-metric">24 px</span>
+              </div>
+            </aside>
+
+            <aside class="margin-rail right" aria-hidden="true">
+              <div>
+                Plate Y
+                <span class="rail-metric" id="railPlateY">&mdash;</span>
+              </div>
+              <div>
+                Tilt
+                <span class="rail-metric" id="railTilt">0.0&deg;</span>
+              </div>
+              <div>
+                State
+                <span class="rail-metric" id="railState">Solid</span>
+              </div>
+            </aside>
+
+            <div class="article-stage" id="articleStage">
+              <svg class="guides-svg" id="guidesSvg" aria-hidden="true"></svg>
+
+              <p class="sr-only" id="sourceText">
+                Every autumn the surveyors return before first frost to trace how wind reshapes
+                the northern ridge. They carry linen notebooks, brass sighting rules, and rolled
+                photographs taken a decade earlier along the same limestone crest. Where the old
+                charts show a flat channel, the drifts have curved inward like timber ribs around
+                a quiet harbor. Each line of ink must yield when a fresh plate is laid upon the
+                desk, parting softly around the paper frame without losing the thread of the
+                sentence. By dusk the rag settles into balance, the shadows flatten along the
+                margin, and the whole column breathes easily again across the sheet.
+              </p>
+
+              <div class="words-layer" id="wordsLayer" aria-hidden="true"></div>
+
+              <figure class="plate" id="plate">
+                <div class="plate-clearance" id="plateClearance">
+                  <span class="plate-tag">Reflow Margin +24px</span>
+                </div>
+                <div class="plate-frame">
+                  <img src="/assets/abstract-05.jpg" alt="Ochre sand dunes study, Plate IV" />
+                </div>
+                <figcaption class="plate-caption">
+                  <strong>Plate IV</strong>
+                  <span>Ochre Ridge, 1968</span>
+                </figcaption>
+              </figure>
+            </div>
+          </div>
+
+          <footer class="footer-bar">
+            <span>Scroll to drop &amp; lift plate</span>
+            <div class="progress-rail"><div class="progress-fill" id="progressFill"></div></div>
+            <div class="folio-steps">
+              <span id="step0" class="is-on">01 Solid</span>
+              <span id="step1">02 Parting</span>
+              <span id="step2">03 Wrapped</span>
+            </div>
+          </footer>
+        </div>
+      </section>
+    </div>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

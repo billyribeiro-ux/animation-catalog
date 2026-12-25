@@ -1,0 +1,431 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Punctuation Clause Breath</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --bg: #0e131b;
+        --panel: #141b26;
+        --chalk: #f2ede3;
+        --muted: #8b99ab;
+        --vermilion: #ff6838;
+        --breath: #74a9d8;
+        --rule: rgba(242, 237, 227, 0.14);
+      }
+
+      html,
+      body {
+        background: var(--bg);
+        color: var(--chalk);
+        font-family: var(--sans);
+        overflow-x: hidden;
+      }
+
+      .scroll-track {
+        height: 460vh;
+        position: relative;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 28px 48px;
+        background:
+          radial-gradient(ellipse 85% 65% at 50% 25%, #17202e 0%, var(--bg) 62%, #090c12 100%);
+      }
+
+      .sheet {
+        position: relative;
+        width: min(1060px, 100%);
+        height: min(656px, calc(100vh - 52px));
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+      }
+
+      /* Top compositor masthead */
+      .topbar {
+        display: grid;
+        grid-template-columns: 1fr auto 1fr;
+        align-items: center;
+        padding-bottom: 12px;
+        border-bottom: 1px solid var(--rule);
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+
+      .topbar .center {
+        color: var(--chalk);
+        font-weight: 600;
+        letter-spacing: 0.22em;
+      }
+
+      .topbar .status {
+        justify-self: end;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .status-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--muted);
+      }
+      .status-dot.is-warm {
+        background: var(--vermilion);
+      }
+      .status-dot.is-calm {
+        background: var(--breath);
+      }
+
+      /* Margin sort rack holding the 6 punctuation slugs */
+      .rack {
+        position: relative;
+        margin-top: 18px;
+        height: 76px;
+        padding: 10px 24px 0;
+        border: 1px solid rgba(242, 237, 227, 0.12);
+        border-radius: 4px;
+        background: rgba(20, 27, 38, 0.72);
+        display: grid;
+        grid-template-columns: repeat(6, 1fr);
+        align-items: center;
+        gap: 12px;
+      }
+
+      .rack-label {
+        position: absolute;
+        top: -8px;
+        left: 16px;
+        padding: 0 8px;
+        background: var(--bg);
+        font: 500 9.5px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+
+      .slot {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+      }
+
+      .slot-well {
+        width: 38px;
+        height: 38px;
+        border: 1px dashed rgba(255, 104, 56, 0.36);
+        border-radius: 3px;
+        background: rgba(14, 19, 27, 0.55);
+      }
+
+      .slot-meta {
+        font: 500 8.5px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--muted);
+        white-space: nowrap;
+      }
+
+      /* Main typesetting stage */
+      .typeset-arena {
+        position: relative;
+        width: 100%;
+        height: 300px;
+        margin: 12px 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .text-box {
+        position: relative;
+        width: 940px;
+        max-width: 100%;
+        height: 270px;
+      }
+
+      .trails-svg {
+        position: fixed;
+        inset: 0;
+        width: 100vw;
+        height: 100vh;
+        pointer-events: none;
+        z-index: 6;
+      }
+
+      .words-layer {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        z-index: 3;
+      }
+
+      .word {
+        position: absolute;
+        left: 0;
+        top: 0;
+        font: 400 32px / 1 var(--serif);
+        color: var(--chalk);
+        white-space: pre;
+        letter-spacing: -0.015em;
+        will-change: transform, color;
+      }
+
+      .word.cap-word {
+        color: #fffaf0;
+      }
+
+      /* Target insertion caret shown inside the parting clause gap */
+      .caret-mark {
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 12px;
+        height: 36px;
+        border-left: 1.5px dashed rgba(255, 104, 56, 0.85);
+        pointer-events: none;
+        z-index: 4;
+        opacity: 0;
+        transform-origin: center bottom;
+      }
+
+      .caret-mark::after {
+        content: '';
+        position: absolute;
+        left: -4px;
+        bottom: -4px;
+        width: 7px;
+        height: 7px;
+        border-left: 1.5px solid var(--vermilion);
+        border-bottom: 1.5px solid var(--vermilion);
+        transform: rotate(-45deg);
+      }
+
+      /* Moving punctuation sort slug (travels from rack slot to clause baseline) */
+      .punct-slug {
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 38px;
+        height: 38px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font: 600 34px / 1 var(--serif);
+        color: var(--vermilion);
+        background: rgba(255, 104, 56, 0.14);
+        border: 1px solid rgba(255, 104, 56, 0.55);
+        border-radius: 3px;
+        box-shadow: 0 12px 26px rgba(0, 0, 0, 0.42);
+        pointer-events: none;
+        z-index: 8;
+        transform-origin: center center;
+        will-change: transform;
+      }
+
+      /* Bottom rhythmic breath waveform */
+      .cadence-panel {
+        position: relative;
+        padding: 12px 20px 10px;
+        border-top: 1px solid var(--rule);
+        border-bottom: 1px solid var(--rule);
+        background: rgba(20, 27, 38, 0.5);
+      }
+
+      .cadence-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 6px;
+        font: 500 9.5px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+
+      .cadence-head strong {
+        color: var(--breath);
+        font-weight: 600;
+      }
+
+      .cadence-svg {
+        width: 100%;
+        height: 64px;
+        display: block;
+        overflow: visible;
+      }
+
+      .footer-bar {
+        display: grid;
+        grid-template-columns: auto 1fr auto;
+        align-items: center;
+        gap: 24px;
+        padding-top: 10px;
+        font: 500 10.5px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+
+      .progress-rail {
+        height: 2px;
+        background: rgba(242, 237, 227, 0.14);
+        overflow: hidden;
+      }
+
+      .progress-fill {
+        height: 100%;
+        width: 100%;
+        background: var(--vermilion);
+        transform-origin: left center;
+        transform: scaleX(0);
+      }
+
+      .steps {
+        display: flex;
+        gap: 14px;
+      }
+      .steps span.is-on {
+        color: var(--chalk);
+        font-weight: 600;
+      }
+
+      .sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
+
+      @media (max-width: 900px) {
+        .stage {
+          padding: 16px 20px;
+        }
+        .word {
+          font-size: 20px;
+        }
+        .rack {
+          padding: 8px 10px 0;
+          height: 62px;
+        }
+        .slot-well {
+          width: 28px;
+          height: 28px;
+        }
+        .punct-slug {
+          width: 28px;
+          height: 28px;
+          font-size: 22px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="scroll-track">
+      <main class="stage" aria-label="Punctuation marks descending into a run-on paragraph">
+        <div class="sheet">
+          <header class="topbar">
+            <span>Compositor&rsquo;s Proof &middot; Folio 09</span>
+            <span class="center">Clause &amp; Breath</span>
+            <span class="status">
+              <span class="status-dot" id="statusDot"></span>
+              <span id="statusLabel">0 / 6 Marks &middot; Run-On</span>
+            </span>
+          </header>
+
+          <div class="rack" id="rack" aria-hidden="true">
+            <span class="rack-label">Margin Sort Rack &middot; Lead Punctuation</span>
+            <div class="slot"><div class="slot-well" data-slot="0"></div><span class="slot-meta">01 Comma</span></div>
+            <div class="slot"><div class="slot-well" data-slot="1"></div><span class="slot-meta">02 Semicolon</span></div>
+            <div class="slot"><div class="slot-well" data-slot="2"></div><span class="slot-meta">03 Full Stop</span></div>
+            <div class="slot"><div class="slot-well" data-slot="3"></div><span class="slot-meta">04 Comma</span></div>
+            <div class="slot"><div class="slot-well" data-slot="4"></div><span class="slot-meta">05 Semicolon</span></div>
+            <div class="slot"><div class="slot-well" data-slot="5"></div><span class="slot-meta">06 Full Stop</span></div>
+          </div>
+
+          <section class="typeset-arena">
+            <div class="text-box" id="textBox">
+              <p class="sr-only">
+                Morning arrives across the wet harbor, the ferry answers from the mist; no
+                lantern stays lit past seven. We fold the salt charts into our coats, cold wind
+                crosses the outer quay; the brass bell strikes once.
+              </p>
+              <div class="words-layer" id="wordsLayer" aria-hidden="true"></div>
+            </div>
+          </section>
+
+          <div class="cadence-panel" aria-hidden="true">
+            <div class="cadence-head">
+              <span>Breath Cadence &amp; Pause Intervals</span>
+              <strong id="cadenceSummary">Continuous run-on &middot; No rests</strong>
+            </div>
+            <svg class="cadence-svg" id="cadenceSvg" viewBox="0 0 1020 64" preserveAspectRatio="none">
+              <line x1="0" y1="12" x2="1020" y2="12" stroke="rgba(242,237,227,0.12)" stroke-width="1" stroke-dasharray="3 4" />
+              <path id="breathPath" fill="none" stroke="#74a9d8" stroke-width="2" stroke-linecap="round" d="M 0 12 L 1020 12" />
+              <g id="breathDots"></g>
+            </svg>
+          </div>
+
+          <footer class="footer-bar">
+            <span>Scroll to seat punctuation</span>
+            <div class="progress-rail"><div class="progress-fill" id="progressFill"></div></div>
+            <div class="steps">
+              <span id="step0" class="is-on">01 Slab</span>
+              <span id="step1">02 Mid-Seat</span>
+              <span id="step2">03 Calm</span>
+            </div>
+          </footer>
+        </div>
+
+        <!-- Viewport-space overlay for descent trails, carets, and traveling lead sorts -->
+        <svg class="trails-svg" id="trailsSvg" aria-hidden="true"></svg>
+        <div id="slugLayer" aria-hidden="true"></div>
+      </main>
+    </div>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

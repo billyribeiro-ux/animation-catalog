@@ -1,0 +1,730 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Formatting Marks Reveal</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --desk: #1c1b18;
+        --sheet: #f7f2e7;
+        --sheet-edge: #e4dac5;
+        --prose: #1b1916;
+        --muted: #6c6458;
+        --mark-blue: #1456bd;
+        --mark-blue-soft: rgba(20, 86, 189, 0.14);
+        --mark-box: rgba(20, 86, 189, 0.56);
+        --mark-red: #cf3417;
+        --mark-amber: #b8680a;
+      }
+
+      html,
+      body {
+        background: var(--desk);
+        color: var(--prose);
+        font-family: var(--sans);
+        overflow-x: hidden;
+      }
+
+      .scroll-track {
+        height: 450vh;
+        position: relative;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: clamp(14px, 2.5vw, 34px);
+        background:
+          radial-gradient(ellipse 110% 90% at 50% 42%, #292622 0%, #161513 100%);
+      }
+
+      /* Open editorial book spread */
+      .spread {
+        position: relative;
+        width: min(1160px, 100%);
+        height: min(640px, 100%);
+        background: var(--sheet);
+        color: var(--prose);
+        border-radius: 3px;
+        box-shadow:
+          0 30px 70px rgba(0, 0, 0, 0.52),
+          0 2px 6px rgba(0, 0, 0, 0.35),
+          inset 0 0 0 1px rgba(27, 25, 22, 0.08);
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        overflow: hidden;
+      }
+
+      /* Subtle paper texture & center gutter crease */
+      .spread::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background:
+          linear-gradient(
+            90deg,
+            transparent 47.4%,
+            rgba(27, 25, 22, 0.055) 49.4%,
+            rgba(27, 25, 22, 0.14) 50%,
+            rgba(27, 25, 22, 0.055) 50.6%,
+            transparent 52.6%
+          );
+        z-index: 2;
+      }
+
+      /* Baseline drafting grid (exposed by sweep) */
+      .baseline-grid {
+        position: absolute;
+        inset: 52px 42px 44px;
+        pointer-events: none;
+        z-index: 1;
+        opacity: 0;
+        background-image:
+          linear-gradient(
+            to bottom,
+            rgba(20, 86, 189, 0.14) 1px,
+            transparent 1px
+          ),
+          linear-gradient(
+            90deg,
+            transparent calc(50% - 26px),
+            rgba(20, 86, 189, 0.22) calc(50% - 26px),
+            rgba(20, 86, 189, 0.22) calc(50% - 25px),
+            transparent calc(50% - 25px),
+            transparent calc(50% + 25px),
+            rgba(20, 86, 189, 0.22) calc(50% + 25px),
+            rgba(20, 86, 189, 0.22) calc(50% + 26px),
+            transparent calc(50% + 26px)
+          );
+        background-size: 100% 24px, 100% 100%;
+      }
+
+      .page {
+        position: relative;
+        z-index: 3;
+        display: flex;
+        flex-direction: column;
+        padding: 28px 46px 26px;
+        min-width: 0;
+      }
+
+      .page-left {
+        padding-right: 48px;
+      }
+
+      .page-right {
+        padding-left: 48px;
+      }
+
+      .folio-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding-bottom: 10px;
+        margin-bottom: 18px;
+        border-bottom: 1px solid rgba(27, 25, 22, 0.16);
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+
+      .folio-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .folio-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--mark-blue);
+        opacity: 0;
+        transition: opacity 0.15s linear;
+      }
+
+      .kicker {
+        font-family: var(--sans);
+        font-size: 10.5px;
+        font-weight: 700;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #9f361a;
+        margin: 0 0 24px;
+      }
+
+      /* Annotatable block wrappers */
+      .doc-block {
+        position: relative;
+        margin-bottom: 26px;
+      }
+
+      .doc-block:last-child {
+        margin-bottom: 0;
+      }
+
+      .doc-title {
+        font-family: var(--serif);
+        font-size: clamp(26px, 2.9vw, 39px);
+        font-weight: 600;
+        line-height: 1.07;
+        letter-spacing: -0.02em;
+        margin: 0;
+        color: var(--prose);
+      }
+
+      .doc-deck {
+        font-family: var(--sans);
+        font-size: 14px;
+        line-height: 1.48;
+        color: #46413a;
+        margin: 0;
+        font-weight: 400;
+      }
+
+      .doc-p {
+        font-family: var(--serif);
+        font-size: 13.8px;
+        line-height: 1.56;
+        margin: 0;
+        color: var(--prose);
+        text-align: left;
+      }
+
+      .doc-quote {
+        font-family: var(--serif);
+        font-size: 16.8px;
+        line-height: 1.42;
+        margin: 0;
+        padding: 11px 16px 11px 18px;
+        border-left: 2.5px solid #2b2722;
+        color: #24211c;
+        background: rgba(27, 25, 22, 0.024);
+      }
+
+      .doc-tabline {
+        font-family: var(--sans);
+        font-size: 12px;
+        line-height: 1.72;
+        color: #2d2a25;
+        margin: 0;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .tab-key {
+        display: inline-block;
+        width: 108px;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        font-size: 10px;
+        color: var(--muted);
+      }
+
+      .tab-val {
+        display: inline-block;
+        width: 128px;
+        font-family: var(--serif);
+        font-size: 12.8px;
+        color: var(--prose);
+      }
+
+      .tab-num {
+        font-family: var(--sans);
+        font-weight: 500;
+        font-size: 11.5px;
+        color: #3a362f;
+      }
+
+      /* Paragraph skeleton box overlay */
+      .box-frame {
+        position: absolute;
+        inset: -5px -9px;
+        border: 1px solid var(--mark-box);
+        background: rgba(20, 86, 189, 0.032);
+        pointer-events: none;
+        opacity: 0;
+        z-index: 0;
+      }
+
+      .box-frame::before,
+      .box-frame::after {
+        content: '';
+        position: absolute;
+        width: 7px;
+        height: 7px;
+        border-color: var(--mark-blue);
+        border-style: solid;
+      }
+
+      .box-frame::before {
+        top: -1px;
+        left: -1px;
+        border-width: 1.5px 0 0 1.5px;
+      }
+
+      .box-frame::after {
+        bottom: -1px;
+        right: -1px;
+        border-width: 0 1.5px 1.5px 0;
+      }
+
+      .box-tag {
+        position: absolute;
+        top: -14px;
+        left: 0;
+        font-family: var(--sans);
+        font-size: 8px;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: #ffffff;
+        background: var(--mark-blue);
+        padding: 1.5px 5px;
+        border-radius: 1.5px;
+        line-height: 1.2;
+        white-space: nowrap;
+      }
+
+      .doc-content {
+        position: relative;
+        z-index: 1;
+      }
+
+      /* Invisible glyph markers sitting inside exact layout positions */
+      .mk {
+        position: relative;
+        display: inline;
+      }
+
+      .mk-glyph {
+        position: absolute;
+        pointer-events: none;
+        user-select: none;
+        opacity: 0;
+        font-family: var(--sans);
+        font-style: normal;
+        font-weight: 700;
+        line-height: 1;
+        z-index: 4;
+        transform-origin: center;
+      }
+
+      .mk-sp {
+        display: inline;
+        position: relative;
+        width: 0;
+      }
+
+      .mk-sp .mk-glyph {
+        left: -0.135em;
+        top: 50%;
+        transform: translate(-50%, -50%);
+        color: var(--mark-blue);
+        font-size: 0.72em;
+      }
+
+      .mk-tab {
+        display: inline-block;
+        width: 24px;
+        height: 1em;
+        vertical-align: middle;
+        position: relative;
+      }
+
+      .mk-tab .mk-glyph {
+        left: 50%;
+        top: 52%;
+        transform: translate(-50%, -50%);
+        color: var(--mark-amber);
+        font-size: 13px;
+        font-weight: 700;
+      }
+
+      .mk-tab-inline {
+        display: inline-block;
+        width: 18px;
+        height: 1em;
+        vertical-align: baseline;
+        position: relative;
+      }
+
+      .mk-tab-inline .mk-glyph {
+        left: 50%;
+        top: 52%;
+        transform: translate(-50%, -50%);
+        color: var(--mark-amber);
+        font-size: 11px;
+      }
+
+      .mk-ret {
+        display: inline-block;
+        width: 0;
+        height: 0;
+        position: relative;
+      }
+
+      .mk-ret .mk-glyph {
+        left: 3px;
+        bottom: -1px;
+        color: var(--mark-blue);
+        font-size: 0.82em;
+      }
+
+      .mk-pilcrow {
+        display: inline-block;
+        width: 0;
+        height: 0;
+        position: relative;
+      }
+
+      .mk-pilcrow .mk-glyph {
+        left: 5px;
+        bottom: -2px;
+        color: var(--mark-red);
+        font-size: 0.96em;
+        font-weight: 700;
+      }
+
+      /* Title pilcrow sized nicely */
+      .doc-title .mk-pilcrow .mk-glyph {
+        left: 8px;
+        bottom: 2px;
+        font-size: 0.62em;
+      }
+
+      .doc-title .mk-sp .mk-glyph {
+        font-size: 0.48em;
+      }
+
+      /* Footer proof strip */
+      .proof-footer {
+        margin-top: auto;
+        padding-top: 12px;
+        border-top: 1px solid rgba(27, 25, 22, 0.14);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 0.11em;
+        text-transform: uppercase;
+        color: var(--muted);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .proof-legend {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        opacity: 0;
+      }
+
+      .legend-item {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+      }
+
+      .lg-blue { color: var(--mark-blue); }
+      .lg-red { color: var(--mark-red); }
+      .lg-amber { color: var(--mark-amber); }
+
+      /* Luminous sweep beam */
+      .sweep-beam {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        width: 2px;
+        z-index: 12;
+        pointer-events: none;
+        opacity: 0;
+        background: var(--mark-blue);
+        box-shadow:
+          0 0 0 1px rgba(255, 255, 255, 0.65),
+          0 0 24px rgba(20, 86, 189, 0.55),
+          -28px 0 42px -6px rgba(20, 86, 189, 0.18);
+        will-change: transform, opacity;
+      }
+
+      .sweep-trail {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        right: 1px;
+        width: 72px;
+        background: linear-gradient(
+          90deg,
+          rgba(20, 86, 189, 0) 0%,
+          rgba(20, 86, 189, 0.085) 100%
+        );
+        pointer-events: none;
+      }
+
+      .sweep-pill {
+        position: absolute;
+        top: 7px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: var(--mark-blue);
+        color: #ffffff;
+        font-family: var(--sans);
+        font-size: 8.5px;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        padding: 2.5px 7px;
+        border-radius: 2px;
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+      }
+
+      /* Margin dimension rules shown in draft view */
+      .dim-rail {
+        position: absolute;
+        left: 12px;
+        top: 56px;
+        bottom: 52px;
+        width: 18px;
+        pointer-events: none;
+        z-index: 6;
+        opacity: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 8.5px;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        color: var(--mark-blue);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .dim-line {
+        flex: 1;
+        width: 1px;
+        background: rgba(20, 86, 189, 0.35);
+        margin: 6px 0;
+      }
+
+      .dim-rot {
+        writing-mode: vertical-rl;
+        transform: rotate(180deg);
+      }
+
+      /* Clean top-left section badge on desk outside spread? Keep clean on narrow screens */
+      .desk-status {
+        position: fixed;
+        bottom: 12px;
+        left: 50%;
+        transform: translateX(-50%);
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: rgba(244, 241, 234, 0.72);
+        pointer-events: none;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+
+      .desk-bar {
+        width: 96px;
+        height: 2px;
+        background: rgba(244, 241, 234, 0.18);
+        position: relative;
+        overflow: hidden;
+      }
+
+      .desk-bar-fill {
+        position: absolute;
+        inset: 0;
+        background: #5b9bff;
+        transform-origin: left center;
+        transform: scaleX(0);
+      }
+
+      /* Small card viewport fallback */
+      @media (max-width: 720px) {
+        .spread {
+          grid-template-columns: 1fr;
+          height: 100%;
+        }
+        .spread::before {
+          display: none;
+        }
+        .page-right {
+          display: none;
+        }
+        .page-left {
+          padding: 18px 20px;
+        }
+        .doc-title {
+          font-size: 22px;
+        }
+        .doc-p,
+        .doc-deck {
+          font-size: 11px;
+        }
+        .desk-status,
+        .dim-rail {
+          display: none;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .sweep-beam {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="scroll-track" aria-hidden="true"></div>
+
+    <main class="stage">
+      <article class="spread" id="spread" aria-label="Editorial spread with typesetting marks">
+        <div class="baseline-grid" id="baselineGrid"></div>
+
+        <div class="dim-rail" id="dimRail" aria-hidden="true">
+          <span>0</span>
+          <div class="dim-line"></div>
+          <span class="dim-rot">528 PX · 22 × 24</span>
+          <div class="dim-line"></div>
+          <span>528</span>
+        </div>
+
+        <!-- LEFT PAGE -->
+        <section class="page page-left">
+          <header class="folio-bar">
+            <span>Monograph IV &mdash; Type &amp; Grid</span>
+            <span class="folio-badge">
+              <span class="folio-dot" id="statusDot"></span>
+              <span id="viewMode">Clean Spread</span>
+            </span>
+          </header>
+
+          <p class="kicker">Chapter VII &middot; Composition</p>
+
+          <div class="doc-block" data-tag="H1 · 41/44">
+            <div class="box-frame"><span class="box-tag">H1 &middot; 41/44</span></div>
+            <h1 class="doc-title doc-content" data-source="The Architecture&#10;of Empty Space" data-end="pilcrow"></h1>
+          </div>
+
+          <div class="doc-block" data-tag="LEAD · 14.5/22">
+            <div class="box-frame"><span class="box-tag">LEAD &middot; 14.5/22</span></div>
+            <p class="doc-deck doc-content" data-source="Every printed page rests on an invisible scaffold of spaces, breaks, and measure rules." data-end="pilcrow"></p>
+          </div>
+
+          <div class="doc-block" data-tag="P-01 · INDENT 24">
+            <div class="box-frame"><span class="box-tag">P-01 &middot; 24PX TAB</span></div>
+            <p class="doc-p doc-content" data-indent="tab" data-source="Readers perceive only the calm surface of ink on cream rag stock. Yet beneath every serene column lies a precise lattice of word spaces, soft returns, and paragraph endings holding the cadence intact." data-end="pilcrow"></p>
+          </div>
+
+          <div class="doc-block" data-tag="P-02 · INDENT 24">
+            <div class="box-frame"><span class="box-tag">P-02 &middot; 24PX TAB</span></div>
+            <p class="doc-p doc-content" data-indent="tab" data-source="When a compositor reveals hidden characters, prose transforms into engineering. An uneven word space betrays a hurried line; a stray tab knocks an entire column off axis." data-end="pilcrow"></p>
+          </div>
+
+          <footer class="proof-footer">
+            <span>018</span>
+            <span class="proof-legend" id="legendLeft">
+              <span class="legend-item lg-red">&para; Break</span>
+              <span class="legend-item lg-blue">&middot; Space</span>
+              <span class="legend-item lg-amber">&rarr; Tab</span>
+            </span>
+          </footer>
+        </section>
+
+        <!-- RIGHT PAGE -->
+        <section class="page page-right">
+          <header class="folio-bar">
+            <span>Invisible Scaffolding</span>
+            <span id="markCount">0 Marks</span>
+          </header>
+
+          <div class="doc-block" data-tag="QUOTE · RULE 2.5">
+            <div class="box-frame"><span class="box-tag">QUOTE &middot; 17.5/25.5</span></div>
+            <blockquote class="doc-quote doc-content" data-source="Typography is the craft of giving human thought a quiet, enduring architecture." data-end="pilcrow"></blockquote>
+          </div>
+
+          <div class="doc-block" data-tag="P-03 · INDENT 24">
+            <div class="box-frame"><span class="box-tag">P-03 &middot; 24PX TAB</span></div>
+            <p class="doc-p doc-content" data-indent="tab" data-source="Good editorial tooling keeps these signs silent while reading, yet summons them instantly on demand. Switching between clean proof and draft view lets editors weigh both rhythm and structure." data-end="pilcrow"></p>
+          </div>
+
+          <div class="doc-block" data-tag="P-04 · SOFT RETURN">
+            <div class="box-frame"><span class="box-tag">P-04 &middot; RETURN</span></div>
+            <p class="doc-p doc-content" data-indent="tab" data-source="Notice the soft break after a verse line:&#10;spacing holds tight inside a single box,&#10;never splitting the measure in two." data-end="pilcrow"></p>
+          </div>
+
+          <div class="doc-block" data-tag="TABLE · TAB STOPS">
+            <div class="box-frame"><span class="box-tag">SPEC &middot; TAB STOPS</span></div>
+            <div class="doc-content" id="specTable"></div>
+          </div>
+
+          <footer class="proof-footer">
+            <span class="proof-legend" id="legendRight">
+              <span class="legend-item lg-blue">&crarr; Line</span>
+              <span class="legend-item lg-blue">&#x25a1; Box</span>
+            </span>
+            <span>019</span>
+          </footer>
+        </section>
+
+        <!-- Drafting sweep rule -->
+        <div class="sweep-beam" id="sweepBeam" aria-hidden="true">
+          <div class="sweep-trail"></div>
+          <div class="sweep-pill" id="sweepPill">SCAN 0%</div>
+        </div>
+      </article>
+    </main>
+
+    <div class="desk-status" aria-hidden="true">
+      <span id="phaseLabel">CLEAN SPREAD</span>
+      <div class="desk-bar"><div class="desk-bar-fill" id="deskBarFill"></div></div>
+      <span id="progressReadout">00%</span>
+    </div>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

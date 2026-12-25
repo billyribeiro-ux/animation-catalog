@@ -1,0 +1,410 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Ocular Fixation &amp; Heatmap</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --bg: #f6f2ea;
+        --ink: #17181c;
+        --muted: #66635b;
+        --rule: rgba(23, 24, 28, 0.14);
+        --saccade: #1a4d8f;
+        --regress: #cf3d1e;
+      }
+
+      body {
+        background: var(--bg);
+        color: var(--ink);
+        overflow-x: hidden;
+      }
+
+      .scroll-track {
+        height: 450vh;
+        position: relative;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        grid-template-rows: auto 1fr auto;
+        padding: 32px 52px 28px;
+        background:
+          linear-gradient(to right, rgba(23, 24, 28, 0.025) 1px, transparent 1px),
+          linear-gradient(to bottom, rgba(23, 24, 28, 0.025) 1px, transparent 1px),
+          var(--bg);
+        background-size: 64px 64px;
+      }
+
+      .masthead {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        padding-bottom: 14px;
+        border-bottom: 1px solid var(--rule);
+        font-family: var(--sans);
+        font-size: 11px;
+        font-weight: 500;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+
+      .masthead strong {
+        color: var(--ink);
+        font-weight: 600;
+      }
+
+      .telemetry {
+        display: flex;
+        gap: 24px;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .telemetry b {
+        color: var(--ink);
+        font-weight: 600;
+      }
+
+      .telemetry .regress-count {
+        color: var(--regress);
+      }
+
+      .workspace {
+        position: relative;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 210px;
+        gap: 52px;
+        align-items: center;
+        min-height: 0;
+      }
+
+      .page-wrap {
+        position: relative;
+        padding: 46px 40px 42px;
+      }
+
+      .fiducial {
+        position: absolute;
+        width: 14px;
+        height: 14px;
+        pointer-events: none;
+        border-color: rgba(23, 24, 28, 0.28);
+        border-style: solid;
+        border-width: 0;
+      }
+      .fiducial.tl { top: 8px; left: 8px; border-top-width: 1.5px; border-left-width: 1.5px; }
+      .fiducial.tr { top: 8px; right: 8px; border-top-width: 1.5px; border-right-width: 1.5px; }
+      .fiducial.bl { bottom: 8px; left: 8px; border-bottom-width: 1.5px; border-left-width: 1.5px; }
+      .fiducial.br { bottom: 8px; right: 8px; border-bottom-width: 1.5px; border-right-width: 1.5px; }
+
+      .heat-canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        z-index: 1;
+        opacity: 0.78;
+      }
+
+      .scan-svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        z-index: 3;
+        overflow: visible;
+      }
+
+      .passage-kicker {
+        position: relative;
+        z-index: 2;
+        margin: 0 0 18px;
+        font-family: var(--sans);
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+
+      .passage {
+        position: relative;
+        z-index: 2;
+        margin: 0;
+        font-family: var(--serif);
+        font-size: clamp(24px, 2.55vw, 34px);
+        font-weight: 400;
+        line-height: 2.02;
+        letter-spacing: -0.01em;
+        color: var(--ink);
+        max-width: 28.5em;
+      }
+
+      .w {
+        display: inline;
+        position: relative;
+      }
+
+      .margin-rail {
+        display: flex;
+        flex-direction: column;
+        gap: 28px;
+        padding-left: 24px;
+        border-left: 1px solid var(--rule);
+      }
+
+      .rail-block h2 {
+        margin: 0 0 10px;
+        font-family: var(--sans);
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+
+      .phase-title {
+        margin: 0 0 6px;
+        font-family: var(--wide);
+        font-size: 19px;
+        font-weight: 650;
+        font-stretch: 102%;
+        letter-spacing: -0.02em;
+        color: var(--ink);
+      }
+
+      .phase-note {
+        margin: 0;
+        font-size: 12.5px;
+        line-height: 1.5;
+        color: var(--muted);
+      }
+
+      .ramp-bar {
+        height: 8px;
+        border-radius: 2px;
+        background: linear-gradient(
+          to right,
+          rgba(28, 100, 242, 0.45),
+          rgba(34, 197, 94, 0.72),
+          rgba(250, 204, 21, 0.88),
+          rgba(255, 90, 31, 0.94),
+          rgba(185, 28, 28, 0.98)
+        );
+      }
+
+      .ramp-labels {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 6px;
+        font-size: 10px;
+        font-variant-numeric: tabular-nums;
+        color: var(--muted);
+      }
+
+      .dwell-list {
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+      }
+
+      .dwell-row {
+        display: grid;
+        grid-template-columns: 74px 1fr 34px;
+        gap: 8px;
+        align-items: center;
+        font-size: 10.5px;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .dwell-word {
+        color: var(--ink);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        font-family: var(--serif);
+        font-size: 11.5px;
+      }
+
+      .dwell-track {
+        height: 4px;
+        background: rgba(23, 24, 28, 0.08);
+        border-radius: 2px;
+        overflow: hidden;
+      }
+
+      .dwell-fill {
+        height: 100%;
+        width: 0%;
+        border-radius: 2px;
+        background: var(--saccade);
+        transition: none;
+      }
+
+      .dwell-ms {
+        text-align: right;
+        color: var(--muted);
+      }
+
+      .legend {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        font-size: 11px;
+        color: var(--muted);
+      }
+
+      .legend-item {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+      }
+
+      .legend-swatch {
+        width: 18px;
+        height: 0;
+        flex-shrink: 0;
+      }
+      .legend-swatch.sacc { border-top: 1.5px solid var(--saccade); }
+      .legend-swatch.regr { border-top: 1.8px dashed var(--regress); }
+      .legend-dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        border: 1.5px solid var(--saccade);
+        background: rgba(26, 77, 143, 0.14);
+        margin: 0 4px;
+        flex-shrink: 0;
+      }
+
+      .footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding-top: 12px;
+        border-top: 1px solid var(--rule);
+        font-size: 11px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+
+      .progress-rail {
+        width: 240px;
+        height: 2px;
+        background: rgba(23, 24, 28, 0.12);
+        position: relative;
+      }
+
+      .progress-fill {
+        position: absolute;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        width: 0%;
+        background: var(--ink);
+      }
+    </style>
+  </head>
+  <body>
+    <main class="scroll-track" id="track">
+      <section class="stage" aria-label="Eye-tracking fixation and heatmap reading study">
+        <header class="masthead">
+          <div><strong>Ocular Reading Study</strong> &nbsp;·&nbsp; Saccade &amp; Dwell Map</div>
+          <div class="telemetry">
+            <span>Fixations <b id="stat-fix">00 / 26</b></span>
+            <span>Regressions <b class="regress-count" id="stat-reg">0 / 5</b></span>
+            <span>Total Dwell <b id="stat-ms">0.00 s</b></span>
+          </div>
+        </header>
+
+        <div class="workspace">
+          <div class="page-wrap" id="pageWrap">
+            <span class="fiducial tl"></span>
+            <span class="fiducial tr"></span>
+            <span class="fiducial bl"></span>
+            <span class="fiducial br"></span>
+
+            <canvas class="heat-canvas" id="heatCanvas"></canvas>
+
+            <p class="passage-kicker">Plate IV &nbsp;·&nbsp; Binocular Fixation Trace, 240 Hz</p>
+            <p class="passage" id="passage"></p>
+
+            <svg class="scan-svg" id="scanSvg" aria-hidden="true"></svg>
+          </div>
+
+          <aside class="margin-rail">
+            <div class="rail-block">
+              <h2>Reading State</h2>
+              <p class="phase-title" id="phaseTitle">Clean Page</p>
+              <p class="phase-note" id="phaseNote">Text calibrated between corner fiducials. Scroll to trace the gaze path.</p>
+            </div>
+
+            <div class="rail-block">
+              <h2>Dwell Density</h2>
+              <div class="ramp-bar"></div>
+              <div class="ramp-labels">
+                <span>120 ms</span>
+                <span>400 ms</span>
+                <span>720 ms+</span>
+              </div>
+            </div>
+
+            <div class="rail-block">
+              <h2>Peak Fixations</h2>
+              <div class="dwell-list" id="dwellList"></div>
+            </div>
+
+            <div class="rail-block">
+              <h2>Notation</h2>
+              <div class="legend">
+                <div class="legend-item"><span class="legend-dot"></span>Fixation (radius ∝ dwell)</div>
+                <div class="legend-item"><span class="legend-swatch sacc"></span>Forward saccade</div>
+                <div class="legend-item"><span class="legend-swatch regr"></span>Backward regression</div>
+              </div>
+            </div>
+          </aside>
+        </div>
+
+        <footer class="footer">
+          <span>Scroll to advance ocular trace</span>
+          <div class="progress-rail"><div class="progress-fill" id="progressFill"></div></div>
+          <span id="stat-pct">00%</span>
+        </footer>
+      </section>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

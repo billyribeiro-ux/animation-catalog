@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Moiré Interference</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --bg: #161a1f;
+        --ink: #eef2f6;
+        --muted: #939eab;
+        --rule: rgba(196, 208, 220, 0.18);
+        --cyan: #57d6e6;
+      }
+
+      html,
+      body {
+        background: var(--bg);
+        color: var(--ink);
+        overflow-x: hidden;
+      }
+
+      .scroll-track {
+        height: 440vh;
+        position: relative;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        background:
+          radial-gradient(ellipse 74% 68% at 62% 52%, #282f38 0%, #191d23 56%, #111419 100%);
+      }
+
+      .stage::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background-image:
+          linear-gradient(rgba(210, 220, 232, 0.03) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(210, 220, 232, 0.03) 1px, transparent 1px);
+        background-size: 48px 48px;
+      }
+
+      canvas#moire-canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+
+      .rail {
+        position: absolute;
+        top: 38px;
+        left: 44px;
+        bottom: 38px;
+        width: 300px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        pointer-events: none;
+        z-index: 4;
+      }
+
+      .kicker {
+        font-family: var(--sans);
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.19em;
+        text-transform: uppercase;
+        color: #b4c0cc;
+        margin-bottom: 10px;
+      }
+
+      h1 {
+        margin: 0;
+        font-family: var(--wide);
+        font-weight: 560;
+        font-stretch: 108%;
+        font-size: clamp(32px, 3.2vw, 44px);
+        line-height: 1.0;
+        letter-spacing: -0.025em;
+        color: var(--ink);
+      }
+
+      .lead {
+        margin: 14px 0 0;
+        font-size: 13.5px;
+        line-height: 1.54;
+        color: var(--muted);
+        max-width: 280px;
+      }
+
+      .metrics {
+        padding: 16px 18px;
+        border: 1px solid var(--rule);
+        background: rgba(18, 22, 27, 0.82);
+        backdrop-filter: blur(8px);
+      }
+
+      .stage-pill {
+        display: inline-block;
+        padding: 3px 8px;
+        margin-bottom: 12px;
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #14181d;
+        background: #d9e1e8;
+        transition: background-color 0.2s ease;
+      }
+
+      .stage-pill.active-beat {
+        background: linear-gradient(90deg, #56d7e6, #b794f6, #f48c9c);
+      }
+
+      .metric-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px 14px;
+      }
+
+      .metric-label {
+        font-size: 10px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #7d8895;
+        margin-bottom: 3px;
+      }
+
+      .metric-value {
+        font-size: 18px;
+        font-weight: 600;
+        letter-spacing: -0.015em;
+        color: var(--ink);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .spectrum-bar {
+        margin-top: 14px;
+        height: 4px;
+        background: rgba(255, 255, 255, 0.12);
+        overflow: hidden;
+        position: relative;
+      }
+
+      .spectrum-fill {
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 0%;
+        background: linear-gradient(90deg, #62d8e8, #7b88f5, #eb78a8, #f2be68);
+      }
+
+      .note {
+        margin-top: 12px;
+        font-size: 11px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: #8f9ba8;
+      }
+
+      .step-list {
+        margin-top: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+      }
+
+      .step-item {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 11px;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: #6b7683;
+      }
+
+      .step-item .dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        border: 1px solid #6b7683;
+        background: transparent;
+      }
+
+      .step-item.active {
+        color: var(--ink);
+      }
+
+      .step-item.active .dot {
+        background: #e4ebf2;
+        border-color: #e4ebf2;
+      }
+
+      @media (max-width: 820px) {
+        .rail {
+          top: 18px;
+          left: 18px;
+          right: 18px;
+          bottom: auto;
+          width: auto;
+        }
+        .lead,
+        .metrics,
+        .step-list {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="scroll-track" id="track">
+      <section class="stage" aria-label="Moiré interference prepress plate">
+        <canvas id="moire-canvas"></canvas>
+
+        <aside class="rail">
+          <div>
+            <div class="kicker">Prepress Optics · 150 LPI</div>
+            <h1>Moiré<br />Interference</h1>
+            <p class="lead">
+              Scaling a fine grey weave and halftone screen below pixel pitch
+              triggers iridescent beat rings. Zooming back locks the lattice and
+              clears the rainbow fringe.
+            </p>
+            <div class="step-list" id="step-list">
+              <div class="step-item active" data-step="0">
+                <span class="dot"></span>01 · Clean Weave
+              </div>
+              <div class="step-item" data-step="1">
+                <span class="dot"></span>02 · Crawling Beat Rings
+              </div>
+              <div class="step-item" data-step="2">
+                <span class="dot"></span>03 · Resolved Print
+              </div>
+            </div>
+          </div>
+
+          <div class="metrics">
+            <span class="stage-pill" id="stage-pill">Clean Weave</span>
+            <div class="metric-grid">
+              <div>
+                <div class="metric-label">Print Scale</div>
+                <div class="metric-value" id="scale-val">1.00×</div>
+              </div>
+              <div>
+                <div class="metric-label">Beat Amp.</div>
+                <div class="metric-value" id="beat-val">0%</div>
+              </div>
+            </div>
+            <div class="spectrum-bar">
+              <div class="spectrum-fill" id="spectrum-fill"></div>
+            </div>
+            <div class="note" id="note-val">Lattice phase locked · Zero alias</div>
+          </div>
+        </aside>
+      </section>
+    </div>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,387 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Space Migration — Orthographic Oronyms</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --bg: #0e0e11;
+        --panel: #15151a;
+        --bone: #f2ede3;
+        --muted: #8a867c;
+        --rule: rgba(242, 237, 227, 0.12);
+        --vermilion: #ff5a1f;
+        --teal: #5eead4;
+      }
+
+      body {
+        background: var(--bg);
+        color: var(--bone);
+        overflow-x: hidden;
+      }
+
+      .scroll-track {
+        height: 450vh;
+        position: relative;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        grid-template-rows: auto 1fr auto;
+        padding: 30px 56px 26px;
+        background:
+          radial-gradient(ellipse 80% 60% at 58% 50%, rgba(255, 90, 31, 0.045), transparent 70%),
+          var(--bg);
+      }
+
+      .masthead {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        padding-bottom: 14px;
+        border-bottom: 1px solid var(--rule);
+        font-family: var(--sans);
+        font-size: 11px;
+        font-weight: 500;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+
+      .masthead strong {
+        color: var(--bone);
+        font-weight: 600;
+      }
+
+      .telemetry {
+        display: flex;
+        gap: 26px;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .telemetry b {
+        color: var(--bone);
+        font-weight: 600;
+      }
+
+      .telemetry .locked {
+        color: var(--teal);
+      }
+
+      .telemetry .active-shift {
+        color: var(--vermilion);
+      }
+
+      .specimens {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 22px;
+        min-height: 0;
+      }
+
+      .row {
+        display: grid;
+        grid-template-columns: 230px minmax(0, 1fr) 170px;
+        align-items: center;
+        gap: 28px;
+        padding: 18px 0;
+        border-bottom: 1px solid rgba(242, 237, 227, 0.07);
+      }
+
+      .row:last-child {
+        border-bottom: 0;
+      }
+
+      .row-meta {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+      }
+
+      .row-num {
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 0.16em;
+        color: var(--muted);
+        text-transform: uppercase;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .row-gloss {
+        font-family: var(--serif);
+        font-size: 16px;
+        color: var(--bone);
+        line-height: 1.3;
+        min-height: 22px;
+      }
+
+      .row-reading {
+        font-family: var(--sans);
+        font-size: 10.5px;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--muted);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .rail-box {
+        position: relative;
+        height: 86px;
+        display: flex;
+        align-items: center;
+      }
+
+      .line-inner {
+        position: relative;
+        height: 66px;
+      }
+
+      .plate {
+        position: absolute;
+        top: 2px;
+        bottom: 2px;
+        border-radius: 3px;
+        background: rgba(242, 237, 227, 0.075);
+        border-top: 2px solid rgba(242, 237, 227, 0.42);
+        border-bottom: 2px solid rgba(242, 237, 227, 0.42);
+        pointer-events: none;
+        will-change: left, width;
+      }
+
+      .plate-left {
+        border-left: 1px solid rgba(242, 237, 227, 0.28);
+        border-right: 1px solid rgba(242, 237, 227, 0.28);
+      }
+
+      .plate-right {
+        border-left: 1px solid rgba(242, 237, 227, 0.28);
+        border-right: 1px solid rgba(242, 237, 227, 0.28);
+      }
+
+      .guide-tick {
+        position: absolute;
+        top: -10px;
+        bottom: -10px;
+        width: 1px;
+        border-left: 1px dashed rgba(242, 237, 227, 0.18);
+        pointer-events: none;
+      }
+
+      .travel-track {
+        position: absolute;
+        top: -13px;
+        height: 2px;
+        background: rgba(255, 90, 31, 0.45);
+        pointer-events: none;
+      }
+
+      .caliper {
+        position: absolute;
+        top: -14px;
+        bottom: -14px;
+        width: 16px;
+        transform: translateX(-50%);
+        pointer-events: none;
+        z-index: 2;
+      }
+
+      .caliper-shaft {
+        position: absolute;
+        left: 50%;
+        top: 0;
+        bottom: 0;
+        width: 2px;
+        transform: translateX(-50%);
+        background: var(--vermilion);
+        box-shadow: 0 0 18px rgba(255, 90, 31, 0.55);
+      }
+
+      .caliper-cap {
+        position: absolute;
+        left: 50%;
+        width: 14px;
+        height: 5px;
+        transform: translateX(-50%);
+        border: 1.5px solid var(--vermilion);
+        background: var(--bg);
+      }
+      .caliper-cap.top { top: -2px; border-bottom: 0; }
+      .caliper-cap.bot { bottom: -2px; border-top: 0; }
+
+      .caliper-glow {
+        position: absolute;
+        left: 50%;
+        top: 12px;
+        bottom: 12px;
+        width: 24px;
+        transform: translateX(-50%);
+        background: linear-gradient(
+          to right,
+          transparent,
+          rgba(255, 90, 31, 0.18),
+          transparent
+        );
+      }
+
+      .letters-layer {
+        position: relative;
+        height: 66px;
+        z-index: 3;
+      }
+
+      .glyph {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-family: var(--wide);
+        font-size: clamp(32px, 3.6vw, 48px);
+        font-weight: 700;
+        font-stretch: 108%;
+        letter-spacing: 0;
+        color: var(--bone);
+        user-select: none;
+        line-height: 1;
+      }
+
+      .col-tick {
+        position: absolute;
+        bottom: -8px;
+        width: 1px;
+        height: 4px;
+        background: rgba(242, 237, 227, 0.16);
+        transform: translateX(-50%);
+        pointer-events: none;
+      }
+
+      .row-right {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 6px;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .delta-badge {
+        font-family: var(--sans);
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--bone);
+        padding: 4px 9px;
+        border: 1px solid rgba(242, 237, 227, 0.22);
+        border-radius: 2px;
+      }
+
+      .slot-readout {
+        font-size: 11px;
+        color: var(--muted);
+        letter-spacing: 0.06em;
+      }
+
+      .footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding-top: 12px;
+        border-top: 1px solid var(--rule);
+        font-size: 11px;
+        letter-spacing: 0.06em;
+        color: var(--muted);
+      }
+
+      .footer .epigraph {
+        font-family: var(--serif);
+        font-size: 12.5px;
+        letter-spacing: 0;
+        color: rgba(242, 237, 227, 0.62);
+      }
+
+      .progress-wrap {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        font-variant-numeric: tabular-nums;
+        text-transform: uppercase;
+        letter-spacing: 0.12em;
+        font-size: 10.5px;
+      }
+
+      .progress-rail {
+        width: 180px;
+        height: 2px;
+        background: rgba(242, 237, 227, 0.14);
+        position: relative;
+      }
+
+      .progress-fill {
+        position: absolute;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        width: 0%;
+        background: var(--vermilion);
+      }
+    </style>
+  </head>
+  <body>
+    <main class="scroll-track" id="track">
+      <section class="stage" aria-label="Space migration between fixed letters">
+        <header class="masthead">
+          <div><strong>Orthographic Rebracketing</strong> &nbsp;·&nbsp; Only the Space Moves</div>
+          <div class="telemetry">
+            <span>Letters <b class="locked">ΔX = 0.0 px</b></span>
+            <span>Gap Travel <b class="active-shift" id="stat-phase">0.00</b></span>
+            <span>State <b id="stat-state">Reading I</b></span>
+          </div>
+        </header>
+
+        <div class="specimens" id="specimens"></div>
+
+        <footer class="footer">
+          <span class="epigraph">Every glyph stays pinned to its column; cf. phonetic oronyms “ice cream / I scream” &amp; “night rate / nitrate.”</span>
+          <div class="progress-wrap">
+            <span>Boundary Shift</span>
+            <div class="progress-rail"><div class="progress-fill" id="progressFill"></div></div>
+            <span id="stat-pct">00%</span>
+          </div>
+        </footer>
+      </section>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

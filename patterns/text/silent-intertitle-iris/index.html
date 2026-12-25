@@ -1,0 +1,487 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Silent Intertitle Iris</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --reel-bg: #0b0908;
+        --reel-ink: #f3ead8;
+        --reel-amber: #e2bd78;
+        --reel-dim: rgba(243, 234, 216, 0.56);
+        --reel-rule: rgba(243, 234, 216, 0.16);
+      }
+
+      html,
+      body {
+        background: var(--reel-bg);
+        color: var(--reel-ink);
+        overflow-x: hidden;
+      }
+
+      .scroll-track {
+        height: 460vh;
+        position: relative;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        background:
+          radial-gradient(circle at 50% 48%, rgba(44, 34, 22, 0.52) 0%, rgba(11, 9, 8, 0.96) 72%, #070504 100%);
+        overflow: hidden;
+        padding: clamp(20px, 4vw, 44px);
+      }
+
+      /* Subtle sprocket rails framing the silent projection room */
+      .sprocket {
+        position: fixed;
+        top: 0;
+        bottom: 0;
+        width: clamp(20px, 3vw, 34px);
+        pointer-events: none;
+        opacity: 0.28;
+        background-image: repeating-linear-gradient(
+          to bottom,
+          transparent 0px,
+          transparent 14px,
+          rgba(232, 219, 194, 0.26) 14px,
+          rgba(232, 219, 194, 0.26) 36px,
+          transparent 36px,
+          transparent 54px
+        );
+        background-size: 10px 54px;
+        background-position: center 0;
+        background-repeat: repeat-y;
+        z-index: 2;
+      }
+      .sprocket.left { left: 10px; }
+      .sprocket.right { right: 10px; }
+
+      /* Archival header & footer outside the projection gate */
+      .hud {
+        position: fixed;
+        left: clamp(44px, 6vw, 88px);
+        right: clamp(44px, 6vw, 88px);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        font-family: var(--wide);
+        font-size: clamp(10px, 0.95vw, 12px);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--reel-dim);
+        font-variant-numeric: tabular-nums;
+        pointer-events: none;
+        z-index: 12;
+      }
+      .hud-top { top: clamp(14px, 2.6vh, 26px); }
+      .hud-bottom { bottom: clamp(14px, 2.6vh, 26px); }
+      .hud strong {
+        color: var(--reel-ink);
+        font-weight: 600;
+      }
+      .hud-dot {
+        display: inline-block;
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--reel-amber);
+        margin-right: 8px;
+        vertical-align: 1px;
+        opacity: 0.85;
+      }
+      .hud-bar {
+        flex: 0 1 180px;
+        height: 1px;
+        background: var(--reel-rule);
+        position: relative;
+        overflow: hidden;
+      }
+      .hud-bar > i {
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 100%;
+        background: var(--reel-amber);
+        transform-origin: left center;
+        transform: scaleX(0);
+      }
+
+      /* 4:3 silent-film projector gate */
+      .gate-shell {
+        position: relative;
+        width: min(880px, 82vw, 108vh);
+        aspect-ratio: 16 / 10;
+        border-radius: 18px;
+        background: #060504;
+        box-shadow:
+          0 0 0 1px rgba(243, 234, 216, 0.18),
+          0 0 0 9px rgba(12, 10, 8, 0.95),
+          0 0 0 10px rgba(226, 189, 120, 0.2),
+          0 38px 90px rgba(0, 0, 0, 0.78);
+        overflow: hidden;
+        z-index: 5;
+      }
+
+      /* The aperture layer clipped by circular iris */
+      .iris-viewport {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+        background: #090806;
+      }
+
+      .card-layer {
+        position: absolute;
+        inset: -14px;
+        will-change: transform, opacity, filter, clip-path;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      /* Card A: Silver-halide nocturnal slate */
+      .card-a {
+        background:
+          radial-gradient(ellipse at 50% 45%, #2a241d 0%, #16130f 56%, #0c0a08 100%);
+        color: #f4ece0;
+        z-index: 2;
+      }
+
+      /* Card B: Warm amber archival gold title card */
+      .card-b {
+        background:
+          radial-gradient(ellipse at 50% 48%, #3c2c18 0%, #20160c 58%, #0e0a06 100%);
+        color: #f6e4bd;
+        z-index: 1;
+      }
+
+      .card-inner {
+        position: relative;
+        width: calc(100% - 28px);
+        height: calc(100% - 28px);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: clamp(22px, 5vw, 66px) clamp(28px, 6.5vw, 90px);
+        text-align: center;
+      }
+
+      .ornament {
+        position: absolute;
+        inset: clamp(12px, 2.2%, 22px);
+        width: calc(100% - clamp(24px, 4.4%, 44px));
+        height: calc(100% - clamp(24px, 4.4%, 44px));
+        pointer-events: none;
+      }
+
+      .kicker {
+        font-family: var(--wide);
+        font-weight: 600;
+        font-size: clamp(10px, 1.05vw, 13px);
+        letter-spacing: 0.34em;
+        text-transform: uppercase;
+        opacity: 0.82;
+        margin: 0 0 clamp(14px, 2.4vh, 26px);
+        position: relative;
+        z-index: 2;
+      }
+
+      .card-a .kicker { color: #dfd4be; }
+      .card-b .kicker { color: #e7c27b; }
+
+      .quote {
+        font-family: var(--serif);
+        font-weight: 500;
+        font-size: clamp(18px, 3.05vw, 40px);
+        line-height: 1.28;
+        letter-spacing: 0.01em;
+        max-width: 18ch;
+        margin: 0;
+        position: relative;
+        z-index: 2;
+        text-shadow: 0 1px 18px rgba(0, 0, 0, 0.55);
+      }
+
+      .card-a .quote em-key {
+        color: #fff8ea;
+        font-weight: 700;
+      }
+      .card-b .quote {
+        font-weight: 600;
+        color: #fff2d4;
+        max-width: 17ch;
+        text-shadow: 0 0 28px rgba(226, 189, 120, 0.36), 0 2px 14px rgba(0, 0, 0, 0.65);
+      }
+
+      .divider-svg {
+        width: clamp(108px, 16vw, 196px);
+        height: 22px;
+        margin-top: clamp(16px, 2.6vh, 28px);
+        position: relative;
+        z-index: 2;
+      }
+
+      .subline {
+        font-family: var(--wide);
+        font-size: clamp(9px, 0.88vw, 11px);
+        font-weight: 500;
+        letter-spacing: 0.32em;
+        text-transform: uppercase;
+        opacity: 0.72;
+        margin-top: clamp(10px, 1.8vh, 18px);
+        position: relative;
+        z-index: 2;
+      }
+
+      /* Optical bloom halo behind Card B during reopening */
+      .bloom-halo {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background: radial-gradient(circle at 50% 50%, rgba(255, 223, 152, 0.32) 0%, rgba(226, 189, 120, 0.08) 38%, rgba(0, 0, 0, 0) 68%);
+        opacity: 0;
+        z-index: 3;
+      }
+
+      /* Authentic silver-gelatin scratches, grain, flicker overlay canvas */
+      .film-canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        z-index: 6;
+        mix-blend-mode: screen;
+        opacity: 0.92;
+      }
+
+      /* Flicker exposure flash veil */
+      .flicker-veil {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background: radial-gradient(circle at 50% 48%, rgba(255, 240, 208, 0.24) 0%, rgba(255, 232, 190, 0.06) 55%, rgba(0, 0, 0, 0.28) 100%);
+        opacity: 0;
+        z-index: 7;
+      }
+
+      /* Iris brass/matte shutter overlay drawn on top of clipped aperture */
+      .iris-shutter {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        z-index: 8;
+      }
+
+      /* Crisp dark projector mask corners */
+      .gate-vignette {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        box-shadow: inset 0 0 64px rgba(0, 0, 0, 0.85), inset 0 0 18px rgba(0, 0, 0, 0.9);
+        z-index: 9;
+      }
+
+      /* Subtle corner gate registration marks */
+      .gate-corner {
+        position: fixed;
+        font-family: var(--wide);
+        font-size: 9px;
+        letter-spacing: 0.2em;
+        color: rgba(243, 234, 216, 0.34);
+        pointer-events: none;
+        z-index: 3;
+      }
+
+      @media (max-width: 640px) {
+        .sprocket { display: none; }
+        .gate-shell {
+          width: 92vw;
+          border-radius: 12px;
+        }
+        .hud {
+          left: 16px;
+          right: 16px;
+          font-size: 9px;
+          letter-spacing: 0.14em;
+        }
+        .hud-bar { display: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="scroll-track" aria-hidden="true"></div>
+
+    <main class="stage" aria-label="Silent film intertitle iris sequence">
+      <div class="sprocket left" aria-hidden="true"></div>
+      <div class="sprocket right" aria-hidden="true"></div>
+
+      <header class="hud hud-top">
+        <div><span class="hud-dot"></span><strong>BIJOU ARCHIVE · 1926</strong></div>
+        <div id="hud-phase">CARD 01 · FLICKER &amp; WEAVE</div>
+      </header>
+
+      <section class="gate-shell" aria-label="Projector gate">
+        <div class="iris-viewport">
+          <!-- Card B: Second intertitle revealed as iris reopens -->
+          <article class="card-layer card-b" id="card-b">
+            <div class="card-inner">
+              <svg class="ornament" viewBox="0 0 800 500" preserveAspectRatio="none" aria-hidden="true">
+                <!-- Outer Art Deco champagne frame -->
+                <rect x="10" y="10" width="780" height="480" fill="none" stroke="#e2bd78" stroke-width="2.5" opacity="0.9" />
+                <rect x="22" y="22" width="756" height="456" fill="none" stroke="#e2bd78" stroke-width="1" opacity="0.55" />
+                <!-- Stepped Deco corner arches -->
+                <path d="M10 68 L68 68 L68 10 M732 10 L732 68 L790 68 M10 432 L68 432 L68 490 M732 490 L732 432 L790 432" fill="none" stroke="#e2bd78" stroke-width="1.8" />
+                <path d="M22 48 L48 48 L48 22 M752 22 L752 48 L778 48 M22 452 L48 452 L48 478 M752 478 L752 452 L778 452" fill="none" stroke="#f6e4bd" stroke-width="1" opacity="0.7" />
+                <!-- Top & bottom diamond medallions -->
+                <polygon points="400,2 418,16 400,30 382,16" fill="#20160c" stroke="#e2bd78" stroke-width="1.8" />
+                <polygon points="400,470 418,484 400,498 382,484" fill="#20160c" stroke="#e2bd78" stroke-width="1.8" />
+                <!-- Side keystone diamonds -->
+                <polygon points="2,250 18,236 34,250 18,264" fill="#20160c" stroke="#e2bd78" stroke-width="1.4" />
+                <polygon points="766,250 782,236 798,250 782,264" fill="#20160c" stroke="#e2bd78" stroke-width="1.4" />
+                <!-- Corner starburst fans -->
+                <g stroke="#e2bd78" stroke-width="1.1" opacity="0.65">
+                  <line x1="22" y1="22" x2="60" y2="38" />
+                  <line x1="22" y1="22" x2="38" y2="60" />
+                  <line x1="778" y1="22" x2="740" y2="38" />
+                  <line x1="778" y1="22" x2="762" y2="60" />
+                  <line x1="22" y1="478" x2="60" y2="462" />
+                  <line x1="22" y1="478" x2="38" y2="440" />
+                  <line x1="778" y1="478" x2="740" y2="462" />
+                  <line x1="778" y1="478" x2="762" y2="440" />
+                </g>
+              </svg>
+
+              <p class="kicker">Reel III &nbsp;·&nbsp; Title Card 02</p>
+              <h1 class="quote">“Before dawn, a single lantern answered from the pier.”</h1>
+              <svg class="divider-svg" viewBox="0 0 200 24" aria-hidden="true">
+                <line x1="0" y1="12" x2="76" y2="12" stroke="#e2bd78" stroke-width="1.4" opacity="0.8" />
+                <polygon points="100,3 112,12 100,21 88,12" fill="none" stroke="#f6e4bd" stroke-width="1.6" />
+                <circle cx="100" cy="12" r="2.8" fill="#e2bd78" />
+                <line x1="124" y1="12" x2="200" y2="12" stroke="#e2bd78" stroke-width="1.4" opacity="0.8" />
+              </svg>
+              <p class="subline">Part Two Follows</p>
+            </div>
+            <div class="bloom-halo" id="bloom-halo"></div>
+          </article>
+
+          <!-- Card A: First intertitle playing at hand-crank cadence -->
+          <article class="card-layer card-a" id="card-a">
+            <div class="card-inner">
+              <svg class="ornament" viewBox="0 0 800 500" preserveAspectRatio="none" aria-hidden="true">
+                <!-- Double-rule ivory border -->
+                <rect x="12" y="12" width="776" height="476" fill="none" stroke="#f4ece0" stroke-width="3" opacity="0.86" />
+                <rect x="26" y="26" width="748" height="448" fill="none" stroke="#f4ece0" stroke-width="1.1" opacity="0.52" />
+                <!-- Ornate corner squares -->
+                <rect x="8" y="8" width="26" height="26" fill="#16130f" stroke="#f4ece0" stroke-width="1.8" />
+                <rect x="15" y="15" width="12" height="12" fill="#f4ece0" opacity="0.72" />
+                <rect x="766" y="8" width="26" height="26" fill="#16130f" stroke="#f4ece0" stroke-width="1.8" />
+                <rect x="773" y="15" width="12" height="12" fill="#f4ece0" opacity="0.72" />
+                <rect x="8" y="466" width="26" height="26" fill="#16130f" stroke="#f4ece0" stroke-width="1.8" />
+                <rect x="15" y="473" width="12" height="12" fill="#f4ece0" opacity="0.72" />
+                <rect x="766" y="466" width="26" height="26" fill="#16130f" stroke="#f4ece0" stroke-width="1.8" />
+                <rect x="773" y="473" width="12" height="12" fill="#f4ece0" opacity="0.72" />
+                <!-- Top crest lines -->
+                <path d="M320 12 L365 26 L400 8 L435 26 L480 12" fill="none" stroke="#f4ece0" stroke-width="1.6" opacity="0.86" />
+                <path d="M320 488 L365 474 L400 492 L435 474 L480 488" fill="none" stroke="#f4ece0" stroke-width="1.6" opacity="0.86" />
+                <!-- Fine corner filigree arcs -->
+                <path d="M44 26 Q72 26 72 54 M756 26 Q728 26 728 54 M44 474 Q72 474 72 446 M756 474 Q728 474 728 446" fill="none" stroke="#f4ece0" stroke-width="1" opacity="0.6" />
+              </svg>
+
+              <p class="kicker">Act II &nbsp;·&nbsp; Title Card 01</p>
+              <p class="quote">“The night train pauses where the harbour lights begin to fail.”</p>
+              <svg class="divider-svg" viewBox="0 0 200 24" aria-hidden="true">
+                <line x1="8" y1="12" x2="72" y2="12" stroke="#f4ece0" stroke-width="1.2" opacity="0.75" />
+                <circle cx="84" cy="12" r="2.2" fill="#f4ece0" opacity="0.85" />
+                <circle cx="100" cy="12" r="4.5" fill="none" stroke="#f4ece0" stroke-width="1.4" />
+                <circle cx="116" cy="12" r="2.2" fill="#f4ece0" opacity="0.85" />
+                <line x1="128" y1="12" x2="192" y2="12" stroke="#f4ece0" stroke-width="1.2" opacity="0.75" />
+              </svg>
+              <p class="subline">Harbour Crossing · Midnight</p>
+            </div>
+          </article>
+        </div>
+
+        <!-- Dynamic cellulose scratches & grain -->
+        <canvas class="film-canvas" id="film-canvas" aria-hidden="true"></canvas>
+        <div class="flicker-veil" id="flicker-veil" aria-hidden="true"></div>
+
+        <!-- Concentric iris shutter blades & optical rim -->
+        <svg class="iris-shutter" id="iris-shutter" viewBox="0 0 800 500" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <defs>
+            <radialGradient id="irisRim" cx="50%" cy="50%" r="50%">
+              <stop offset="86%" stop-color="rgba(0,0,0,0)" />
+              <stop offset="96%" stop-color="rgba(226,189,120,0.34)" />
+              <stop offset="100%" stop-color="rgba(0,0,0,0.65)" />
+            </radialGradient>
+            <mask id="irisCut">
+              <rect width="800" height="500" fill="#fff" />
+              <circle id="iris-mask-hole" cx="400" cy="250" r="560" fill="#000" />
+            </mask>
+          </defs>
+          <!-- Outer shutter matte -->
+          <rect width="800" height="500" fill="#080706" mask="url(#irisCut)" />
+          <!-- Faint optical blade guides etched on the shutter -->
+          <g id="iris-blades" mask="url(#irisCut)" stroke="rgba(226,189,120,0.22)" stroke-width="1">
+            <line x1="400" y1="250" x2="900" y2="-100" />
+            <line x1="400" y1="250" x2="920" y2="300" />
+            <line x1="400" y1="250" x2="540" y2="760" />
+            <line x1="400" y1="250" x2="-80" y2="620" />
+            <line x1="400" y1="250" x2="-120" y2="180" />
+            <line x1="400" y1="250" x2="220" y2="-240" />
+          </g>
+          <!-- Subtle concentric optical ring hugging the active iris circle -->
+          <circle id="iris-ring-outer" cx="400" cy="250" r="560" fill="none" stroke="rgba(226,189,120,0.48)" stroke-width="2" />
+          <circle id="iris-ring-inner" cx="400" cy="250" r="560" fill="none" stroke="rgba(246,228,189,0.28)" stroke-width="1" stroke-dasharray="10 8" />
+        </svg>
+
+        <div class="gate-vignette" aria-hidden="true"></div>
+      </section>
+
+      <footer class="hud hud-bottom">
+        <div id="hud-frame">FRAME <strong>00412</strong> &nbsp;·&nbsp; 16 FPS</div>
+        <div class="hud-bar" aria-hidden="true"><i id="hud-progress"></i></div>
+        <div id="hud-gate">IRIS <strong>100%</strong> &nbsp;·&nbsp; GATE <strong>+0.0px</strong></div>
+      </footer>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

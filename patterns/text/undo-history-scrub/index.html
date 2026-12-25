@@ -1,0 +1,634 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Undo History Scrub</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --desk: #181614;
+        --chrome: #211e1a;
+        --chrome-rule: rgba(244, 241, 234, 0.12);
+        --paper-clean: #f8f4ec;
+        --paper-draft: #efe8d4;
+        --ink-dark: #191714;
+        --ink-soft: #4e473e;
+        --terra: #b94225;
+        --terra-bg: rgba(185, 66, 37, 0.12);
+        --ghost-bg: rgba(58, 92, 128, 0.1);
+        --ghost-ink: #375372;
+        --mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+      }
+
+      html,
+      body {
+        background: var(--desk);
+        color: var(--ink-dark);
+        overflow-x: hidden;
+      }
+
+      .scroll-track {
+        height: 460vh;
+        position: relative;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        background:
+          radial-gradient(circle at 50% 42%, rgba(56, 48, 38, 0.38) 0%, #151311 82%);
+        overflow: hidden;
+      }
+
+      /* Top Revision History Toolbar */
+      .toolbar {
+        height: 54px;
+        flex-shrink: 0;
+        display: grid;
+        grid-template-columns: auto minmax(180px, 1fr) auto;
+        align-items: center;
+        gap: clamp(12px, 2.5vw, 32px);
+        padding: 0 clamp(16px, 3vw, 36px);
+        background: var(--chrome);
+        border-bottom: 1px solid var(--chrome-rule);
+        color: #ebe6dc;
+        z-index: 10;
+      }
+
+      .file-meta {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-family: var(--mono);
+        font-size: 12px;
+        white-space: nowrap;
+      }
+      .file-pill {
+        padding: 3px 8px;
+        border-radius: 3px;
+        font-family: var(--wide);
+        font-size: 9.5px;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        background: rgba(244, 241, 234, 0.1);
+        color: #f4efe5;
+      }
+      .file-pill.rewinding {
+        background: rgba(185, 66, 37, 0.85);
+        color: #fff;
+      }
+      .file-pill.draft {
+        background: #d8c79e;
+        color: #262016;
+      }
+
+      /* Interactive-looking scrub timeline rail */
+      .timeline-wrap {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        max-width: 520px;
+        width: 100%;
+        justify-self: center;
+      }
+      .tl-end {
+        font-family: var(--mono);
+        font-size: 10px;
+        color: rgba(244, 241, 234, 0.48);
+        letter-spacing: 0.06em;
+        white-space: nowrap;
+      }
+      .timeline {
+        position: relative;
+        flex: 1 1 auto;
+        height: 22px;
+        display: flex;
+        align-items: center;
+      }
+      .tl-track {
+        position: relative;
+        width: 100%;
+        height: 2px;
+        background: rgba(244, 241, 234, 0.2);
+        border-radius: 2px;
+      }
+      .tl-retained {
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 100%;
+        background: #d8c79e;
+        transform-origin: left center;
+        transform: scaleX(1);
+      }
+      .tl-ticks {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        pointer-events: none;
+      }
+      .tl-tick {
+        width: 2px;
+        height: 8px;
+        background: rgba(244, 241, 234, 0.25);
+        border-radius: 1px;
+      }
+      .tl-tick.major { height: 12px; }
+      .tl-tick.active { background: #f8f4ec; }
+      .tl-head {
+        position: absolute;
+        top: 50%;
+        left: 100%;
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background: var(--terra);
+        border: 2px solid #f8f4ec;
+        transform: translate(-50%, -50%);
+        box-shadow: 0 0 0 3px rgba(185, 66, 37, 0.28);
+      }
+
+      .rev-readout {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        font-family: var(--mono);
+        font-size: 11.5px;
+        color: rgba(244, 241, 234, 0.72);
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+      .rev-readout strong { color: #f8f4ec; }
+      .undo-count {
+        padding: 2px 7px;
+        border: 1px solid rgba(244, 241, 234, 0.2);
+        border-radius: 3px;
+        font-size: 10.5px;
+        color: #f8f4ec;
+      }
+
+      /* Desk workspace centering the document sheet + optional undo log */
+      .workspace {
+        flex: 1 1 auto;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: clamp(14px, 2vw, 24px);
+        padding: clamp(14px, 2.8vh, 28px) clamp(16px, 3.2vw, 44px);
+        min-height: 0;
+      }
+
+      /* The manuscript / published document page */
+      .sheet {
+        position: relative;
+        width: min(920px, 76vw);
+        height: min(588px, calc(100vh - 108px));
+        background: var(--paper-clean);
+        color: var(--ink-dark);
+        border-radius: 4px;
+        box-shadow:
+          0 1px 0 rgba(255, 255, 255, 0.5) inset,
+          0 30px 70px rgba(0, 0, 0, 0.55);
+        padding: clamp(22px, 3.8vh, 42px) clamp(26px, 4.4vw, 56px);
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        transition: none;
+      }
+
+      /* Ruled legal-pad lines that fade in as the page rewinds to rough draft */
+      .draft-rules {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        opacity: 0;
+        background-image:
+          linear-gradient(to right, transparent 54px, rgba(185, 66, 37, 0.28) 54px, rgba(185, 66, 37, 0.28) 55.5px, transparent 55.5px),
+          repeating-linear-gradient(
+            to bottom,
+            transparent 0px,
+            transparent 31px,
+            rgba(74, 98, 128, 0.16) 31px,
+            rgba(74, 98, 128, 0.16) 32px
+          );
+        background-position: 0 0, 0 58px;
+      }
+
+      .sheet-inner {
+        position: relative;
+        z-index: 2;
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+      }
+
+      /* Masthead */
+      .doc-kicker {
+        font-family: var(--wide);
+        font-size: 10.5px;
+        font-weight: 700;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: var(--terra);
+        margin-bottom: 10px;
+        display: flex;
+        justify-content: space-between;
+        border-bottom: 1px solid rgba(25, 23, 20, 0.16);
+        padding-bottom: 8px;
+      }
+      .doc-title {
+        font-family: var(--serif);
+        font-size: clamp(26px, 3.6vw, 44px);
+        font-weight: 600;
+        line-height: 1.08;
+        letter-spacing: -0.02em;
+        margin: 0 0 8px;
+        color: var(--ink-dark);
+      }
+      .doc-byline {
+        font-family: var(--sans);
+        font-size: 12px;
+        color: var(--ink-soft);
+        margin: 0 0 clamp(14px, 2.4vh, 24px);
+        display: flex;
+        gap: 14px;
+      }
+
+      /* Main editorial body grid (collapses cleanly from 2-col spread -> 1-col draft) */
+      .doc-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1.32fr) minmax(0, 0.88fr);
+        gap: clamp(20px, 3vw, 40px);
+        align-items: start;
+        flex: 1 1 auto;
+        min-height: 0;
+      }
+
+      .doc-prose {
+        font-family: var(--serif);
+        font-size: clamp(13.5px, 1.2vw, 15.5px);
+        line-height: 1.62;
+        color: #211d18;
+      }
+      .doc-prose p {
+        margin: 0 0 14px;
+      }
+
+      .dropcap::first-letter {
+        font-family: var(--serif);
+        font-weight: 700;
+        font-size: 3.1em;
+        line-height: 0.82;
+        float: left;
+        padding: 4px 8px 0 0;
+        color: var(--terra);
+      }
+
+      /* Ghosted deleted phrases that resurface mid-rewind */
+      .ghost {
+        display: inline;
+        border-radius: 2px;
+        padding: 0 3px;
+        background: var(--terra-bg);
+        color: var(--terra);
+        border-bottom: 1.5px dashed rgba(185, 66, 37, 0.55);
+        font-family: var(--mono);
+        font-size: 0.9em;
+      }
+      .ghost-del {
+        text-decoration: line-through;
+        text-decoration-color: rgba(185, 66, 37, 0.72);
+      }
+      .todo-chip {
+        display: inline-block;
+        font-family: var(--mono);
+        font-size: 11px;
+        padding: 1px 6px;
+        border-radius: 2px;
+        background: rgba(185, 66, 37, 0.12);
+        color: #8f2d14;
+        border: 1px solid rgba(185, 66, 37, 0.35);
+      }
+
+      /* Untype caret */
+      .caret {
+        display: inline-block;
+        width: 2px;
+        height: 1.05em;
+        background: var(--terra);
+        vertical-align: -2px;
+        margin-left: 1px;
+      }
+
+      /* Right column: architectural figure plate + pull quote */
+      .doc-aside {
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+      }
+
+      .figure-box {
+        position: relative;
+        border: 1px solid rgba(25, 23, 20, 0.16);
+        background: #f1ebe0;
+        border-radius: 2px;
+        padding: 12px;
+      }
+      .figure-box.wireframe {
+        background: transparent;
+        border: 1.5px dashed rgba(185, 66, 37, 0.52);
+      }
+      .figure-svg {
+        width: 100%;
+        height: auto;
+        display: block;
+      }
+      .figure-placeholder {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        font-family: var(--mono);
+        font-size: 11px;
+        color: var(--terra);
+        letter-spacing: 0.03em;
+        opacity: 0;
+        text-align: center;
+        padding: 16px;
+      }
+      .figure-placeholder span {
+        background: rgba(245, 240, 228, 0.9);
+        padding: 6px 10px;
+        border-radius: 3px;
+        border: 1px dashed rgba(185, 66, 37, 0.38);
+        line-height: 1.4;
+      }
+      .figure-caption {
+        font-family: var(--wide);
+        font-size: 10px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--ink-soft);
+        margin-top: 8px;
+      }
+
+      .pullquote {
+        border-left: 3px solid var(--terra);
+        padding: 4px 0 4px 14px;
+        margin: 0;
+        font-family: var(--serif);
+        font-size: clamp(14px, 1.32vw, 17px);
+        line-height: 1.44;
+        color: #211d18;
+      }
+      .pullquote cite {
+        display: block;
+        margin-top: 6px;
+        font-family: var(--wide);
+        font-style: normal;
+        font-size: 9.5px;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--ink-soft);
+      }
+
+      .sheet-footer {
+        margin-top: auto;
+        padding-top: 10px;
+        border-top: 1px solid rgba(25, 23, 20, 0.12);
+        display: flex;
+        justify-content: space-between;
+        font-family: var(--wide);
+        font-size: 10px;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--ink-soft);
+      }
+
+      /* Side Undo Stack Inspector */
+      .stack-panel {
+        width: 218px;
+        flex-shrink: 0;
+        background: #211e1a;
+        border: 1px solid var(--chrome-rule);
+        border-radius: 4px;
+        padding: 14px 14px 12px;
+        color: #ebe6dc;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        max-height: min(588px, calc(100vh - 108px));
+        overflow: hidden;
+      }
+      .stack-title {
+        font-family: var(--wide);
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: rgba(244, 241, 234, 0.56);
+        border-bottom: 1px solid var(--chrome-rule);
+        padding-bottom: 8px;
+        display: flex;
+        justify-content: space-between;
+      }
+      .stack-list {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        font-family: var(--mono);
+        font-size: 10.5px;
+      }
+      .stack-item {
+        padding: 5px 8px;
+        border-radius: 3px;
+        border-left: 2px solid rgba(244, 241, 234, 0.22);
+        background: rgba(255, 255, 255, 0.03);
+        color: rgba(244, 241, 234, 0.65);
+        display: flex;
+        justify-content: space-between;
+        gap: 6px;
+        white-space: nowrap;
+      }
+      .stack-item.active {
+        border-left-color: var(--terra);
+        background: rgba(185, 66, 37, 0.22);
+        color: #fff;
+      }
+      .stack-item.undone {
+        opacity: 0.36;
+        text-decoration: line-through;
+        border-left-color: rgba(216, 199, 158, 0.3);
+      }
+
+      /* Draft state classes */
+      .sheet.is-draft .doc-grid {
+        grid-template-columns: 1fr;
+        max-width: 58ch;
+      }
+      .sheet.is-draft .sheet-inner {
+        padding-left: 36px;
+      }
+      .sheet.is-draft .doc-title {
+        font-family: var(--mono);
+        font-size: clamp(20px, 2.5vw, 28px);
+        font-weight: 600;
+        letter-spacing: -0.01em;
+      }
+      .sheet.is-draft .doc-prose {
+        font-family: var(--mono);
+        font-size: clamp(12.5px, 1.05vw, 14px);
+        line-height: 1.85;
+      }
+      .sheet.is-draft .doc-kicker,
+      .sheet.is-draft .doc-byline,
+      .sheet.is-draft .sheet-footer {
+        font-family: var(--mono);
+        letter-spacing: 0.06em;
+        text-transform: none;
+        color: rgba(55, 50, 42, 0.72);
+      }
+
+      @media (max-width: 960px) {
+        .stack-panel { display: none; }
+        .sheet { width: 92vw; }
+        .doc-grid { grid-template-columns: 1fr; gap: 14px; }
+        .tl-end { display: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="scroll-track" aria-hidden="true"></div>
+
+    <main class="stage" aria-label="Document undo history scrub sequence">
+      <header class="toolbar">
+        <div class="file-meta">
+          <span>daylight-essay.md</span>
+          <span class="file-pill" id="state-pill">Published</span>
+        </div>
+
+        <div class="timeline-wrap">
+          <span class="tl-end">DRAFT</span>
+          <div class="timeline">
+            <div class="tl-track">
+              <div class="tl-retained" id="tl-retained"></div>
+            </div>
+            <div class="tl-ticks" id="tl-ticks"></div>
+            <div class="tl-head" id="tl-head"></div>
+          </div>
+          <span class="tl-end">FINAL</span>
+        </div>
+
+        <div class="rev-readout">
+          <span><strong id="rev-num">12</strong> / 12</span>
+          <span id="rev-time">14:42</span>
+          <span class="undo-count" id="undo-count">⌘Z × 0</span>
+        </div>
+      </header>
+
+      <div class="workspace">
+        <article class="sheet" id="sheet">
+          <div class="draft-rules" id="draft-rules" aria-hidden="true"></div>
+
+          <div class="sheet-inner">
+            <div class="doc-kicker" id="doc-kicker">
+              <span id="kicker-left">Monograph Issue 07 &nbsp;·&nbsp; Spatial Studies</span>
+              <span id="kicker-right">Final Proof</span>
+            </div>
+
+            <h1 class="doc-title" id="doc-title">Light Across Raw Concrete</h1>
+            <div class="doc-byline" id="doc-byline">
+              <span>Hannah Vermeer</span>
+              <span>·</span>
+              <span>Revised 14 October</span>
+            </div>
+
+            <div class="doc-grid" id="doc-grid">
+              <div class="doc-prose" id="doc-prose"></div>
+
+              <aside class="doc-aside" id="doc-aside">
+                <div class="figure-box" id="figure-box">
+                  <svg class="figure-svg" id="figure-svg" viewBox="0 0 280 164" aria-hidden="true">
+                    <!-- Concrete clerestory section diagram -->
+                    <rect x="0" y="0" width="280" height="164" fill="none" />
+                    <!-- Warm sunbeam wash -->
+                    <polygon points="108,24 236,136 138,136 86,24" fill="rgba(226, 170, 74, 0.28)" />
+                    <!-- Sun angle rays -->
+                    <line x1="94" y1="22" x2="178" y2="136" stroke="#b94225" stroke-width="1.2" stroke-dasharray="4 3" />
+                    <line x1="108" y1="22" x2="214" y2="136" stroke="#b94225" stroke-width="1.2" stroke-dasharray="4 3" opacity="0.7" />
+                    <!-- Concrete walls and roof slab -->
+                    <rect x="28" y="24" width="60" height="16" fill="#2b2621" />
+                    <rect x="116" y="10" width="136" height="16" fill="#2b2621" />
+                    <rect x="28" y="40" width="16" height="96" fill="#2b2621" />
+                    <rect x="236" y="26" width="16" height="110" fill="#2b2621" />
+                    <!-- Floor slab -->
+                    <rect x="28" y="136" width="224" height="10" fill="#3a332c" />
+                    <!-- Angle arc annotation -->
+                    <path d="M98,48 A26,26 0 0,0 116,40" fill="none" stroke="#b94225" stroke-width="1.2" />
+                    <text x="118" y="54" font-family="ui-monospace, Menlo, monospace" font-size="10" fill="#4e473e">42° equinox</text>
+                    <text x="48" y="128" font-family="ui-monospace, Menlo, monospace" font-size="9" fill="#4e473e">board-formed wall</text>
+                  </svg>
+                  <div class="figure-placeholder" id="figure-placeholder">
+                    <span>[insert clerestory diagram · north light angle ~42°?]</span>
+                  </div>
+                  <div class="figure-caption" id="figure-caption">Fig. 01 — Afternoon Clerestory Section</div>
+                </div>
+
+                <blockquote class="pullquote" id="pullquote">
+                  “Concrete does not hold color. It records the exact temperature of the sky outside.”
+                  <cite id="pullquote-cite">Field Note · Rotterdam, 1968</cite>
+                </blockquote>
+              </aside>
+            </div>
+
+            <footer class="sheet-footer">
+              <span id="foot-left">Editorial Layout · Two-Column Grid</span>
+              <span id="foot-right">Page 14</span>
+            </footer>
+          </div>
+        </article>
+
+        <aside class="stack-panel" aria-label="Revision undo stack">
+          <div class="stack-title">
+            <span>History Stack</span>
+            <span id="stack-idx">12/12</span>
+          </div>
+          <div class="stack-list" id="stack-list"></div>
+        </aside>
+      </div>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

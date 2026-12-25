@@ -1,6 +1,6 @@
 # Motion Catalog: what is left
 
-_5,223 of 5,306 patterns pass the gate. Generated 2026-12-25 00:10 UTC by `node tools/progress.mjs`; `node tools/build.mjs` refreshes this file on every build, so it stays current while the gallery is served._
+_5,243 of 5,306 patterns pass the gate. Generated 2026-12-25 00:16 UTC by `node tools/progress.mjs`; `node tools/build.mjs` refreshes this file on every build, so it stays current while the gallery is served._
 
 **Working order: one category at a time, top to bottom.** A category is finished when every pattern in it passes the gate; each new wave of authors works on the first category that still has something left. `node tools/backlog.mjs assign current 6` hands out the next patterns from that category.
 
@@ -8,13 +8,13 @@ _5,223 of 5,306 patterns pass the gate. Generated 2026-12-25 00:10 UTC by `node 
 | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | done | scroll | 684 | 0 | 0 | 0 | 0 | 684 | 100% |
 | done | gl | 626 | 0 | 0 | 0 | 0 | 626 | 100% |
-| **now** | text | 665 | 0 | 0 | 0 | 12 | 677 | 98% |
-|  | image | 625 | 0 | 0 | 0 | 71 | 696 | 90% |
+| done | text | 677 | 0 | 0 | 0 | 0 | 677 | 100% |
+| **now** | image | 633 | 0 | 0 | 0 | 63 | 696 | 91% |
 | done | transition | 642 | 0 | 0 | 0 | 0 | 642 | 100% |
 | done | canvas | 655 | 0 | 0 | 0 | 0 | 655 | 100% |
 | done | pointer | 661 | 0 | 0 | 0 | 0 | 661 | 100% |
 | done | ui | 665 | 0 | 0 | 0 | 0 | 665 | 100% |
-| | **All** | 5,223 | 0 | 0 | 0 | 83 | 5,306 | 98% |
+| | **All** | 5,243 | 0 | 0 | 0 | 63 | 5,306 | 99% |
 
 Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in italics) · `[~]` written, awaiting the gate · `[>]` assigned to an author · `[ ]` not started.
 
@@ -1346,22 +1346,11 @@ _Nothing left._
 
 </details>
 
-## 3. text — 12 to do of 677
+## 3. text — 0 to do of 677
 
-- [ ] `text.silent-intertitle-iris` — A silent-film intertitle plays: an ornate framed card gate-weaves at hand-crank cadence with flicker and scratches, then an iris circle closes on the card and reopens on the next. Stills: card mid-flicker, iris pinholing, next title blooming.
-- [ ] `text.cascade-precedence-duel` — Two stylesheets fight over one headline word: rule cards slide in with scores, the word strobes between their colors as precedence computes, then the winner settles it. Stills: contested word, mid-duel strobe, settled accent.
-- [ ] `text.undo-history-scrub` — A document rewinds through its own edit history on a scrub: words untype, deleted phrases ghost back in, the layout restores, until the raw first draft stands; scrub forward to replay. Stills: finished page, mid-rewind, rough draft.
-- [ ] `text.eye-tracking-fixation-heatmap` — An eye-tracker reads the page: fixation dots bloom where gaze settles, saccade lines stitch them in order, regressions arc backward, a heat map builds over the most-read words. Stills: clean text, gaze path mid-read, full heat bloom.
-- [ ] `text.oronym-space-migrate` — Only the spaces move: word gaps slide along a fixed letter line and regroup it — ice cream into I scream, night rate into nitrate. Stills: first reading, gaps mid-travel, second reading. No letter moves; the space is the protagonist.
-- [ ] `text.typoglycemia-interior-shuffle` — A paragraph scrambles the way the reading eye tolerates: first and last letters of every word pinned, interiors shuffle, yet the prose stays legible. Stills: clean prose, mid-scramble, fully jumbled but readable.
-- [ ] `text.float-image-line-rewrap` — An illustration drops into a running article; the lines part and rewrap around it, the rag re-forming as the plate drifts, then the float lifts and the column closes whole again. Stills: solid text, lines parted mid-drop, settled wrap.
-- [ ] `text.exquisite-corpse-fold-reveal` — The Surrealists' writing game: a sheet folded in bands passes between three hands, each seeing only the previous line's tail; unfolding joins their lines into one absurd sentence. Stills: folded sheet, mid-unfold, full corpse with seams.
-- [ ] `text.punctuation-clause-breath` — A breathless run-on paragraph learns punctuation: comma, semicolon and full stop descend from the margin, seat at their clause joints, gaps parting a beat as rhythm lands. Stills: run-on slab, marks mid-seat, punctuated calm.
-- [ ] `text.formatting-marks-reveal` — A sweep exposes the hidden skeleton of clean prose: pilcrows, space dots, tab arrows and paragraph boxes fade in line by line, then sweep out and leave the spread clean. Stills: clean spread, marks mid-fade, fully annotated draft view.
-- [ ] `text.rsvp-speed-read-pivot` — The paragraph collapses into a speed-reading stream: words fly to center one at a time, each held on its red pivot letter, then release back into the page. Stills: full paragraph, one word fixed on its pivot, the stream racing.
-- [ ] `text.cricket-scorebook-over-ink` — A scorer's record fills as the over is bowled: dots ink for dot balls, a W slashes for the wicket, the tally runs in the margin until the over boxes and totals. Stills: blank grid, mid-over ink, boxed over with totals.
+_Nothing left._
 
-<details><summary>Done (665)</summary>
+<details><summary>Done (677)</summary>
 
 - [x] `text.line-mask-reveal` — Reference pattern. Text split into lines, each in a clipped mask, rising into view as its block enters.
 - [x] `text.char-stagger-scroll` — SplitText chars scrubbed by scroll: characters enter from the left with a negative stagger, hold, then exit to the right (the Codrops cinematic scroll pattern).
@@ -2013,6 +2002,18 @@ _Nothing left._
 - [x] `text.rice-paddy-season-spell` — Aerial time-lapse of paddy art: flooded mud sprouts two cultivars whose leaves grow to paint the headline across the terrace, hue deepening all season. Stills: mirrored floodwater, young sprout pattern, lush two-tone word.
 - [x] `text.swash-flourish-grow` — A display serif grows swashes: calligraphic tails extend from its capitals, sweep under neighboring letters and tie the line together, then retract. Stills: plain capitals, tails mid-sweep, fully flourished lockup.
 - [x] `text.catchword-folio-jump` — A book's catchwords: each leaf's bottom corner carries the next page's first word; as the leaf turns the word lifts and settles into the new page's opening line. Stills: catchword at folio corner, word mid-jump, word set at page top.
+- [x] `text.silent-intertitle-iris` — A silent-film intertitle plays: an ornate framed card gate-weaves at hand-crank cadence with flicker and scratches, then an iris circle closes on the card and reopens on the next. Stills: card mid-flicker, iris pinholing, next title blooming.
+- [x] `text.cascade-precedence-duel` — Two stylesheets fight over one headline word: rule cards slide in with scores, the word strobes between their colors as precedence computes, then the winner settles it. Stills: contested word, mid-duel strobe, settled accent.
+- [x] `text.undo-history-scrub` — A document rewinds through its own edit history on a scrub: words untype, deleted phrases ghost back in, the layout restores, until the raw first draft stands; scrub forward to replay. Stills: finished page, mid-rewind, rough draft.
+- [x] `text.eye-tracking-fixation-heatmap` — An eye-tracker reads the page: fixation dots bloom where gaze settles, saccade lines stitch them in order, regressions arc backward, a heat map builds over the most-read words. Stills: clean text, gaze path mid-read, full heat bloom.
+- [x] `text.oronym-space-migrate` — Only the spaces move: word gaps slide along a fixed letter line and regroup it — ice cream into I scream, night rate into nitrate. Stills: first reading, gaps mid-travel, second reading. No letter moves; the space is the protagonist.
+- [x] `text.typoglycemia-interior-shuffle` — A paragraph scrambles the way the reading eye tolerates: first and last letters of every word pinned, interiors shuffle, yet the prose stays legible. Stills: clean prose, mid-scramble, fully jumbled but readable.
+- [x] `text.float-image-line-rewrap` — An illustration drops into a running article; the lines part and rewrap around it, the rag re-forming as the plate drifts, then the float lifts and the column closes whole again. Stills: solid text, lines parted mid-drop, settled wrap.
+- [x] `text.exquisite-corpse-fold-reveal` — The Surrealists' writing game: a sheet folded in bands passes between three hands, each seeing only the previous line's tail; unfolding joins their lines into one absurd sentence. Stills: folded sheet, mid-unfold, full corpse with seams.
+- [x] `text.punctuation-clause-breath` — A breathless run-on paragraph learns punctuation: comma, semicolon and full stop descend from the margin, seat at their clause joints, gaps parting a beat as rhythm lands. Stills: run-on slab, marks mid-seat, punctuated calm.
+- [x] `text.formatting-marks-reveal` — A sweep exposes the hidden skeleton of clean prose: pilcrows, space dots, tab arrows and paragraph boxes fade in line by line, then sweep out and leave the spread clean. Stills: clean spread, marks mid-fade, fully annotated draft view.
+- [x] `text.rsvp-speed-read-pivot` — The paragraph collapses into a speed-reading stream: words fly to center one at a time, each held on its red pivot letter, then release back into the page. Stills: full paragraph, one word fixed on its pivot, the stream racing.
+- [x] `text.cricket-scorebook-over-ink` — A scorer's record fills as the over is bowled: dots ink for dot balls, a W slashes for the wicket, the tally runs in the margin until the over boxes and totals. Stills: blank grid, mid-over ink, boxed over with totals.
 - [x] `text.emphasis-marks-stamp-phrase` — Scroll. A pull quote: as the scroll passes, emphasis dots stamp above each word in turn, like a teacher's marks, with a tiny settle, and a chip counts the words emphasised. Stills: quote bare; dots over the first half; every word dotted. Quote filling the frame. Cream paper, ink serif, vermilion dots.
 - [x] `text.reading-order-flip-two-poems` — Click. A grid of words set as a concrete poem: it reads down its columns as one poem, and on click the words glide into their row order and read as another, the reading order itself set by CSS reading-flow. Stills: grid with column numbers; words mid-glide; grid with row numbers. Paper, ink words, cobalt numerals.
 - [x] `text.text-wrap-balance-width-steps` — Scroll. A headline in a column that widens with the scroll: text-wrap: balance rebreaks it from four lines to two to one, each rebreak stepping in with a slight rise. Stills: narrow column, four lines; wider, two lines; full width, one line. Ivory page, black display type, one blue line.
@@ -2031,16 +2032,8 @@ _Nothing left._
 
 </details>
 
-## 4. image — 71 to do of 696
+## 4. image — 63 to do of 696
 
-- [ ] `image.stereoscope-stereo-fuse-depth` — A hood lowers over two side-by-side prints and the pair fuses into one deep scene; parallax pulls the foreground forward. Stills: flat twin prints, hood half down, fused stereo scene with real depth. Walnut hood and brass details.
-- [ ] `image.moire-beat-scale-crawl` — Scaling a fine print down makes moiré beat patterns crawl across fabric and halftone; zooming back settles the interference away. Stills: clean weave, crawling beat rings, resolved print. Interference rainbows over cool greys.
-- [ ] `image.airbrush-retouch-skin-even` — A vintage airbrush retouches a studio portrait: soft white mist evens blemishes and grain, spray texture visible at the edges. Stills: raw print, mid-spray, polished glamour print. Sepia studio grading with powder-fine noise.
-- [ ] `image.silverpoint-tarnish-develop` — A silverpoint stylus lays pale lines that tarnish warm grey over weeks; in time-lapse the image develops as the patina deepens stroke by stroke. Stills: fresh pale drawing, bronzing lines, fully tarnished image. Warm patina on chalk ground.
-- [ ] `image.fisheye-rectilinear-correct` — A fisheye bulge corrects to rectilinear across a sweep: the horizon uncurls, corners stretch, straight lines straighten. Stills: barrel bow, mid correction, true perspective with stretched edges. Black-and-white architecture.
-- [ ] `image.frottage-charcoal-rub-plate` — Paper is laid over a carved relief and the side of a charcoal stick rubs across; the plate's tonal relief develops through the sheet in graphite strokes. Stills: laid blank sheet, mid-rub strokes, developed rubbing. Side-of-stick streaks.
-- [ ] `image.dvd-screensaver-bounce-trail` — The DVD-logo screensaver, weaponised: the plate bounces corner to corner leaving a phosphor ghost trail, each bounce pasting a faint copy. Will it hit the corner? Three stills catch the suspense mid-flight.
-- [ ] `image.anamorphic-squeeze-unsqueeze` — A 2x anamorphic squeeze un-squeezes on click: oval bokeh blooms round, faces stretch to true proportion, flare streaks horizontalise. Stills: squeezed frame, mid stretch, full widescreen with blue horizontal flare.
 - [ ] `image.patchbay-rack-re-route` — A broadcast rack with a patchbay: drag patch cords between jacks and the photograph re-routes between monitors — wrong patch, noisy feed; right patch, clean plate. Signal path as physical craft across three wiring states.
 - [ ] `image.reversed-lens-flip-macro` — A lens mounted backwards flips the scene and balloons it into extreme macro; depth of field collapses to a paper-thin sliver. Stills: normal view, mid flip zoom, giant inverted detail with cream bokeh.
 - [ ] `image.solder-iron-joint-flow` — A circuit-board plate: touch the iron to a joint, the solder bead flows molten silver across the pad, and that zone of the photograph lights up. Bridges close circuits — the image assembled by heat and tin.
@@ -2105,7 +2098,7 @@ _Nothing left._
 - [ ] `image.astro-dark-frame-subtract` — A deep-sky plate calibrates: hot pixels map as red specks, a dark frame subtracts, the flat field divides the vignette away, and the nebula blooms from noise. Stills: raw speckled frame, calibration flash, clean stacked nebula.
 - [ ] `image.geiger-survey-hotspot-map` — A Geiger wand surveys the plate: sweeping the cursor raises the click rate, hot zones bloom speckled red on a contamination overlay stamped with counts. Stills: quiet plate, wand mid-sweep over one hotspot, mapped field of glowing readings.
 
-<details><summary>Done (625)</summary>
+<details><summary>Done (633)</summary>
 
 - [x] `image.liquid-transition` — Reference pattern. A WebGL plane pours one image into the next with a noise-bent seam and RGB split.
 - [x] `image.reveal-clip-scale` — An image reveals through a clip-path inset while scaling from 1.25 down to 1, scrubbed as it enters.
@@ -2673,7 +2666,15 @@ _Nothing left._
 - [x] `image.eink-electrophoretic-refresh` — An electrophoretic e-reader page turns: black particles swirl, the whole panel flashes inverse, the ghost of the old page lingers, then the new photograph settles matte and paper-crisp. Real e-ink's biphasic blink in three beats.
 - [x] `image.woodblock-relief-brayer-print` — A brayer loads the raised surface of a carved woodblock; first pulls ghost pale, later pulls deepen to rich black with wood grain showing. Stills: inked block, pale first proof, dense final print. Kento corner registration.
 - [x] `image.photoelastic-stress-fringes` — The plate printed between crossed polarizers: rotate the analyser and photoelastic stress fringes bloom in spectral rainbow bands over the image, pooling at its compressed regions. Machined colour from pure mechanics.
+- [x] `image.stereoscope-stereo-fuse-depth` — A hood lowers over two side-by-side prints and the pair fuses into one deep scene; parallax pulls the foreground forward. Stills: flat twin prints, hood half down, fused stereo scene with real depth. Walnut hood and brass details.
+- [x] `image.moire-beat-scale-crawl` — Scaling a fine print down makes moiré beat patterns crawl across fabric and halftone; zooming back settles the interference away. Stills: clean weave, crawling beat rings, resolved print. Interference rainbows over cool greys.
+- [x] `image.airbrush-retouch-skin-even` — A vintage airbrush retouches a studio portrait: soft white mist evens blemishes and grain, spray texture visible at the edges. Stills: raw print, mid-spray, polished glamour print. Sepia studio grading with powder-fine noise.
 - [x] `image.perspective-control-verticals-straighten` — A PC lens shifts up: converging building verticals straighten as the frame crops down, keystone dying out of the architecture. Stills: falling towers, mid shift, true verticals with wider sky. Architectural plate, cool concrete palette.
+- [x] `image.silverpoint-tarnish-develop` — A silverpoint stylus lays pale lines that tarnish warm grey over weeks; in time-lapse the image develops as the patina deepens stroke by stroke. Stills: fresh pale drawing, bronzing lines, fully tarnished image. Warm patina on chalk ground.
+- [x] `image.fisheye-rectilinear-correct` — A fisheye bulge corrects to rectilinear across a sweep: the horizon uncurls, corners stretch, straight lines straighten. Stills: barrel bow, mid correction, true perspective with stretched edges. Black-and-white architecture.
+- [x] `image.frottage-charcoal-rub-plate` — Paper is laid over a carved relief and the side of a charcoal stick rubs across; the plate's tonal relief develops through the sheet in graphite strokes. Stills: laid blank sheet, mid-rub strokes, developed rubbing. Side-of-stick streaks.
+- [x] `image.dvd-screensaver-bounce-trail` — The DVD-logo screensaver, weaponised: the plate bounces corner to corner leaving a phosphor ghost trail, each bounce pasting a faint copy. Will it hit the corner? Three stills catch the suspense mid-flight.
+- [x] `image.anamorphic-squeeze-unsqueeze` — A 2x anamorphic squeeze un-squeezes on click: oval bokeh blooms round, faces stretch to true proportion, flare streaks horizontalise. Stills: squeezed frame, mid stretch, full widescreen with blue horizontal flare.
 - [x] `image.split-diopter-two-plane-seam` — A split diopter holds near and far sharp at once with a visible seam bisecting the frame; the seam glides as the diopter shifts. Stills: blurred far, split focus, both planes crisp with seam shimmer. Cinematic teal grading.
 - [x] `image.pounce-bag-prick-dust` — A prick-hole cartoon lies over the plate; the pounce bag dusts charcoal through the perforations, outlines surface first, then tone fills between. Stills: perforated sheet, dusted outline, developed image. Drifting charcoal dust.
 - [x] `image.dynamo-crank-charge-glow` — A hand-crank dynamo feeds the plate: spin the handle against resistance and the image brightens, charge meter climbing; stop and it decays back to black. The photograph powered by your own arm, three stills of effort.

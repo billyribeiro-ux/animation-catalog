@@ -1,0 +1,592 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Exquisite Corpse Fold Reveal</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --desk: #171411;
+        --paper-rag: #f1e9d8;
+        --paper-warm: #e4d8c1;
+        --hand-1: #184b6e;
+        --hand-2: #8c231c;
+        --hand-3: #1b5040;
+        --brass: #c9a66b;
+        --cream: #efe8da;
+        --muted: #9d9281;
+      }
+
+      html,
+      body {
+        background: var(--desk);
+        color: var(--cream);
+        font-family: var(--sans);
+        overflow-x: hidden;
+      }
+
+      .scroll-track {
+        height: 450vh;
+        position: relative;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        grid-template-columns: minmax(290px, 340px) 1fr;
+        align-items: center;
+        gap: 48px;
+        padding: 40px 56px;
+        background:
+          radial-gradient(circle at 68% 36%, rgba(201, 166, 107, 0.14) 0%, transparent 48%),
+          radial-gradient(ellipse 100% 90% at 50% 50%, #211c17 0%, #14110e 72%, #0e0c0a 100%);
+      }
+
+      /* Subtle paper-table surface grain via CSS noise overlay */
+      .stage::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background-image: url('/assets/noise.png');
+        background-size: 260px 260px;
+        opacity: 0.045;
+        pointer-events: none;
+        mix-blend-mode: soft-light;
+      }
+
+      .copy-col {
+        position: relative;
+        z-index: 5;
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+      }
+
+      .eyebrow {
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: var(--brass);
+      }
+
+      h1 {
+        margin: 0;
+        font: 300 clamp(2.5rem, 4.2vw, 3.65rem) / 0.98 var(--wide);
+        font-stretch: 105%;
+        letter-spacing: -0.035em;
+        color: var(--cream);
+      }
+
+      .lede {
+        margin: 0;
+        max-width: 30ch;
+        font: 400 15px / 1.62 var(--serif);
+        color: #c8beae;
+      }
+
+      .hands-list {
+        list-style: none;
+        margin: 8px 0 4px;
+        padding: 16px 0;
+        border-top: 1px solid rgba(239, 232, 218, 0.12);
+        border-bottom: 1px solid rgba(239, 232, 218, 0.12);
+        display: flex;
+        flex-direction: column;
+        gap: 11px;
+      }
+
+      .hands-list li {
+        display: grid;
+        grid-template-columns: 12px 1fr auto;
+        align-items: center;
+        gap: 12px;
+        font: 500 11.5px / 1 var(--sans);
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--muted);
+        transition: color 0.2s ease;
+      }
+
+      .hands-list li.is-active {
+        color: var(--cream);
+      }
+
+      .swatch {
+        width: 10px;
+        height: 10px;
+        border-radius: 2px;
+        border: 1px solid rgba(255, 255, 255, 0.25);
+      }
+
+      .phase-readout {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .phase-label {
+        display: flex;
+        justify-content: space-between;
+        font: 500 10.5px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--brass);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .progress-bar {
+        height: 2px;
+        background: rgba(239, 232, 218, 0.14);
+        overflow: hidden;
+      }
+
+      .progress-fill {
+        height: 100%;
+        width: 100%;
+        background: var(--brass);
+        transform-origin: left center;
+        transform: scaleX(0);
+      }
+
+      /* Right side 3D accordion sheet arena */
+      .desk-arena {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        perspective: 1450px;
+        z-index: 3;
+      }
+
+      .desk-shadow {
+        position: absolute;
+        width: 576px;
+        height: 220px;
+        border-radius: 6px;
+        background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.72) 0%, rgba(0, 0, 0, 0.28) 54%, transparent 78%);
+        filter: blur(22px);
+        pointer-events: none;
+        transform-origin: center center;
+        will-change: transform, opacity;
+      }
+
+      .sheet-rig {
+        position: relative;
+        width: 580px;
+        height: 444px;
+        transform-style: preserve-3d;
+        will-change: transform;
+      }
+
+      /* Each paper band */
+      .band {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 580px;
+        height: 148px;
+        background:
+          linear-gradient(180deg, #f5eee0 0%, var(--paper-rag) 65%, #eae0cb 100%);
+        border-left: 1px solid rgba(40, 32, 22, 0.18);
+        border-right: 1px solid rgba(40, 32, 22, 0.18);
+        box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.35);
+        transform-origin: center center;
+        backface-visibility: visible;
+        will-change: transform, opacity;
+        overflow: visible;
+      }
+
+      .band::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background-image: url('/assets/noise.png');
+        background-size: 220px 220px;
+        opacity: 0.055;
+        pointer-events: none;
+      }
+
+      .band-top {
+        border-top: 1px solid rgba(40, 32, 22, 0.22);
+      }
+
+      .band-bottom {
+        border-bottom: 1px solid rgba(40, 32, 22, 0.24);
+      }
+
+      /* Dynamic directional crease lighting overlay */
+      .band-shade {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        z-index: 4;
+      }
+
+      .band-content {
+        position: relative;
+        height: 100%;
+        padding: 18px 40px 14px 56px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 6px;
+        z-index: 2;
+      }
+
+      .band-hidden-clip {
+        position: relative;
+        transition: none;
+        will-change: opacity;
+      }
+
+      .band-meta {
+        position: absolute;
+        left: 16px;
+        top: 50%;
+        transform: translateY(-50%) rotate(-90deg);
+        font: 600 9.5px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        white-space: nowrap;
+        opacity: 0.7;
+      }
+
+      .band-stamp {
+        position: absolute;
+        right: 18px;
+        top: 14px;
+        font: 600 9.5px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        padding: 4px 7px;
+        border: 1px solid currentColor;
+        border-radius: 2px;
+        opacity: 0.65;
+      }
+
+      .line {
+        display: block;
+        margin: 0;
+        white-space: nowrap;
+        letter-spacing: -0.02em;
+      }
+
+      .band-1 {
+        color: var(--hand-1);
+      }
+      .band-1 .line {
+        font: 500 34px / 1.16 var(--serif);
+      }
+
+      .band-2 {
+        color: var(--hand-2);
+      }
+      .band-2 .line {
+        font: 400 31px / 1.18 var(--wide);
+        font-stretch: 112%;
+        letter-spacing: -0.025em;
+      }
+
+      .band-3 {
+        color: var(--hand-3);
+      }
+      .band-3 .line {
+        font: 600 32px / 1.18 var(--serif);
+        letter-spacing: -0.015em;
+      }
+
+      .tail-line {
+        display: inline-block;
+        position: relative;
+        padding: 2px 6px 2px 0;
+      }
+
+      /* Tiny dashed tail-reveal highlight showing what the next hand was allowed to see */
+      .tail-box {
+        position: absolute;
+        inset: -3px -10px -4px -8px;
+        border: 1px dashed currentColor;
+        border-radius: 2px;
+        opacity: 0;
+        pointer-events: none;
+      }
+
+      .tail-chip {
+        position: absolute;
+        right: -1px;
+        bottom: -11px;
+        font: 600 7.5px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        background: var(--paper-rag);
+        padding: 1px 4px;
+        color: inherit;
+        white-space: nowrap;
+      }
+
+      /* Embossed paper fold creases between bands */
+      .seam-line {
+        position: absolute;
+        left: -16px;
+        right: -16px;
+        bottom: -1px;
+        height: 2px;
+        pointer-events: none;
+        z-index: 6;
+        display: flex;
+        align-items: center;
+      }
+
+      .seam-rule {
+        width: 100%;
+        height: 1px;
+        border-top: 1px dashed rgba(30, 22, 14, 0.36);
+        box-shadow:
+          0 1px 0 rgba(255, 255, 255, 0.55),
+          0 -1px 3px rgba(30, 22, 14, 0.14);
+      }
+
+      .seam-tag {
+        position: absolute;
+        right: -96px;
+        top: 50%;
+        transform: translateY(-50%);
+        font: 600 9px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--brass);
+        padding: 4px 7px;
+        background: rgba(23, 20, 17, 0.88);
+        border: 1px solid rgba(201, 166, 107, 0.42);
+        white-space: nowrap;
+        opacity: 0;
+      }
+
+      /* Index tabs sticking out on the left edge of the folded sheet */
+      .index-tab {
+        position: absolute;
+        left: -26px;
+        width: 26px;
+        height: 36px;
+        top: 50%;
+        transform: translateY(-50%);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font: 700 10px / 1 var(--sans);
+        letter-spacing: 0.08em;
+        color: #f4efe4;
+        border-radius: 3px 0 0 3px;
+        box-shadow: -3px 2px 6px rgba(0, 0, 0, 0.25);
+        z-index: 5;
+      }
+
+      .band-1 .index-tab {
+        background: var(--hand-1);
+        top: 26%;
+      }
+      .band-2 .index-tab {
+        background: var(--hand-2);
+        top: 50%;
+      }
+      .band-3 .index-tab {
+        background: var(--hand-3);
+        top: 74%;
+      }
+
+      /* Brass folded-packet clasp shown while folded */
+      .fold-clasp {
+        position: absolute;
+        top: -12px;
+        right: 118px;
+        width: 28px;
+        height: 44px;
+        border: 2.5px solid var(--brass);
+        border-radius: 14px;
+        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.32);
+        pointer-events: none;
+        z-index: 9;
+        opacity: 1;
+      }
+
+      .fold-clasp::after {
+        content: '';
+        position: absolute;
+        inset: 6px 5px 10px;
+        border: 1.5px solid rgba(255, 232, 185, 0.72);
+        border-radius: 8px;
+      }
+
+      .folded-note {
+        position: absolute;
+        bottom: -38px;
+        left: 0;
+        right: 0;
+        text-align: center;
+        font: 500 10px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: rgba(239, 232, 218, 0.62);
+        pointer-events: none;
+      }
+
+      @media (max-width: 1120px) {
+        .stage {
+          grid-template-columns: 1fr;
+          grid-template-rows: auto 1fr;
+          padding: 20px 24px;
+          gap: 16px;
+        }
+        .sheet-rig {
+          transform: scale(0.58);
+        }
+        .seam-tag {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="scroll-track">
+      <main class="stage" aria-label="Exquisite Corpse three-band folded paper reveal">
+        <header class="copy-col">
+          <div class="eyebrow">Rue du Ch&acirc;teau &middot; 1925</div>
+          <h1>Exquisite Corpse</h1>
+          <p class="lede">
+            A sheet folded into three bands passes between three hands, each writer seeing only
+            the last few words peeking past the crease. Unfold the pleats to join one absurd
+            sentence across the seams.
+          </p>
+
+          <ul class="hands-list" id="handsList">
+            <li id="handItem0" class="is-active">
+              <span class="swatch" style="background: #184b6e"></span>
+              <span>Hand I &middot; A.B.</span>
+              <span>Prussian</span>
+            </li>
+            <li id="handItem1">
+              <span class="swatch" style="background: #8c231c"></span>
+              <span>Hand II &middot; J.P.</span>
+              <span>Oxblood</span>
+            </li>
+            <li id="handItem2">
+              <span class="swatch" style="background: #1b5040"></span>
+              <span>Hand III &middot; M.D.</span>
+              <span>Verdigris</span>
+            </li>
+          </ul>
+
+          <div class="phase-readout">
+            <div class="phase-label">
+              <span id="phaseTitle">01 &middot; Folded Sheet</span>
+              <span id="foldDeg">84&deg;</span>
+            </div>
+            <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+          </div>
+        </header>
+
+        <section class="desk-arena" aria-label="Three-band folded paper sheet">
+          <div class="desk-shadow" id="deskShadow"></div>
+
+          <div class="sheet-rig" id="sheetRig">
+            <div class="fold-clasp" id="foldClasp" aria-hidden="true"></div>
+
+            <!-- Band I -->
+            <article class="band band-top band-1" id="band0">
+              <span class="index-tab" aria-hidden="true">I</span>
+              <span class="band-meta">Hand I</span>
+              <span class="band-stamp">A.B.</span>
+              <div class="band-content">
+                <span class="line band-hidden-clip" id="b0Top">The velvet accordion</span>
+                <span class="line">
+                  <span class="tail-line">
+                    whispers to the
+                    <span class="tail-box" id="tailBox0">
+                      <span class="tail-chip">Visible tail</span>
+                    </span>
+                  </span>
+                </span>
+              </div>
+              <div class="seam-line">
+                <div class="seam-rule"></div>
+                <span class="seam-tag" id="seamTag0">Fold I &rarr; II</span>
+              </div>
+              <div class="band-shade" id="shade0"></div>
+            </article>
+
+            <!-- Band II -->
+            <article class="band band-2" id="band1">
+              <span class="index-tab" aria-hidden="true">II</span>
+              <span class="band-meta">Hand II</span>
+              <span class="band-stamp">J.P.</span>
+              <div class="band-content">
+                <span class="line band-hidden-clip" id="b1Top">translucent lighthouse</span>
+                <span class="line">
+                  <span class="tail-line">
+                    while swallowing seven
+                    <span class="tail-box" id="tailBox1">
+                      <span class="tail-chip">Visible tail</span>
+                    </span>
+                  </span>
+                </span>
+              </div>
+              <div class="seam-line">
+                <div class="seam-rule"></div>
+                <span class="seam-tag" id="seamTag1">Fold II &rarr; III</span>
+              </div>
+              <div class="band-shade" id="shade1"></div>
+            </article>
+
+            <!-- Band III -->
+            <article class="band band-bottom band-3" id="band2">
+              <span class="index-tab" aria-hidden="true">III</span>
+              <span class="band-meta">Hand III</span>
+              <span class="band-stamp">M.D.</span>
+              <div class="band-content">
+                <span class="line">porcelain compasses</span>
+                <span class="line">under a sleepy moon.</span>
+              </div>
+              <div class="band-shade" id="shade2"></div>
+            </article>
+
+            <div class="folded-note" id="foldedNote">
+              Two folds closed &middot; Only the previous line&rsquo;s tail shows
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>
