@@ -1,6 +1,6 @@
 # Motion Catalog: what is left
 
-_5,306 of 5,306 patterns pass the gate. Generated 2026-12-25 00:35 UTC by `node tools/progress.mjs`; `node tools/build.mjs` refreshes this file on every build, so it stays current while the gallery is served._
+_5,306 of 5,306 patterns pass the gate. Generated 2026-12-25 03:33 UTC by `node tools/progress.mjs`; `node tools/build.mjs` refreshes this file on every build, so it stays current while the gallery is served._
 
 **Working order: one category at a time, top to bottom.** A category is finished when every pattern in it passes the gate; each new wave of authors works on the first category that still has something left. `node tools/backlog.mjs assign current 6` hands out the next patterns from that category.
 

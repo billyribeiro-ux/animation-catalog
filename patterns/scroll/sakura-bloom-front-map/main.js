@@ -192,12 +192,16 @@ function draw(p) {
   ctx.lineCap = 'round';
   const hp = new Path2D();
   smoothPath(hp, HONSHU);
+  ctx.save();
+  ctx.translate(ox, oy);
+  ctx.scale(S / 100, S / 100);
   ctx.strokeStyle = '#4c4232';
-  ctx.lineWidth = L(7) + 3;
+  ctx.lineWidth = 7 + 3 / (S / 100);
   ctx.stroke(hp);
   ctx.strokeStyle = '#fffaf0';
-  ctx.lineWidth = L(7);
+  ctx.lineWidth = 7;
   ctx.stroke(hp);
+  ctx.restore();
   ctx.fillStyle = '#4c4232';
   ctx.beginPath();
   ctx.arc(X(31), Y(66), L(5.8), 0, Math.PI * 2);
@@ -242,6 +246,18 @@ function draw(p) {
     ctx.fillText(iso[1], X(25), Y(iso[0]) - 6);
   }
   ctx.setLineDash([]);
+
+  // soft botanical wash trailing south of the advancing front line
+  const fyPx = Y(frontY);
+  const washBottom = Math.min(Y(MAP_BOTTOM), fyPx + L(12));
+  if (washBottom > fyPx) {
+    const wash = ctx.createLinearGradient(0, fyPx, 0, washBottom);
+    wash.addColorStop(0, 'rgba(214, 95, 154, 0.22)');
+    wash.addColorStop(0.45, 'rgba(239, 147, 180, 0.11)');
+    wash.addColorStop(1, 'rgba(239, 147, 180, 0)');
+    ctx.fillStyle = wash;
+    ctx.fillRect(X(24), fyPx, X(94) - X(24), washBottom - fyPx);
+  }
 
   // blossom flush south of the front
   for (const d of DOTS) {

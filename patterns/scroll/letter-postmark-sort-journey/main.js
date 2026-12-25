@@ -29,6 +29,7 @@ const canvas = document.querySelector('[data-canvas]');
 const ctx = canvas.getContext('2d');
 const countEl = document.querySelector('[data-count]');
 const stageEl = document.querySelector('[data-stage]');
+const fillEl = document.querySelector('[data-fill]');
 const DPR = Math.min(window.devicePixelRatio || 1, 1.5);
 
 const clamp01 = (t) => Math.max(0, Math.min(1, t));
@@ -51,10 +52,10 @@ function layout() {
   canvas.height = Math.round(H * DPR);
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   const wide = W >= 880;
-  const envW = wide ? Math.min(W * 0.5, 660) : W * 0.86;
+  const envW = wide ? Math.min(W * 0.48, 620) : W * 0.86;
   S = envW / 1000;
-  cx = wide ? W * 0.65 : W * 0.5;
-  cy = wide ? H * 0.545 : H * 0.66;
+  cx = wide ? W * 0.665 : W * 0.5;
+  cy = wide ? H * 0.54 : H * 0.66;
   pool = ctx.createRadialGradient(cx, cy - 60 * S, 20, cx, cy, envW * 1.1);
   pool.addColorStop(0, 'rgba(240,214,160,0.10)');
   pool.addColorStop(1, 'rgba(240,214,160,0)');
@@ -113,25 +114,25 @@ function draw(p) {
   ctx.fillStyle = pool;
   ctx.fillRect(0, 0, W, H);
 
-  // Envelope shadow on the desk.
-  const ew = 1000 * S;
-  const eh = 600 * S;
-  const ex = cx - ew / 2;
-  const ey = cy - eh / 2;
-  ctx.fillStyle = 'rgba(10,6,4,0.32)';
+  // Subtle physical desk drift & tilt as the letter is handled across stops.
+  const rotDeg = ENV_ROT - 1.2 + p * 4.4;
+  const driftX = (p - 0.5) * 14 * S;
+  const driftY = Math.sin(p * Math.PI) * -10 * S;
+
+  // Envelope shadow on the desk, aligned with the envelope's pose.
+  ctx.save();
+  ctx.translate(cx + driftX, cy + driftY);
+  ctx.rotate((rotDeg * Math.PI) / 180);
+  ctx.scale(S, S);
+  ctx.translate(-500, -300);
+  ctx.fillStyle = 'rgba(10,6,4,0.34)';
   ctx.beginPath();
-  ctx.roundRect(ex + 12, ey + 18, ew, eh, 20 * S);
+  ctx.roundRect(14, 22, 1000, 600, 20);
   ctx.fill();
   ctx.fillStyle = 'rgba(10,6,4,0.16)';
   ctx.beginPath();
-  ctx.roundRect(ex + 26, ey + 34, ew, eh, 22 * S);
+  ctx.roundRect(30, 40, 1000, 600, 22);
   ctx.fill();
-
-  ctx.save();
-  ctx.translate(cx, cy);
-  ctx.rotate((ENV_ROT * Math.PI) / 180);
-  ctx.scale(S, S);
-  ctx.translate(-500, -300);
 
   // Body.
   const body = ctx.createLinearGradient(0, 0, 0, 600);
@@ -351,6 +352,10 @@ function draw(p) {
     ctx.moveTo(0, 0);
     ctx.quadraticCurveTo(14, -44, 76, -80);
     ctx.stroke();
+    ctx.fillStyle = 'rgba(40,26,12,0.22)';
+    ctx.beginPath();
+    ctx.roundRect(-14, -22, 150, 56, 7);
+    ctx.fill();
     ctx.fillStyle = '#e6d2a2';
     ctx.beginPath();
     ctx.roundRect(-18, -28, 150, 56, 7);
@@ -403,6 +408,7 @@ function draw(p) {
   // Readouts derive from the same landed state the drawing shows.
   if (countEl) countEl.textContent = String(landed);
   if (stageEl) stageEl.textContent = STAGE_NAMES[landed];
+  if (fillEl) fillEl.style.transform = `scaleX(${p})`;
 
   ctx.fillStyle = vignette;
   ctx.fillRect(0, 0, W, H);

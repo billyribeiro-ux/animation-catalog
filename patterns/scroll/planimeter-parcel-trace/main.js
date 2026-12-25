@@ -123,7 +123,8 @@ function elbowTo(target) {
 }
 
 // Bearing table along each edge; steep edges carry their label rotated along the line.
-const LABEL_T = [0.5, 0.5, 0.5, 0.5, 0.38, 0.5];
+const LABEL_T = [0.5, 0.5, 0.5, 0.5, 0.42, 0.5];
+const LABEL_OFF = [28, 42, 32, 28, 48, 32];
 function drawBearings() {
   ctx.font = `600 ${Math.round(10.5 * s)}px "Inter Var", sans-serif`;
   ctx.textBaseline = 'middle';
@@ -147,8 +148,8 @@ function drawBearings() {
     const label = `N ${Math.abs(Math.round(deg))}° ${deg >= 0 ? 'E' : 'W'} · ${Math.round(edge.len * SCALE_FT)} FT`;
     const tw = ctx.measureText(label).width;
     const steep = Math.abs(deg) > 55;
-    const cx = px + nx * 28 * s;
-    const cy = py + ny * 28 * s;
+    const cx = px + nx * LABEL_OFF[i] * s;
+    const cy = py + ny * LABEL_OFF[i] * s;
     // Steep edges run their label along the line, outside the parcel; the fold keeps the
     // text angle inside (-90, 90], so it reads bottom-to-top and never prints upside-down
     // nor across the boundary.
@@ -178,18 +179,20 @@ function drawBearings() {
 function drawStamp(t) {
   const e = backOut(t);
   ctx.save();
-  ctx.translate(0.7 * W, 0.66 * H);
+  ctx.translate(0.585 * W, 0.7 * H);
   ctx.rotate((-6 * Math.PI) / 180);
   const sc = 1.55 - 0.55 * e;
   ctx.scale(sc, sc);
   ctx.globalAlpha = Math.min(1, t * 1.8);
-  ctx.strokeStyle = 'rgba(194, 51, 31, 0.9)';
-  ctx.lineWidth = 2.5 * s;
+  ctx.strokeStyle = 'rgba(194, 51, 31, 0.92)';
+  ctx.lineWidth = 2.6 * s;
   ctx.beginPath();
   ctx.roundRect(-86 * s, -40 * s, 172 * s, 80 * s, 8 * s);
-  ctx.stroke();
-  ctx.fillStyle = 'rgba(194, 51, 31, 0.06)';
+  ctx.fillStyle = 'rgba(242, 238, 226, 0.88)';
   ctx.fill();
+  ctx.fillStyle = 'rgba(194, 51, 31, 0.08)';
+  ctx.fill();
+  ctx.stroke();
   ctx.fillStyle = 'rgba(178, 42, 24, 0.95)';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'alphabetic';
@@ -352,6 +355,52 @@ function draw(p) {
 
   drawBearings();
 
+  // Swept polar sector: visualizes the area integrated around the pole as the wheel travels.
+  const closeT = clamp01((p - CLOSE.from) / (CLOSE.to - CLOSE.from));
+  const stampT = clamp01((p - STAMP.from) / (STAMP.to - STAMP.from));
+  if (u > 0) {
+    const probe = pointAt(u);
+    ctx.save();
+    ctx.beginPath();
+    if (u >= 0.999) {
+      verts.forEach((v, i) => (i ? ctx.lineTo(v.x, v.y) : ctx.moveTo(v.x, v.y)));
+    } else {
+      ctx.moveTo(anchor.x, anchor.y);
+      ctx.lineTo(verts[0].x, verts[0].y);
+      for (const edge of edges) {
+        if (edge.cum + edge.len <= total * u) ctx.lineTo(edge.b.x, edge.b.y);
+        else break;
+      }
+      ctx.lineTo(probe.x, probe.y);
+    }
+    ctx.closePath();
+    ctx.fillStyle = closeT > 0 ? 'rgba(194, 51, 31, 0.115)' : 'rgba(168, 126, 62, 0.11)';
+    ctx.fill();
+    ctx.clip();
+    // Drafting hatch lines inside the swept sector (denser vermilion once the loop closes).
+    const step = 16 * s;
+    ctx.strokeStyle = closeT > 0 ? 'rgba(194, 51, 31, 0.15)' : 'rgba(138, 107, 63, 0.13)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let x = -H; x < W + H; x += step) {
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x + H, H);
+    }
+    ctx.stroke();
+    ctx.restore();
+    if (u < 0.999) {
+      ctx.save();
+      ctx.setLineDash([4 * s, 5 * s]);
+      ctx.strokeStyle = 'rgba(138, 107, 63, 0.48)';
+      ctx.lineWidth = 1.2 * s;
+      ctx.beginPath();
+      ctx.moveTo(anchor.x, anchor.y);
+      ctx.lineTo(verts[0].x, verts[0].y);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
   // The plan: dashed where the wheel has not been, solid ink behind it.
   ctx.setLineDash([7 * s, 7 * s]);
   ctx.strokeStyle = 'rgba(29, 27, 22, 0.4)';
@@ -376,7 +425,7 @@ function draw(p) {
   if (u > 0) {
     const probe = pointAt(u);
     ctx.strokeStyle = '#1d1b16';
-    ctx.lineWidth = 2.2 * s;
+    ctx.lineWidth = 2.8 * s;
     ctx.beginPath();
     ctx.moveTo(verts[0].x, verts[0].y);
     for (const edge of edges) {
@@ -388,23 +437,21 @@ function draw(p) {
   }
 
   // Red closing tick at the point of beginning.
-  const closeT = clamp01((p - CLOSE.from) / (CLOSE.to - CLOSE.from));
   if (closeT > 0) {
     const e = backOut(closeT);
     ctx.globalAlpha = closeT;
     ctx.beginPath();
-    ctx.arc(verts[0].x, verts[0].y, 6 * s * e, 0, Math.PI * 2);
+    ctx.arc(verts[0].x, verts[0].y, 6.5 * s * e, 0, Math.PI * 2);
     ctx.fillStyle = '#c2331f';
     ctx.fill();
     ctx.beginPath();
-    ctx.arc(verts[0].x, verts[0].y, 11 * s * e, 0, Math.PI * 2);
-    ctx.strokeStyle = 'rgba(194, 51, 31, 0.6)';
-    ctx.lineWidth = 1.5 * s;
+    ctx.arc(verts[0].x, verts[0].y, 12.5 * s * e, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(194, 51, 31, 0.68)';
+    ctx.lineWidth = 1.8 * s;
     ctx.stroke();
     ctx.globalAlpha = 1;
   }
 
-  const stampT = clamp01((p - STAMP.from) / (STAMP.to - STAMP.from));
   if (stampT > 0) drawStamp(stampT);
 
   drawInstrument(u, smooth(clamp01((p - LIFT.from) / (LIFT.to - LIFT.from))));

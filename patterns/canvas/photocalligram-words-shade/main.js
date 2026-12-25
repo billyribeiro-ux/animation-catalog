@@ -73,6 +73,7 @@ let mapW = 1;
 let mapH = 1;
 let words = [];
 let ghostCanvas = null;
+let ghostMask = null;
 let progress = 0;
 let lastRead = '';
 
@@ -249,6 +250,9 @@ function build() {
   paintPortrait(g, mapW, mapH);
   mapData = g.getImageData(0, 0, mapW, mapH).data;
   ghostCanvas = off;
+  ghostMask = document.createElement('canvas');
+  ghostMask.width = mapW;
+  ghostMask.height = mapH;
 
   words = [];
   const measure = (text, size) => {
@@ -502,15 +506,45 @@ function draw() {
   ctx.strokeStyle = 'rgba(96, 72, 44, 0.4)';
   ctx.lineWidth = 1;
   ctx.strokeRect(plate.x + 18.5, plate.y + 18.5, plate.w - 37, plate.h - 37);
-  // The plate carries a faint tonal ghost of the drawing: it is what the handwriting
-  // resolves into, and it is absent while the page rests at the top of the scroll.
-  const ghost = 0.22 * clamp01(progress * 1.6);
-  if (ghost > 0.01 && ghostCanvas) {
+  // The plate carries a tonal ghost of the drawing that reveals vertically in lockstep with
+  // the sweeping settle line: absent at the top of the scroll, halfway down the sitter at
+  // mid scroll, and complete once the last row lands.
+  const sweep = clamp01((progress - 0.08) / 0.8);
+  if (sweep > 0.01 && ghostCanvas && ghostMask) {
+    const mg = ghostMask.getContext('2d');
+    mg.globalCompositeOperation = 'source-over';
+    mg.clearRect(0, 0, mapW, mapH);
+    mg.drawImage(ghostCanvas, 0, 0);
+    if (sweep < 0.99) {
+      mg.globalCompositeOperation = 'destination-in';
+      const cut = sweep * mapH;
+      const feather = Math.max(12, mapH * 0.14);
+      const grad = mg.createLinearGradient(0, Math.max(0, cut - feather * 0.65), 0, Math.min(mapH, cut + feather * 0.35));
+      grad.addColorStop(0, 'rgba(0,0,0,1)');
+      grad.addColorStop(1, 'rgba(0,0,0,0)');
+      mg.fillStyle = grad;
+      mg.fillRect(0, 0, mapW, mapH);
+      mg.globalCompositeOperation = 'source-over';
+    }
     ctx.globalCompositeOperation = 'multiply';
-    ctx.globalAlpha = ghost;
-    ctx.drawImage(ghostCanvas, box.x, box.y, box.w, box.h);
+    ctx.globalAlpha = 0.28 * Math.min(1, sweep * 3);
+    ctx.drawImage(ghostMask, box.x, box.y, box.w, box.h);
     ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = 'source-over';
+
+    // Subtle typesetting datum hairline tracking the active sweep front.
+    if (sweep > 0.04 && sweep < 0.96) {
+      const sy = Math.round(box.y + sweep * box.h) + 0.5;
+      ctx.save();
+      ctx.strokeStyle = 'rgba(122, 58, 32, 0.42)';
+      ctx.lineWidth = 1;
+      ctx.setLineDash([4, 5]);
+      ctx.beginPath();
+      ctx.moveTo(plate.x + 24, sy);
+      ctx.lineTo(plate.x + plate.w - 24, sy);
+      ctx.stroke();
+      ctx.restore();
+    }
   }
   ctx.font = '500 11px "Inter Var"';
   ctx.letterSpacing = '3px';

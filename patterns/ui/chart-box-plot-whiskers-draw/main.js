@@ -59,6 +59,28 @@ function el(tag, attrs = {}) {
   return node;
 }
 
+// Active cohort focus column behind gridlines and plots
+const colStep = PLOT_W / COHORTS.length;
+const focusBand = el('rect', {
+  x: MARGIN.left,
+  y: MARGIN.top,
+  width: colStep,
+  height: PLOT_H,
+  fill: '#eeebe4',
+  opacity: 0,
+});
+const focusRule = el('line', {
+  x1: MARGIN.left,
+  x2: MARGIN.left + colStep,
+  y1: MARGIN.top,
+  y2: MARGIN.top,
+  stroke: '#df3a1e',
+  'stroke-width': 2.5,
+  opacity: 0,
+});
+svg.appendChild(focusBand);
+svg.appendChild(focusRule);
+
 // Gridlines and Y-axis ticks
 const gridGroup = el('g');
 for (let score = SCORE_MIN; score <= SCORE_MAX; score += 10) {
@@ -125,7 +147,6 @@ guidePill.appendChild(guidePillText);
 svg.appendChild(guidePill);
 
 // Build the four box plots
-const colStep = PLOT_W / COHORTS.length;
 const plots = COHORTS.map((c, idx) => {
   const cx = MARGIN.left + colStep * (idx + 0.5);
   const yQ1 = scoreToY(c.q1);
@@ -150,6 +171,16 @@ const plots = COHORTS.map((c, idx) => {
     })
   );
 
+  // Subtle whisker min-max envelope ribbon behind the stems
+  const rangeBand = el('rect', {
+    x: cx - BOX_WIDTH / 2,
+    y: yQ3,
+    width: BOX_WIDTH,
+    height: boxH,
+    fill: 'rgba(20, 22, 26, 0.085)',
+    opacity: 0,
+  });
+
   // Whiskers (upper & lower stems + end caps)
   const upperStem = el('line', {
     x1: cx,
@@ -157,7 +188,7 @@ const plots = COHORTS.map((c, idx) => {
     y1: yQ3,
     y2: yQ3,
     stroke: '#14161a',
-    'stroke-width': 2.2,
+    'stroke-width': 2.8,
     fill: 'none',
   });
   const lowerStem = el('line', {
@@ -166,7 +197,7 @@ const plots = COHORTS.map((c, idx) => {
     y1: yQ1,
     y2: yQ1,
     stroke: '#14161a',
-    'stroke-width': 2.2,
+    'stroke-width': 2.8,
     fill: 'none',
   });
   const upperCap = el('line', {
@@ -175,7 +206,7 @@ const plots = COHORTS.map((c, idx) => {
     y1: yMax,
     y2: yMax,
     stroke: '#14161a',
-    'stroke-width': 2.4,
+    'stroke-width': 3,
     opacity: 0,
     fill: 'none',
   });
@@ -185,7 +216,7 @@ const plots = COHORTS.map((c, idx) => {
     y1: yMin,
     y2: yMin,
     stroke: '#14161a',
-    'stroke-width': 2.4,
+    'stroke-width': 3,
     opacity: 0,
     fill: 'none',
   });
@@ -208,7 +239,7 @@ const plots = COHORTS.map((c, idx) => {
     y1: yMed,
     y2: yMed,
     stroke: '#ef3e23',
-    'stroke-width': 4.5,
+    'stroke-width': 5,
     'stroke-linecap': 'butt',
     opacity: 0,
     fill: 'none',
@@ -232,13 +263,23 @@ const plots = COHORTS.map((c, idx) => {
     const dot = el('circle', {
       cx,
       cy: oy - OUTLIER_DROP,
-      r: 5.5,
-      fill: '#ffffff',
+      r: 6.5,
+      fill: 'rgba(223, 58, 30, 0.16)',
       stroke: '#df3a1e',
-      'stroke-width': 2.6,
+      'stroke-width': 2.8,
       opacity: 0,
     });
-    return { dot, targetY: oy, val };
+    const tag = el('text', {
+      x: cx + 12,
+      y: oy - OUTLIER_DROP + 3.5,
+      fill: '#b92d17',
+      'font-family': 'ui-monospace, SFMono-Regular, Menlo, monospace',
+      'font-size': '10.5',
+      'font-weight': '600',
+      opacity: 0,
+    });
+    tag.textContent = String(val);
+    return { dot, tag, targetY: oy, val };
   });
 
   // X-axis cohort label
@@ -263,8 +304,8 @@ const plots = COHORTS.map((c, idx) => {
   });
   subLabel.textContent = `n=${c.n} · Q1 ${c.q1} / Q3 ${c.q3}`;
 
-  g.append(upperStem, lowerStem, upperCap, lowerCap, box, medianLine, medianTag, nameLabel, subLabel);
-  outlierNodes.forEach(({ dot }) => g.appendChild(dot));
+  g.append(rangeBand, upperStem, lowerStem, upperCap, lowerCap, box, medianLine, medianTag, nameLabel, subLabel);
+  outlierNodes.forEach(({ dot, tag }) => g.append(dot, tag));
   svg.appendChild(g);
 
   return {
@@ -276,6 +317,7 @@ const plots = COHORTS.map((c, idx) => {
     yMin,
     yMax,
     boxH,
+    rangeBand,
     upperStem,
     lowerStem,
     upperCap,
@@ -322,13 +364,16 @@ function render(progress) {
 
     const curUpperY = plot.yQ3 + (plot.yMax - plot.yQ3) * wT;
     const curLowerY = plot.yQ1 + (plot.yMin - plot.yQ1) * wT;
+    plot.rangeBand.setAttribute('y', curUpperY.toFixed(2));
+    plot.rangeBand.setAttribute('height', Math.max(0, curLowerY - curUpperY).toFixed(2));
+    plot.rangeBand.setAttribute('opacity', Math.min(1, wT * 1.4).toFixed(3));
     plot.upperStem.setAttribute('y1', plot.yQ3.toFixed(2));
     plot.upperStem.setAttribute('y2', curUpperY.toFixed(2));
     plot.lowerStem.setAttribute('y1', plot.yQ1.toFixed(2));
     plot.lowerStem.setAttribute('y2', curLowerY.toFixed(2));
 
     const capT = clamp01((wT - 0.72) / 0.28);
-    const capHalf = 22 * easeOutCubic(capT);
+    const capHalf = 26 * easeOutCubic(capT);
     plot.upperCap.setAttribute('x1', (plot.cx - capHalf).toFixed(2));
     plot.upperCap.setAttribute('x2', (plot.cx + capHalf).toFixed(2));
     plot.upperCap.setAttribute('opacity', capT.toFixed(3));
@@ -363,6 +408,8 @@ function render(progress) {
       const cy = o.targetY - OUTLIER_DROP * (1 - eased);
       o.dot.setAttribute('cy', cy.toFixed(2));
       o.dot.setAttribute('opacity', clamp01(oT * 2.2).toFixed(3));
+      o.tag.setAttribute('y', (cy + 3.5).toFixed(2));
+      o.tag.setAttribute('opacity', clamp01((oT - 0.35) / 0.65).toFixed(3));
     });
 
     if (wT >= 0.99 && mT >= 0.99 && allOutliersSettled) {
@@ -384,6 +431,13 @@ function render(progress) {
         ? `IQR ${active.cohort.q1}–${active.cohort.q3} · 4 / 4 complete`
         : `IQR ${active.cohort.q1}–${active.cohort.q3} · ${activePlotIndex + 1} / 4 drawn`;
 
+    const bandX = MARGIN.left + colStep * activePlotIndex;
+    focusBand.setAttribute('x', bandX.toFixed(2));
+    focusBand.setAttribute('opacity', '1');
+    focusRule.setAttribute('x1', bandX.toFixed(2));
+    focusRule.setAttribute('x2', (bandX + colStep).toFixed(2));
+    focusRule.setAttribute('opacity', '1');
+
     guideLine.setAttribute('x1', String(MARGIN.left));
     guideLine.setAttribute('x2', String(active.cx - BOX_WIDTH / 2 - 6));
     guideLine.setAttribute('y1', drawnY.toFixed(2));
@@ -402,6 +456,8 @@ function render(progress) {
     medianValueEl.textContent = liveScore.toFixed(1);
     medianCohortEl.textContent = plots[0].cohort.name;
     medianDetailEl.textContent = 'Boxes rising · reading midpoint';
+    focusBand.setAttribute('opacity', '0');
+    focusRule.setAttribute('opacity', '0');
     guideLine.setAttribute('opacity', '0');
     guidePill.setAttribute('opacity', '0');
   }

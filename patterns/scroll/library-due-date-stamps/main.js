@@ -36,12 +36,24 @@ const canvas = document.querySelector('[data-canvas]');
 const ctx = canvas.getContext('2d');
 const handsEl = document.querySelector('[data-hands]');
 const yearsEl = document.querySelector('[data-years]');
+const barEl = document.querySelector('[data-bar]');
+const swatchEls = [...document.querySelectorAll('[data-decade]')];
 const DPR = Math.min(window.devicePixelRatio || 1, 1.5);
 
 const clamp01 = (t) => Math.max(0, Math.min(1, t));
 const easeOut = (t) => 1 - (1 - t) ** 3;
+const lerp = (a, b, t) => a + (b - a) * t;
 const frac = (n) => n - Math.floor(n);
 const jitter = (i, s) => frac(Math.abs(Math.sin(i * 127.1 + s * 311.7)) * 43758.5453);
+const hexToRgb = (hex) => [
+  parseInt(hex.slice(1, 3), 16),
+  parseInt(hex.slice(3, 5), 16),
+  parseInt(hex.slice(5, 7), 16),
+];
+const rgba = (hex, a) => {
+  const [r, g, b] = hexToRgb(hex);
+  return `rgba(${r},${g},${b},${a})`;
+};
 
 let W = 1;
 let H = 1;
@@ -97,14 +109,18 @@ function draw(p) {
 
   const { x, y, w, h } = card;
 
-  // The card: shadow, worn manila face, crease and pocket wear.
+  // The card: shadow, aged manila face (warms subtly over 37 years of handling), crease and pocket wear.
   ctx.fillStyle = 'rgba(6,9,7,0.45)';
   ctx.beginPath();
   ctx.roundRect(x + 10, y + 16, w, h, 12);
   ctx.fill();
+  const age = clamp01((count - PRE_LANDED) / (STAMPS.length - PRE_LANDED));
+  const liveFace = ctx.createLinearGradient(0, y, 0, y + h);
+  liveFace.addColorStop(0, `rgb(${Math.round(lerp(240, 229, age))},${Math.round(lerp(225, 206, age))},${Math.round(lerp(186, 156, age))})`);
+  liveFace.addColorStop(1, `rgb(${Math.round(lerp(226, 210, age))},${Math.round(lerp(205, 179, age))},${Math.round(lerp(156, 122, age))})`);
   ctx.beginPath();
   ctx.roundRect(x, y, w, h, 10);
-  ctx.fillStyle = faceGrad;
+  ctx.fillStyle = liveFace;
   ctx.fill();
   ctx.strokeStyle = 'rgba(84,56,20,0.5)';
   ctx.lineWidth = 1.5;
@@ -151,6 +167,17 @@ function draw(p) {
   const bottom = y + h * 0.93;
   const rows = STAMPS.length;
   const rowH = (bottom - top) / rows;
+  // Soft decade-ink ledger wash & margin tick for every landed row.
+  for (let i = 0; i < rows; i++) {
+    const a = landed[i];
+    if (a <= 0) continue;
+    const ink = inkFor(STAMPS[i][2]);
+    const ry = top + rowH * i;
+    ctx.fillStyle = rgba(ink, 0.11 * easeOut(a));
+    ctx.fillRect(x + w * 0.08, ry + 1, w * 0.84, rowH - 2);
+    ctx.fillStyle = rgba(ink, 0.68 * easeOut(a));
+    ctx.fillRect(x + w * 0.08, ry + 2, 4, rowH - 4);
+  }
   ctx.strokeStyle = 'rgba(96,66,28,0.4)';
   ctx.lineWidth = 1;
   for (let i = 0; i < rows; i++) {
@@ -171,19 +198,19 @@ function draw(p) {
     const [mon, day, year] = STAMPS[i];
     const s = 1 + (1 - easeOut(a)) * 0.5;
     const rot = ((jitter(i, 1) * 8 - 4) * Math.PI) / 180;
-    const size = Math.round(rowH * 0.5);
+    const size = Math.round(rowH * 0.54);
     ctx.save();
-    ctx.translate(x + w * 0.1 + jitter(i, 2) * w * 0.14, top + rowH * i + rowH * 0.66);
+    ctx.translate(x + w * 0.115 + jitter(i, 2) * w * 0.13, top + rowH * i + rowH * 0.64);
     ctx.rotate(rot);
     ctx.scale(s, s);
-    ctx.globalAlpha = Math.min(1, a * 1.5) * 0.88;
+    ctx.globalAlpha = Math.min(1, a * 1.5) * 0.94;
     ctx.font = `700 ${size}px "Mona Sans Var"`;
     ctx.letterSpacing = `${Math.round(size * 0.08)}px`;
     ctx.fillStyle = inkFor(year);
     const text = `${mon} ${day} ${year}`;
     ctx.fillText(text, 0, 0);
-    ctx.globalAlpha *= 0.35;
-    ctx.fillText(text, 0.8, 0.6);
+    ctx.globalAlpha *= 0.4;
+    ctx.fillText(text, 0.9, 0.7);
     ctx.letterSpacing = '0px';
     ctx.restore();
   }
@@ -226,6 +253,12 @@ function draw(p) {
   // Readouts derive from the same landing state the drawing shows.
   if (handsEl) handsEl.textContent = String(count).padStart(2, '0');
   if (yearsEl && on.length) yearsEl.textContent = `${STAMPS[on[0]][2]}–${STAMPS[on[on.length - 1]][2]}`;
+  if (barEl) barEl.style.transform = `scaleX(${clamp01(p)})`;
+  const lastYear = on.length ? STAMPS[on[on.length - 1]][2] : 1950;
+  swatchEls.forEach((sw) => {
+    const dec = Number(sw.dataset.decade);
+    sw.classList.toggle('on', lastYear >= dec);
+  });
 
   ctx.fillStyle = vignette;
   ctx.fillRect(0, 0, W, H);

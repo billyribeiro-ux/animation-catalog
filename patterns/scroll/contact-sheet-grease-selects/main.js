@@ -164,17 +164,19 @@ for (const m of MARK_PLAN) {
   if (m.kind === 'circle') {
     const cx = c.px + c.pw / 2;
     const cy = c.py + c.ph / 2;
-    const main = el('path', { d: wobbledRing(cx, cy, c.pw / 2 + 15, c.ph / 2 + 5), stroke: GREASE, 'stroke-width': 4 }, marksLayer);
+    const wash = el('ellipse', { cx, cy, rx: c.pw / 2 + 12, ry: c.ph / 2 + 3, fill: GREASE, opacity: 0 }, marksLayer);
+    const main = el('path', { d: wobbledRing(cx, cy, c.pw / 2 + 15, c.ph / 2 + 4.5), stroke: GREASE, 'stroke-width': 5.2 }, marksLayer);
     dash(main);
-    const echo = el('path', { d: wobbledRing(cx + 2.5, cy - 2, c.pw / 2 + 18, c.ph / 2 + 7), stroke: GREASE, 'stroke-width': 2.4, opacity: 0.35 }, marksLayer);
+    const echo = el('path', { d: wobbledRing(cx + 2.5, cy - 2, c.pw / 2 + 18, c.ph / 2 + 6.5), stroke: GREASE, 'stroke-width': 3, opacity: 0.45 }, marksLayer);
     dash(echo);
     renderers.push((p) => {
       const k = win(m, p);
+      wash.setAttribute('opacity', (easeOut(k) * 0.14).toFixed(3));
       main.style.strokeDashoffset = String(1 - easeOut(k));
       echo.style.strokeDashoffset = String(1 - easeOut(clamp01(k * 1.15)));
     });
   } else if (m.kind === 'corners') {
-    const g = el('g', { stroke: GREASE, 'stroke-width': 3.4, opacity: 0 }, marksLayer);
+    const g = el('g', { stroke: GREASE, 'stroke-width': 3.8, opacity: 0 }, marksLayer);
     const L = 20;
     const m2 = 3;
     [[c.px - m2, c.py - m2, 1, 1], [c.px + c.pw + m2, c.py - m2, -1, 1], [c.px - m2, c.py + c.ph + m2, 1, -1], [c.px + c.pw + m2, c.py + c.ph + m2, -1, -1]]
@@ -188,54 +190,64 @@ for (const m of MARK_PLAN) {
       g.setAttribute('transform', `translate(${cx} ${cy}) scale(${s.toFixed(3)}) translate(${-cx} ${-cy})`);
     });
   } else if (m.kind === 'note') {
-    const nx = m.inside ? c.px + c.pw / 2 - 21 : c.x + 2;
-    const ny = m.inside ? c.py + c.ph / 2 + 38 : m.below ? c.y + c.h + 11.5 : c.y - 3.5;
+    const nx = m.inside ? c.px + c.pw / 2 : c.x + 2;
+    const ny = m.inside ? c.py + c.ph / 2 + 34 : m.below ? c.y + c.h + 11.5 : c.y - 4.5;
+    const g = el('g', { opacity: 0, transform: `rotate(-3 ${nx} ${ny})` }, marksLayer);
+    if (m.inside) {
+      el('rect', { x: nx - 27, y: ny - 13.5, width: 54, height: 18, rx: 2.5, fill: '#17110d', stroke: GREASE, 'stroke-width': 1.4 }, g);
+    }
     const t = el('text', {
       x: nx, y: ny, fill: GREASE, 'font-size': 12.5, 'font-weight': 800,
       'font-family': "'Mona Sans Var', 'Inter Var', sans-serif", 'letter-spacing': 1,
-      'paint-order': 'stroke', stroke: '#1a120c', 'stroke-width': 3,
-      transform: `rotate(-3 ${nx} ${ny})`, opacity: 0,
-    }, marksLayer);
+      'text-anchor': m.inside ? 'middle' : 'start',
+      'paint-order': 'stroke', stroke: '#1a120c', 'stroke-width': m.inside ? 0 : 3.2,
+    }, g);
     t.textContent = m.text;
     renderers.push((p) => {
       const k = win(m, p);
       const s = 0.6 + 0.4 * backOut(k);
-      t.setAttribute('opacity', String(Math.min(1, k * 2.2)));
-      t.setAttribute('transform', `rotate(-3 ${nx} ${ny}) translate(${nx} ${ny}) scale(${s.toFixed(3)}) translate(${-nx} ${-ny})`);
+      g.setAttribute('opacity', String(Math.min(1, k * 2.2)));
+      g.setAttribute('transform', `rotate(-3 ${nx} ${ny}) translate(${nx} ${ny}) scale(${s.toFixed(3)}) translate(${-nx} ${-ny})`);
     });
   } else if (m.kind === 'x') {
-    const i2 = 10;
-    const l1 = el('line', { x1: c.px + i2, y1: c.py + i2, x2: c.px + c.pw - i2, y2: c.py + c.ph - i2, stroke: GREASE, 'stroke-width': 5 }, marksLayer);
+    const veil = el('rect', { x: c.px, y: c.py, width: c.pw, height: c.ph, fill: '#160907', opacity: 0 }, marksLayer);
+    const i2 = 9;
+    const l1 = el('line', { x1: c.px + i2, y1: c.py + i2, x2: c.px + c.pw - i2, y2: c.py + c.ph - i2, stroke: GREASE, 'stroke-width': 6.4 }, marksLayer);
     dash(l1);
-    const l2 = el('line', { x1: c.px + c.pw - i2, y1: c.py + i2, x2: c.px + i2, y2: c.py + c.ph - i2, stroke: GREASE, 'stroke-width': 5 }, marksLayer);
+    const l2 = el('line', { x1: c.px + c.pw - i2, y1: c.py + i2, x2: c.px + i2, y2: c.py + c.ph - i2, stroke: GREASE, 'stroke-width': 6.4 }, marksLayer);
     dash(l2);
     renderers.push((p) => {
       const k = win(m, p);
+      veil.setAttribute('opacity', (easeOut(k) * 0.46).toFixed(3));
       l1.style.strokeDashoffset = String(1 - clamp01(k * 2));
       l2.style.strokeDashoffset = String(1 - clamp01(k * 2 - 1));
     });
   } else if (m.kind === 'strike') {
     const c1 = cells[m.cell + m.span - 1];
+    const rowWash = el('rect', { x: c.x - 4, y: c.y - 2, width: c1.x + c1.w - c.x + 8, height: c.h + 4, rx: 3, fill: '#180a08', opacity: 0 }, marksLayer);
     const y = c.py + c.ph * 0.52;
     const midx = (c.px + c1.px + c1.pw) / 2;
-    const main = el('path', { d: `M ${c.px - 10} ${y} Q ${midx} ${y + 9} ${c1.px + c1.pw + 10} ${y - 3}`, stroke: GREASE, 'stroke-width': 5.5 }, marksLayer);
+    const main = el('path', { d: `M ${c.px - 10} ${y} Q ${midx} ${y + 9} ${c1.px + c1.pw + 10} ${y - 3}`, stroke: GREASE, 'stroke-width': 7 }, marksLayer);
     dash(main);
-    const echo = el('path', { d: `M ${c.px - 6} ${y + 7} L ${c1.px + c1.pw + 4} ${y + 4}`, stroke: GREASE, 'stroke-width': 2.2, opacity: 0.35 }, marksLayer);
+    const echo = el('path', { d: `M ${c.px - 6} ${y + 8} L ${c1.px + c1.pw + 4} ${y + 5}`, stroke: GREASE, 'stroke-width': 3.2, opacity: 0.48 }, marksLayer);
     dash(echo);
     renderers.push((p) => {
       const k = easeOut(win(m, p));
+      rowWash.setAttribute('opacity', (k * 0.44).toFixed(3));
       main.style.strokeDashoffset = String(1 - k);
       echo.style.strokeDashoffset = String(1 - k);
     });
   } else if (m.kind === 'hero') {
     const cx = c.px + c.pw / 2;
     const cy = c.py + c.ph / 2;
-    const outer = el('path', { d: wobbledRing(cx, cy, c.pw / 2 + 24, c.ph / 2 + 12), stroke: GREASE, 'stroke-width': 4.6 }, marksLayer);
+    const halo = el('ellipse', { cx, cy, rx: c.pw / 2 + 23, ry: c.ph / 2 + 12, fill: GREASE, opacity: 0 }, marksLayer);
+    const outer = el('path', { d: wobbledRing(cx, cy, c.pw / 2 + 24, c.ph / 2 + 12), stroke: GREASE, 'stroke-width': 5.8 }, marksLayer);
     dash(outer);
-    const inner = el('path', { d: wobbledRing(cx, cy, c.pw / 2 + 14, c.ph / 2 + 8), stroke: GREASE, 'stroke-width': 3.4 }, marksLayer);
+    const inner = el('path', { d: wobbledRing(cx, cy, c.pw / 2 + 14, c.ph / 2 + 7.5), stroke: GREASE, 'stroke-width': 4.2 }, marksLayer);
     dash(inner);
     renderers.push((p) => {
       const k = win(m, p);
+      halo.setAttribute('opacity', (easeOut(k) * 0.16).toFixed(3));
       outer.style.strokeDashoffset = String(1 - easeOut(clamp01(k * 2)));
       inner.style.strokeDashoffset = String(1 - easeOut(clamp01(k * 2 - 1)));
     });

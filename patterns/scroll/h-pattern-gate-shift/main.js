@@ -163,7 +163,7 @@ function drawGrid(gate) {
   ctx.stroke();
 }
 
-function drawGate(geo) {
+function drawGate(geo, activeGear, activePos) {
   const { gate, xs, railY, G } = geo;
   ctx.fillStyle = '#15181d';
   rr(gate.x - 16, gate.y - 16, gate.w + 32, gate.h + 32, 18);
@@ -174,6 +174,19 @@ function drawGate(geo) {
   ctx.fillStyle = '#1b1f25';
   rr(gate.x, gate.y, gate.w, gate.h, 12);
   ctx.fill();
+  // Warm instrument lamp pool following the lever across the gate plate
+  if (activePos) {
+    ctx.save();
+    rr(gate.x, gate.y, gate.w, gate.h, 12);
+    ctx.clip();
+    const lamp = ctx.createRadialGradient(activePos[0], activePos[1], 12, activePos[0], activePos[1], 190);
+    lamp.addColorStop(0, 'rgba(217, 179, 106, 0.24)');
+    lamp.addColorStop(0.55, 'rgba(217, 179, 106, 0.08)');
+    lamp.addColorStop(1, 'rgba(217, 179, 106, 0)');
+    ctx.fillStyle = lamp;
+    ctx.fillRect(gate.x, gate.y, gate.w, gate.h);
+    ctx.restore();
+  }
   for (const [bx, by] of [
     [gate.x - 8, gate.y - 8],
     [gate.x + gate.w + 8, gate.y - 8],
@@ -201,12 +214,13 @@ function drawGate(geo) {
   for (const x of xs) slot(x - 21, yTop - 30, 42, yBot - yTop + 60);
   // detent seats
   for (const k of ['1', '2', '3', '4', '5', 'R']) {
+    const isHit = activeGear === k;
     ctx.beginPath();
-    ctx.arc(G[k][0], G[k][1], 4.5, 0, Math.PI * 2);
-    ctx.fillStyle = '#08090b';
+    ctx.arc(G[k][0], G[k][1], isHit ? 8 : 4.5, 0, Math.PI * 2);
+    ctx.fillStyle = isHit ? 'rgba(217,179,106,0.22)' : '#08090b';
     ctx.fill();
-    ctx.strokeStyle = 'rgba(217,179,106,0.35)';
-    ctx.lineWidth = 1;
+    ctx.strokeStyle = isHit ? 'rgba(236,204,126,0.85)' : 'rgba(217,179,106,0.35)';
+    ctx.lineWidth = isHit ? 1.8 : 1;
     ctx.stroke();
   }
   // numerals beside their slots
@@ -215,17 +229,18 @@ function drawGate(geo) {
   for (const k of ['1', '2', '3', '4', '5']) {
     const [x, y] = G[k];
     const rightSide = x >= xs[2] - 1;
+    const isActive = activeGear === k;
     ctx.textAlign = rightSide ? 'right' : 'left';
-    ctx.fillStyle = 'rgba(236,231,219,0.78)';
-    ctx.fillText(k, rightSide ? x - 34 : x + 34, y + 8);
+    ctx.fillStyle = isActive ? '#e8c474' : 'rgba(236,231,219,0.78)';
+    ctx.fillText(k, rightSide ? x - 31 : x + 31, y + 8);
   }
   ctx.textAlign = 'right';
   ctx.fillStyle = 'rgba(201,106,74,0.85)';
-  ctx.fillText('R', G.R[0] - 34, G.R[1] + 8);
-  ctx.font = '600 15px "Inter Var"';
+  ctx.fillText('R', G.R[0] - 31, G.R[1] + 8);
+  ctx.font = '600 14px "Inter Var"';
   ctx.textAlign = 'left';
-  ctx.fillStyle = 'rgba(236,231,219,0.45)';
-  ctx.fillText('N', xs[1] + 40, railY + 6);
+  ctx.fillStyle = activeGear === 'N' ? '#e8c474' : 'rgba(236,231,219,0.48)';
+  ctx.fillText('N', xs[1] + 30, railY - 30);
   // plate caption
   ctx.font = '500 11px "Inter Var"';
   ctx.letterSpacing = '0.14em';
@@ -237,39 +252,44 @@ function drawGate(geo) {
 }
 
 function drawTrace(segs, traveled) {
-  ctx.save();
-  ctx.setLineDash([1.6, 7.4]);
-  ctx.lineCap = 'round';
-  ctx.lineWidth = 2.6;
-  ctx.strokeStyle = 'rgba(217,179,106,0.92)';
-  for (const seg of segs) {
-    const end = seg.d0 + seg.len;
-    if (end <= traveled) {
-      ctx.beginPath();
-      seg.pts.forEach(([x, y], i) => (i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y)));
-      ctx.stroke();
-    } else if (seg.d0 < traveled) {
-      const d = traveled - seg.d0;
-      const trimmed = [seg.pts[0]];
-      let acc = 0;
-      for (let i = 1; i < seg.pts.length; i++) {
-        const sl = segLen(seg.pts[i - 1], seg.pts[i]);
-        if (acc + sl <= d) {
-          trimmed.push(seg.pts[i]);
-          acc += sl;
-        } else {
-          const t = sl === 0 ? 0 : (d - acc) / sl;
-          trimmed.push([lerp(seg.pts[i - 1][0], seg.pts[i][0], t), lerp(seg.pts[i - 1][1], seg.pts[i][1], t)]);
-          break;
+  const strokeSegs = (dash, width, style) => {
+    ctx.save();
+    ctx.setLineDash(dash);
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = width;
+    ctx.strokeStyle = style;
+    for (const seg of segs) {
+      const end = seg.d0 + seg.len;
+      if (end <= traveled) {
+        ctx.beginPath();
+        seg.pts.forEach(([x, y], i) => (i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y)));
+        ctx.stroke();
+      } else if (seg.d0 < traveled) {
+        const d = traveled - seg.d0;
+        const trimmed = [seg.pts[0]];
+        let acc = 0;
+        for (let i = 1; i < seg.pts.length; i++) {
+          const sl = segLen(seg.pts[i - 1], seg.pts[i]);
+          if (acc + sl <= d) {
+            trimmed.push(seg.pts[i]);
+            acc += sl;
+          } else {
+            const t = sl === 0 ? 0 : (d - acc) / sl;
+            trimmed.push([lerp(seg.pts[i - 1][0], seg.pts[i][0], t), lerp(seg.pts[i - 1][1], seg.pts[i][1], t)]);
+            break;
+          }
         }
-      }
-      ctx.beginPath();
-      trimmed.forEach(([x, y], i) => (i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y)));
-      ctx.stroke();
-      break;
-    } else break;
-  }
-  ctx.restore();
+        ctx.beginPath();
+        trimmed.forEach(([x, y], i) => (i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y)));
+        ctx.stroke();
+        break;
+      } else break;
+    }
+    ctx.restore();
+  };
+  strokeSegs([], 22, 'rgba(201, 163, 92, 0.2)');
+  strokeSegs([1.8, 7.2], 3, 'rgba(232, 196, 116, 0.96)');
 }
 
 function drawCone(geo, conePt, cone) {
@@ -342,8 +362,9 @@ function drawKnob(pos) {
   ctx.stroke();
 }
 
-function drawTach(t, rpm) {
+function drawTach(t, rpm, spd) {
   const { x, y, r } = t;
+  const ang = (v) => ((135 + (270 * v) / TACH_MAX) * Math.PI) / 180;
   ctx.beginPath();
   ctx.arc(x, y, r + 12, 0, Math.PI * 2);
   ctx.fillStyle = '#171a1f';
@@ -351,6 +372,16 @@ function drawTach(t, rpm) {
   ctx.strokeStyle = '#2e333b';
   ctx.lineWidth = 1.5;
   ctx.stroke();
+  // Outer brass bezel arc showing road speed (0 → 160 km/h)
+  const spdFrac = Math.min(1, Math.max(0, spd / 160));
+  if (spdFrac > 0.005) {
+    ctx.beginPath();
+    ctx.arc(x, y, r + 12, ang(0), ang(TACH_MAX * spdFrac));
+    ctx.strokeStyle = '#d9b36a';
+    ctx.lineWidth = 5;
+    ctx.lineCap = 'round';
+    ctx.stroke();
+  }
   ctx.beginPath();
   ctx.arc(x, y, r, 0, Math.PI * 2);
   ctx.fillStyle = '#efe8d6';
@@ -358,7 +389,18 @@ function drawTach(t, rpm) {
   ctx.strokeStyle = 'rgba(138,106,56,0.55)';
   ctx.lineWidth = 3;
   ctx.stroke();
-  const ang = (v) => ((135 + (270 * v) / TACH_MAX) * Math.PI) / 180;
+  // Swept amber rev sector behind the needle
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  ctx.arc(x, y, r - 20, ang(0), ang(rpm));
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(201, 148, 56, 0.2)';
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(x, y, r - 8, ang(0), ang(rpm));
+  ctx.strokeStyle = 'rgba(184, 128, 42, 0.72)';
+  ctx.lineWidth = 5;
+  ctx.stroke();
   ctx.beginPath();
   ctx.arc(x, y, r - 8, ang(REDLINE), ang(TACH_MAX));
   ctx.strokeStyle = '#a8402c';
@@ -426,12 +468,13 @@ function draw(p) {
   ctx.fillStyle = glow;
   ctx.fillRect(0, 0, W, H);
   drawGrid(geo.gate);
-  drawGate(geo);
   const st = evaluate(p, geo);
+  const activeGear = st.label.includes('→') ? st.label.split('→')[1].trim() : st.label;
+  drawGate(geo, activeGear, st.pos);
   drawTrace(st.segs, st.traveled);
   if (st.cone > 0 && st.conePt) drawCone(geo, st.conePt, st.cone);
   drawKnob(st.pos);
-  drawTach(geo.tach, st.rpm);
+  drawTach(geo.tach, st.rpm, st.spd);
   setText(els.gear, st.label);
   setText(els.rpm, String(Math.round(st.rpm)).padStart(4, '0'));
   setText(els.speed, String(Math.round(st.spd)));

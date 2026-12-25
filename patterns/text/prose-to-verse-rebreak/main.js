@@ -90,6 +90,7 @@ const movers = [];
 
 const P = [];
 const V = [];
+const wordW = [];
 const state = { p: 0 };
 let width0 = 1;
 let width1 = 1;
@@ -98,6 +99,8 @@ let ch1 = 26;
 let fieldH0 = 10;
 let fieldH1 = 10;
 let padTB = 0;
+let padLR = 0;
+let padL = 0;
 const meter = document.createElement('canvas');
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
 const smooth = (u) => u * u * (3 - 2 * u);
@@ -105,20 +108,27 @@ const smooth = (u) => u * u * (3 - 2 * u);
 function measure() {
   P.length = 0;
   V.length = 0;
+  wordW.length = 0;
+  // Reset field width before measuring sources so prose wraps at its natural full measure.
+  field.style.width = '';
   // The hidden sources are absolutely positioned, so they are the offsetParent of their
   // own spans: add each source block's offset to reach field coordinates.
   const pb = { x: proseEl.offsetLeft, y: proseEl.offsetTop };
   const vb = { x: verseEl.offsetLeft, y: verseEl.offsetTop };
-  proseSpans.forEach((span) => P.push({ x: pb.x + span.offsetLeft, y: pb.y + span.offsetTop }));
+  proseSpans.forEach((span) => {
+    P.push({ x: pb.x + span.offsetLeft, y: pb.y + span.offsetTop });
+    wordW.push(span.offsetWidth);
+  });
   verseSpans.forEach((span) => V.push({ x: vb.x + span.offsetLeft, y: vb.y + span.offsetTop }));
-  const padL = proseSpans[0].offsetLeft;
-  const widest = (list) => list.reduce((max, span) => Math.max(max, span.offsetLeft + span.offsetWidth), 0) - padL;
+  padL = pb.x + proseSpans[0].offsetLeft;
+  const widest = (list) => list.reduce((max, span) => Math.max(max, span.offsetLeft + span.offsetWidth), 0) - proseSpans[0].offsetLeft;
   width0 = Math.max(120, widest(proseSpans));
   width1 = Math.max(80, widest(verseSpans));
   fieldH0 = proseEl.offsetHeight;
   fieldH1 = verseEl.offsetHeight;
   const cs = getComputedStyle(field);
   padTB = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom) + parseFloat(cs.borderTopWidth) + parseFloat(cs.borderBottomWidth);
+  padLR = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + parseFloat(cs.borderLeftWidth) + parseFloat(cs.borderRightWidth);
   const mctx = meter.getContext('2d');
   mctx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
   const chW = Math.max(1, mctx.measureText('0').width);
@@ -129,6 +139,7 @@ function measure() {
 const starts = lines.map((_, k) => (k >= 5 ? TAIL_AT + (k - 5) * PACE_TAIL : HEAD_AT + k * PACE_HEAD));
 
 function render(p) {
+  let maxRight = 0;
   movers.forEach((span, i) => {
     const start = starts[lineOf[i]] + inLine[i] * 0.006;
     const u = smooth(clamp01((p - start) / FLIGHT));
@@ -137,11 +148,14 @@ function render(p) {
     const x = a.x + (b.x - a.x) * u;
     const y = a.y + (b.y - a.y) * u;
     span.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0)`;
+    if (x + wordW[i] > maxRight) maxRight = x + wordW[i];
   });
+  const liveW = Math.max(width1, maxRight - padL);
   const g = smooth(clamp01(p));
   const gh = smooth(clamp01(p / GROW_BY));
   bar.style.width = `${((100 * (width0 + (width1 - width0) * g)) / width0).toFixed(2)}%`;
   chEl.textContent = `${Math.round(ch0 + (ch1 - ch0) * g)} ch`;
+  field.style.width = `${(liveW + padLR + 12).toFixed(1)}px`;
   field.style.height = `${(fieldH0 + (fieldH1 - fieldH0) * gh + padTB).toFixed(1)}px`;
 }
 

@@ -58,6 +58,7 @@ nodeIn('#n-sanskrit', 0.2);
 nodeIn('#n-of', 0.3);
 nodeIn('#n-frankish', 0.36);
 tl.to('#p-royal', { strokeDashoffset: 0, duration: 0.14 }, 0.52)
+  .fromTo('#hw-halo', { opacity: 0, scale: 0.85, transformOrigin: '380px 800px' }, { opacity: 1, scale: 1, duration: 0.16, ease: 'power2.out' }, 0.68)
   .fromTo('#headword', { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.14, ease: 'power3.out' }, 0.72)
   .to('#hw-underline', { strokeDashoffset: 0, duration: 0.08 }, 0.86)
   .fromTo('#headmeta', { opacity: 0 }, { opacity: 1, duration: 0.08 }, 0.88);

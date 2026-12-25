@@ -365,8 +365,13 @@ try {
       warnings.push('two neighbouring scroll stops captured identical frames; if the effect should move between them, the scrub is not wired');
     }
     // A scrub that barely moves between two stops still passes on its largest pair, and it is
-    // the "three frames that could be one" the curator rejects by eye.
-    const still = interaction === 'scroll' ? changed.slice(0, 2).find((value) => value < 0.01) : undefined;
+    // the "three frames that could be one" the curator rejects by eye. Require the finer
+    // tolerance (changedFine) to also read low so soft colour shifts and thin editorial
+    // strokes with plainly distinct frames do not emit false-positive warnings.
+    const stillIdx = interaction === 'scroll'
+      ? changed.slice(0, 2).findIndex((value, index) => value < 0.01 && changedFine[index] < 0.01)
+      : -1;
+    const still = stillIdx >= 0 ? changed[stillIdx] : undefined;
     if (still !== undefined && still >= 0.0002) {
       warnings.push(`two neighbouring scroll stops differ by only ${(still * 100).toFixed(1)}%; if the effect should move between them, the frames read as one`);
     }

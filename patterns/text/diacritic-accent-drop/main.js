@@ -15,8 +15,8 @@ const START = [0.08, 0.2, 0.42, 0.6]; // lift-off progress: acute, circumflex, c
 const FALLS = [0.13, 0.26, 0.16, 0.2]; // drop progress per mark, shared out over its route
 const LIFT = 0.05; // progress to rise off the rail
 const LOCALE_FLIP = 0.88; // progress where the chip turns FR and the card is stamped
-const PULSE_TO = 1.6; // scale the landing ring reaches as it fades
-const RING_TIME = 0.12; // landing ring pulse time
+const PULSE_TO = 1.85; // scale the landing ring reaches as it fades
+const RING_TIME = 0.13; // landing ring pulse time
 const SLOT_X = [0.13, 0.37, 0.7, 0.85]; // rail slots, left to right
 const MARK_SCALE = 2.4; // mark size as a share of its letter's font size
 const DOCK_SCALE = 0.52; // mark scale as it settles onto its letter
@@ -45,7 +45,11 @@ const ROUTES = [
 
 const stage = document.querySelector('[data-stage]');
 const rail = document.querySelector('[data-rail]');
+const railFill = document.querySelector('[data-rail-fill]');
 const chip = document.querySelector('[data-locale]');
+const meterFill = document.querySelector('[data-meter]');
+const accentsEl = document.querySelector('[data-accents]');
+const menuEl = document.querySelector('.menu');
 const targets = [...document.querySelectorAll('.tgt')].sort(
   (a, b) => Number(a.dataset.drop) - Number(b.dataset.drop)
 );
@@ -73,6 +77,8 @@ function clear() {
   rig.forEach((m) => {
     m.tgt.textContent = m.plain;
     m.tgt.classList.remove('landed');
+    const dish = m.tgt.closest('.dish');
+    if (dish) dish.classList.remove('localized');
     m.mark.remove();
     m.ring.remove();
     m.echoes.forEach((e) => e.remove());
@@ -80,6 +86,10 @@ function clear() {
   rig = [];
   chip.textContent = 'EN';
   chip.classList.remove('fr');
+  if (menuEl) menuEl.classList.remove('fr');
+  if (meterFill) meterFill.style.transform = 'scaleX(0)';
+  if (railFill) railFill.style.transform = 'scaleX(0)';
+  if (accentsEl) accentsEl.textContent = '0 / 4 accents';
 }
 
 function build() {
@@ -147,7 +157,7 @@ function build() {
       e.style.top = m.mark.style.top;
     });
     // park the landing ring over the letter
-    const d = m.rect.h * 1.3;
+    const d = m.rect.h * 1.48;
     m.ring.style.width = `${d}px`;
     m.ring.style.height = `${d}px`;
     m.ring.style.left = `${m.rect.cx - d / 2}px`;
@@ -155,16 +165,24 @@ function build() {
   });
 
   const apply = (time) => {
+    let landedCount = 0;
     rig.forEach((m) => {
       const landed = time >= m.land - 0.004;
+      if (landed) landedCount++;
       const next = landed ? m.accented : m.plain;
       if (m.tgt.textContent !== next) m.tgt.textContent = next;
       m.tgt.classList.toggle('landed', landed);
+      const dish = m.tgt.closest('.dish');
+      if (dish) dish.classList.toggle('localized', landed);
     });
     const fr = time >= LOCALE_FLIP;
     const label = fr ? 'FR' : 'EN';
     if (chip.textContent !== label) chip.textContent = label;
     chip.classList.toggle('fr', fr);
+    if (menuEl) menuEl.classList.toggle('fr', fr);
+    if (meterFill) meterFill.style.transform = `scaleX(${Math.max(0, Math.min(1, time))})`;
+    if (railFill) railFill.style.transform = `scaleX(${Math.max(0, Math.min(1, time))})`;
+    if (accentsEl) accentsEl.textContent = `${landedCount} / ${rig.length} accents`;
   };
 
   timeline = gsap.timeline({

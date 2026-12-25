@@ -42,6 +42,7 @@ const canvas = document.querySelector('[data-canvas]');
 const ctx = canvas.getContext('2d');
 const chipMarks = document.querySelector('[data-marks]');
 const chipTop = document.querySelector('[data-top]');
+const chipFill = document.querySelector('[data-fill]');
 const DPR = Math.min(window.devicePixelRatio || 1, 1.5);
 const view = { s: 1, tx: 0, ty: 0, w: 1, h: 1 };
 
@@ -180,13 +181,13 @@ function ticksAndNumbers(x, w, y0, y1) {
       ctx.font = '500 10px Inter, sans-serif';
       ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
-      ctx.fillText(String(cm), x + 16, y);
+      ctx.fillText(String(cm), x + 15, cm % 100 === 0 ? y - 7 : y);
     }
   }
   ctx.fillStyle = 'rgba(178, 62, 48, 0.85)';
   for (let cm = 100; cm <= SCALE_TOP_CM; cm += 100) {
     const y = yForCm(cm);
-    if (y >= y0 && y <= y1) ctx.fillRect(x + 1, y - 1, w - 8, 2);
+    if (y >= y0 && y <= y1) ctx.fillRect(x + 1, y - 1, w - 4, 2);
   }
 }
 
@@ -280,6 +281,29 @@ function drawMarks(p) {
     if (f <= 0) return;
     const y = yForCm(m.cm);
     const fresh = i === newest;
+    // subtle horizontal sightline and warm elevation band tying the newest mark to the ribbon
+    const isTop = i === (newest >= 0 ? newest : 0);
+    if (isTop && f >= 0.35) {
+      const bandAlpha = clamp01((f - 0.35) / 0.45);
+      const tapeX = 1140;
+      ctx.save();
+      ctx.globalAlpha = bandAlpha;
+      const bandGrad = ctx.createLinearGradient(0, y - 16, 0, y + 16);
+      bandGrad.addColorStop(0, 'rgba(234, 217, 189, 0)');
+      bandGrad.addColorStop(0.5, 'rgba(234, 217, 189, 0.13)');
+      bandGrad.addColorStop(1, 'rgba(234, 217, 189, 0)');
+      ctx.fillStyle = bandGrad;
+      ctx.fillRect(OPEN.x0, y - 16, tapeX - OPEN.x0, 32);
+      ctx.setLineDash([4, 6]);
+      ctx.strokeStyle = 'rgba(234, 217, 189, 0.42)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(790, y);
+      ctx.lineTo(tapeX - 6, y);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+    }
     // graphite on dark paint: a pale silvery line, brighter while fresh
     ctx.globalAlpha = fresh ? 1 : 0.9;
     ctx.strokeStyle = fresh ? '#d2d2d8' : '#a2a2aa';
@@ -298,8 +322,8 @@ function drawMarks(p) {
     ctx.lineTo(594 + 42 * f, y - 2.4);
     ctx.stroke();
     ctx.globalAlpha = 1;
-    if (f > 0.65) {
-      ctx.globalAlpha = clamp01((f - 0.65) / 0.35) * (fresh ? 1 : 0.85);
+    if (f > 0.5) {
+      ctx.globalAlpha = clamp01((f - 0.5) / 0.35) * (fresh ? 1 : 0.85);
       ctx.fillStyle = '#ead9bd';
       ctx.font = '500 13px Inter, sans-serif';
       ctx.fillText(`${m.who} · ${m.year} · ${m.cm}`, 652, y);
@@ -423,6 +447,7 @@ function updateChip(p) {
   const n = Math.max(1, newest + 1);
   const m = MARKS[Math.max(0, newest)];
   const key = `${n}:${m.cm}`;
+  if (chipFill) chipFill.style.transform = `scaleX(${p})`;
   if (key === chipKey) return;
   chipKey = key;
   chipMarks.textContent = String(n);
