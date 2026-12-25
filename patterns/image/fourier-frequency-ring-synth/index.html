@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Fourier Frequency Ring Synth</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --ink: #eef4fa;
+        --muted: rgba(218, 232, 248, 0.58);
+        --cyan: #38dbff;
+        --amber: #ff8240;
+        --rule: rgba(168, 210, 244, 0.16);
+      }
+      body {
+        background: #060a11;
+        color: var(--ink);
+        overflow-x: hidden;
+      }
+      #track {
+        height: 450vh;
+        position: relative;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        background: #060a11;
+      }
+      #fft-canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+      .rail {
+        position: relative;
+        z-index: 2;
+        width: 344px;
+        height: 100%;
+        padding: 40px 32px 36px 40px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        pointer-events: none;
+        background: linear-gradient(
+          90deg,
+          rgba(5, 8, 15, 0.88) 0%,
+          rgba(5, 8, 15, 0.62) 72%,
+          rgba(5, 8, 15, 0) 100%
+        );
+      }
+      .kicker {
+        font-family: var(--sans);
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--cyan);
+        margin: 0 0 14px;
+      }
+      h1 {
+        font-family: var(--wide);
+        font-size: clamp(32px, 3.4vw, 46px);
+        font-weight: 700;
+        font-stretch: 92%;
+        line-height: 0.96;
+        letter-spacing: -0.03em;
+        margin: 0 0 16px;
+        color: var(--ink);
+      }
+      .lead {
+        font-family: var(--serif);
+        font-size: 14px;
+        line-height: 1.56;
+        color: var(--muted);
+        margin: 0;
+        max-width: 26ch;
+      }
+      .readout-card {
+        border-top: 1px solid var(--rule);
+        border-bottom: 1px solid var(--rule);
+        padding: 16px 0;
+        margin: 18px 0;
+      }
+      .readout-head {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 10px;
+        margin-bottom: 10px;
+      }
+      .cutoff-val {
+        font-family: var(--wide);
+        font-size: 28px;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        letter-spacing: -0.02em;
+        color: var(--ink);
+        line-height: 1;
+      }
+      .cutoff-sub {
+        font-size: 10px;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--muted);
+        margin-top: 4px;
+      }
+      .ring-pill {
+        font-size: 10.5px;
+        font-weight: 600;
+        letter-spacing: 0.11em;
+        text-transform: uppercase;
+        padding: 4px 10px;
+        border-radius: 999px;
+        background: rgba(56, 219, 255, 0.14);
+        border: 1px solid rgba(56, 219, 255, 0.42);
+        color: #cff6ff;
+        white-space: nowrap;
+      }
+      .ring-pill.full {
+        background: rgba(255, 130, 64, 0.18);
+        border-color: rgba(255, 152, 96, 0.58);
+        color: #ffe2d1;
+      }
+      .spectrum-bars {
+        display: grid;
+        grid-template-columns: repeat(9, 1fr);
+        gap: 4px;
+        height: 28px;
+        align-items: end;
+        margin: 12px 0 10px;
+      }
+      .spec-bar {
+        width: 100%;
+        height: 20%;
+        border-radius: 2px 2px 0 0;
+        background: rgba(140, 185, 224, 0.18);
+        transition: background-color 0.18s;
+      }
+      .spec-bar.on {
+        background: linear-gradient(180deg, var(--amber) 0%, var(--cyan) 85%);
+      }
+      .metrics {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+        margin-top: 10px;
+      }
+      .metric-label {
+        font-size: 10px;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--muted);
+        margin-bottom: 3px;
+      }
+      .metric-value {
+        font-size: 13px;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        color: var(--ink);
+      }
+      .steps {
+        display: flex;
+        flex-direction: column;
+        gap: 9px;
+      }
+      .step {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 11px;
+        letter-spacing: 0.09em;
+        text-transform: uppercase;
+        color: rgba(218, 232, 248, 0.34);
+      }
+      .step-num {
+        font-variant-numeric: tabular-nums;
+        font-weight: 700;
+        width: 20px;
+      }
+      .step-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 999px;
+        background: currentColor;
+        opacity: 0.6;
+      }
+      .step.active {
+        color: var(--ink);
+      }
+      .step.active .step-dot {
+        background: var(--cyan);
+        opacity: 1;
+        box-shadow: 0 0 10px rgba(56, 219, 255, 0.85);
+      }
+      .foot {
+        font-size: 10.5px;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: rgba(218, 232, 248, 0.42);
+        margin-top: 16px;
+      }
+      @media (max-width: 820px) {
+        .rail {
+          width: 100%;
+          height: auto;
+          padding: 20px;
+          background: linear-gradient(180deg, rgba(5, 8, 15, 0.9) 0%, rgba(5, 8, 15, 0) 100%);
+        }
+        .lead,
+        .readout-card,
+        .steps,
+        .foot {
+          display: none;
+        }
+        h1 {
+          font-size: 28px;
+          margin-bottom: 0;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="track">
+      <section class="stage" aria-label="2D Fourier frequency ring image synthesis">
+        <canvas id="fft-canvas"></canvas>
+        <aside class="rail">
+          <div>
+            <p class="kicker">2D Spatial FFT · Phase True</p>
+            <h1>Frequency<br />Ring</h1>
+            <p class="lead">
+              A glowing ring-plane exposes the photograph’s spatial spectrum. Scroll opens each
+              radial band from DC outward until every harmonic edge resolves.
+            </p>
+          </div>
+          <div>
+            <div class="readout-card">
+              <div class="readout-head">
+                <div>
+                  <div id="cutoff-val" class="cutoff-val">0.05</div>
+                  <div class="cutoff-sub">Nyquist Radius (f / fₙ)</div>
+                </div>
+                <span id="ring-pill" class="ring-pill">Band 1 / 9</span>
+              </div>
+              <div id="spectrum-bars" class="spectrum-bars" aria-hidden="true"></div>
+              <div class="metrics">
+                <div>
+                  <div class="metric-label">Spectral Energy</div>
+                  <div id="energy-val" class="metric-value">68.2%</div>
+                </div>
+                <div>
+                  <div class="metric-label">Modes Active</div>
+                  <div id="modes-val" class="metric-value">16 / 16k</div>
+                </div>
+              </div>
+            </div>
+            <div class="steps">
+              <div class="step active"><span class="step-num">01</span><span class="step-dot"></span><span>DC &amp; Low Harmonics</span></div>
+              <div class="step"><span class="step-num">02</span><span class="step-dot"></span><span>Mid-Band Ringing</span></div>
+              <div class="step"><span class="step-num">03</span><span class="step-dot"></span><span>Full Nyquist Detail</span></div>
+            </div>
+            <div id="foot-label" class="foot">Phase locked · Soft harmonic base</div>
+          </div>
+        </aside>
+      </section>
+    </div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

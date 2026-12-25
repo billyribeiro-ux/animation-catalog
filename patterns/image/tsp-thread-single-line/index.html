@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Single Thread Portrait</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --bg-paper: #efe6d7;
+        --ink-dark: #1d1915;
+        --muted-ink: #645a4e;
+        --rust: #a94426;
+        --chip-bg: rgba(248, 243, 234, 0.88);
+        --chip-border: rgba(29, 25, 21, 0.16);
+      }
+
+      html,
+      body {
+        background: var(--bg-paper);
+        color: var(--ink-dark);
+        overflow-x: hidden;
+      }
+
+      .track {
+        position: relative;
+        height: 460vh;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        background: var(--bg-paper);
+      }
+
+      #scene {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+
+      .copy {
+        position: absolute;
+        left: clamp(32px, 4.4vw, 64px);
+        top: 50%;
+        transform: translateY(-50%);
+        width: min(29vw, 344px);
+        z-index: 4;
+        pointer-events: none;
+      }
+
+      .kicker {
+        font-family: var(--sans);
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--rust);
+        margin: 0 0 16px;
+      }
+
+      .headline {
+        font-family: var(--serif);
+        font-weight: 500;
+        font-size: clamp(34px, 3.8vw, 54px);
+        line-height: 1.03;
+        letter-spacing: -0.02em;
+        color: var(--ink-dark);
+        margin: 0 0 18px;
+      }
+
+      .lead {
+        font-family: var(--sans);
+        font-size: 15px;
+        line-height: 1.62;
+        color: var(--muted-ink);
+        margin: 0 0 26px;
+        max-width: 31ch;
+      }
+
+      .readout {
+        display: inline-flex;
+        flex-direction: column;
+        gap: 10px;
+        padding: 14px 18px;
+        border-radius: 6px;
+        background: var(--chip-bg);
+        border: 1px solid var(--chip-border);
+        box-shadow: 0 10px 28px rgba(42, 32, 22, 0.08);
+        min-width: 244px;
+      }
+
+      .readout-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--rust);
+      }
+
+      .readout-metrics {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 14px;
+        padding-top: 8px;
+        border-top: 1px solid rgba(29, 25, 21, 0.11);
+      }
+
+      .metric-label {
+        font-size: 10px;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: #7c7163;
+        margin-bottom: 3px;
+      }
+
+      .metric-value {
+        font-variant-numeric: tabular-nums;
+        font-size: 18px;
+        font-weight: 500;
+        color: var(--ink-dark);
+      }
+
+      .progress-rail {
+        position: absolute;
+        left: clamp(32px, 4.4vw, 64px);
+        bottom: 34px;
+        width: min(25vw, 270px);
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        z-index: 4;
+        pointer-events: none;
+      }
+
+      .rail-track {
+        flex: 1;
+        height: 2px;
+        background: rgba(29, 25, 21, 0.14);
+        position: relative;
+        overflow: hidden;
+      }
+
+      .rail-fill {
+        position: absolute;
+        inset: 0;
+        background: var(--rust);
+        transform-origin: left center;
+        transform: scaleX(0);
+      }
+
+      .rail-label {
+        font-size: 10px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #75695b;
+        white-space: nowrap;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="track" id="track">
+      <section class="stage" aria-label="Single unbroken dark thread spooling off a warm paper pinboard">
+        <canvas id="scene"></canvas>
+
+        <header class="copy">
+          <p class="kicker">Pinboard Study · Single Filament</p>
+          <h1 class="headline">One Unbroken Thread</h1>
+          <p class="lead">
+            Over five thousand weighted points resolved into a single dark strand. Scroll to spool the continuous path back off the steel pins until only the warm paper board remains.
+          </p>
+          <div class="readout" aria-live="polite">
+            <div class="readout-top">
+              <span id="phase-label">Fully Wound</span>
+              <span>No. 012</span>
+            </div>
+            <div class="readout-metrics">
+              <div>
+                <div class="metric-label">On Board</div>
+                <div class="metric-value" id="metric-len">28.4 m</div>
+              </div>
+              <div>
+                <div class="metric-label">Vertices</div>
+                <div class="metric-value" id="metric-pts">5,200</div>
+              </div>
+            </div>
+          </div>
+        </header>
+
+        <div class="progress-rail">
+          <span class="rail-label">Scroll to spool out</span>
+          <div class="rail-track"><div class="rail-fill" id="rail-fill"></div></div>
+        </div>
+      </section>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

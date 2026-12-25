@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Progressive DCT Frequency Decode</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #0f0d0b;
+        color: #f6f1e8;
+      }
+      .track {
+        position: relative;
+        height: 460vh;
+        width: 100%;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        background: #0f0d0b;
+      }
+      .plate-canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+      .scrim {
+        position: fixed;
+        inset: 0;
+        z-index: 1;
+        pointer-events: none;
+        background:
+          linear-gradient(to top, rgba(14, 11, 9, 0.90) 0%, rgba(14, 11, 9, 0.62) 26%, rgba(14, 11, 9, 0.14) 44%, transparent 56%),
+          linear-gradient(to bottom, rgba(14, 11, 9, 0.46) 0%, transparent 18%);
+      }
+      .meter-chip {
+        position: fixed;
+        top: clamp(14px, 3.2vh, 28px);
+        right: clamp(14px, 3.5vw, 44px);
+        z-index: 3;
+        display: flex;
+        align-items: center;
+        gap: clamp(10px, 1.4vw, 16px);
+        padding: clamp(8px, 1.2vh, 12px) clamp(11px, 1.5vw, 16px);
+        border-radius: 10px;
+        background: rgba(15, 13, 11, 0.82);
+        border: 1px solid rgba(246, 241, 232, 0.18);
+        backdrop-filter: blur(8px);
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-variant-numeric: tabular-nums;
+        pointer-events: none;
+      }
+      .zigzag-grid {
+        display: grid;
+        grid-template-columns: repeat(8, 1fr);
+        gap: 1.5px;
+        width: clamp(36px, 4.4vw, 48px);
+        height: clamp(36px, 4.4vw, 48px);
+        flex-shrink: 0;
+      }
+      .zigzag-cell {
+        background: rgba(246, 241, 232, 0.11);
+        border-radius: 1px;
+        transition: background-color 80ms linear;
+      }
+      .zigzag-cell.active {
+        background: #f06b34;
+      }
+      .zigzag-cell.dc {
+        background: #f6f1e8;
+      }
+      .meter-stats {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+        min-width: clamp(92px, 11vw, 128px);
+      }
+      .meter-top {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 10px;
+      }
+      .meter-q-label {
+        font-size: 10px;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: rgba(246, 241, 232, 0.65);
+      }
+      .meter-q-val {
+        font-size: clamp(19px, 2.2vw, 26px);
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        line-height: 1;
+        color: #f6f1e8;
+      }
+      .meter-bar {
+        height: 3px;
+        width: 100%;
+        background: rgba(246, 241, 232, 0.16);
+        border-radius: 999px;
+        overflow: hidden;
+        margin: 2px 0 1px;
+      }
+      .meter-fill {
+        height: 100%;
+        width: 0%;
+        background: linear-gradient(90deg, #d65522, #f3a159);
+      }
+      .meter-sub {
+        font-size: 10px;
+        letter-spacing: 0.11em;
+        text-transform: uppercase;
+        color: rgba(246, 241, 232, 0.78);
+        white-space: nowrap;
+      }
+      .plate-tag {
+        position: fixed;
+        top: clamp(14px, 3.2vh, 28px);
+        left: clamp(16px, 4vw, 48px);
+        z-index: 3;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: clamp(10px, 1vw, 12px);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: rgba(246, 241, 232, 0.9);
+        padding: 6px 11px;
+        border-radius: 999px;
+        background: rgba(15, 13, 11, 0.78);
+        border: 1px solid rgba(246, 241, 232, 0.18);
+        backdrop-filter: blur(8px);
+        pointer-events: none;
+      }
+      .copy {
+        position: fixed;
+        left: clamp(18px, 4vw, 48px);
+        bottom: clamp(18px, 4.5vh, 42px);
+        z-index: 3;
+        max-width: min(540px, 78vw);
+        pointer-events: none;
+      }
+      .kicker {
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: clamp(10px, 0.95vw, 11px);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #ffca96;
+        margin: 0 0 8px;
+      }
+      .title {
+        font-family: var(--wide);
+        font-weight: 520;
+        font-stretch: 108%;
+        font-size: clamp(26px, 4.8vw, 58px);
+        line-height: 0.98;
+        letter-spacing: -0.03em;
+        margin: 0 0 10px;
+        color: #f8f3eb;
+      }
+      .sub {
+        font-family: var(--sans);
+        font-size: clamp(12px, 1.25vw, 15px);
+        line-height: 1.48;
+        color: rgba(246, 241, 232, 0.85);
+        margin: 0;
+        max-width: 46ch;
+      }
+      @media (max-width: 600px) {
+        .sub,
+        .zigzag-grid,
+        .meter-sub {
+          display: none;
+        }
+        .meter-stats {
+          min-width: 66px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="track" aria-label="Progressive 8x8 DCT frequency decode">
+      <div class="stage">
+        <canvas class="plate-canvas" id="plate"></canvas>
+      </div>
+      <div class="scrim"></div>
+
+      <div class="plate-tag">8×8 Zigzag · Arcs Plate</div>
+
+      <aside class="meter-chip" aria-live="polite">
+        <div class="zigzag-grid" id="zigzag-grid"></div>
+        <div class="meter-stats">
+          <div class="meter-top">
+            <span class="meter-q-label">Quality</span>
+            <span class="meter-q-val" id="q-val">12</span>
+          </div>
+          <div class="meter-bar"><div class="meter-fill" id="q-fill"></div></div>
+          <span class="meter-sub" id="band-label">DC 01/64</span>
+        </div>
+      </aside>
+
+      <section class="copy">
+        <p class="kicker">Transform Domain · Cosine Basis</p>
+        <h1 class="title">Frequency Decode</h1>
+        <p class="sub">
+          An 8×8 discrete cosine scan resolves coarse block averages into ringing mid-band harmonics before snapping crisp at quality 92.
+        </p>
+      </section>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

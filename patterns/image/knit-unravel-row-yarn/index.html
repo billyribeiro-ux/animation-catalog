@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Knit Unravel</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --bg: #171412;
+        --ink-warm: #f6efe4;
+        --muted: #b4a496;
+        --accent-yarn: #d97149;
+        --chip-bg: rgba(24, 19, 16, 0.8);
+        --chip-border: rgba(217, 113, 73, 0.34);
+      }
+
+      html,
+      body {
+        background: var(--bg);
+        color: var(--ink-warm);
+        overflow-x: hidden;
+      }
+
+      .track {
+        position: relative;
+        height: 450vh;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        background: var(--bg);
+      }
+
+      #scene {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+
+      .copy {
+        position: absolute;
+        left: clamp(32px, 4.4vw, 64px);
+        top: 50%;
+        transform: translateY(-50%);
+        width: min(30vw, 356px);
+        z-index: 4;
+        pointer-events: none;
+      }
+
+      .kicker {
+        font-family: var(--sans);
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--accent-yarn);
+        margin: 0 0 16px;
+      }
+
+      .headline {
+        font-family: var(--wide);
+        font-weight: 700;
+        font-stretch: 112%;
+        font-size: clamp(34px, 3.8vw, 54px);
+        line-height: 1.02;
+        letter-spacing: -0.025em;
+        color: var(--ink-warm);
+        margin: 0 0 18px;
+      }
+
+      .lead {
+        font-family: var(--sans);
+        font-size: 15px;
+        line-height: 1.6;
+        color: var(--muted);
+        margin: 0 0 26px;
+        max-width: 32ch;
+      }
+
+      .readout {
+        display: inline-flex;
+        flex-direction: column;
+        gap: 10px;
+        padding: 14px 18px;
+        border-radius: 6px;
+        background: var(--chip-bg);
+        border: 1px solid var(--chip-border);
+        backdrop-filter: blur(8px);
+        min-width: 244px;
+      }
+
+      .readout-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        font-size: 11px;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--accent-yarn);
+      }
+
+      .readout-metrics {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 14px;
+        padding-top: 8px;
+        border-top: 1px solid rgba(246, 239, 228, 0.12);
+      }
+
+      .metric-label {
+        font-size: 10px;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: #938375;
+        margin-bottom: 3px;
+      }
+
+      .metric-value {
+        font-variant-numeric: tabular-nums;
+        font-size: 18px;
+        font-weight: 500;
+        color: var(--ink-warm);
+      }
+
+      .progress-rail {
+        position: absolute;
+        left: clamp(32px, 4.4vw, 64px);
+        bottom: 34px;
+        width: min(25vw, 270px);
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        z-index: 4;
+        pointer-events: none;
+      }
+
+      .rail-track {
+        flex: 1;
+        height: 2px;
+        background: rgba(246, 239, 228, 0.16);
+        position: relative;
+        overflow: hidden;
+      }
+
+      .rail-fill {
+        position: absolute;
+        inset: 0;
+        background: var(--accent-yarn);
+        transform-origin: left center;
+        transform: scaleX(0);
+      }
+
+      .rail-label {
+        font-size: 10px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #9b8a7b;
+        white-space: nowrap;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="track" id="track">
+      <section class="stage" aria-label="Chunky knitted yarn unraveling over photographic print">
+        <canvas id="scene"></canvas>
+
+        <header class="copy">
+          <p class="kicker">Textile Study · 4-Ply Merino</p>
+          <h1 class="headline">Pulled Loose Row by Row</h1>
+          <p class="lead">
+            The photograph begins hidden inside chunky wool loops. As scroll draws the active thread, stitches dissolve into dangling curls to reveal the crisp plate behind.
+          </p>
+          <div class="readout" aria-live="polite">
+            <div class="readout-top">
+              <span id="phase-label">Full Knit Tapestry</span>
+              <span id="gauge-label">46 × 29</span>
+            </div>
+            <div class="readout-metrics">
+              <div>
+                <div class="metric-label">Rows Cleared</div>
+                <div class="metric-value" id="metric-rows">00 / 29</div>
+              </div>
+              <div>
+                <div class="metric-label">Yarn Spooled</div>
+                <div class="metric-value" id="metric-yarn">0.0 m</div>
+              </div>
+            </div>
+          </div>
+        </header>
+
+        <div class="progress-rail">
+          <span class="rail-label">Scroll to unravel</span>
+          <div class="rail-track"><div class="rail-fill" id="rail-fill"></div></div>
+        </div>
+      </section>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

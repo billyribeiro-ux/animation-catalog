@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Watermark Backlight</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --bg: #13110e;
+        --paper-ink: #f4eee2;
+        --muted: #b0a493;
+        --gold: #e8b86d;
+        --chip-bg: rgba(24, 20, 16, 0.78);
+        --chip-border: rgba(232, 184, 109, 0.28);
+      }
+
+      html,
+      body {
+        background: var(--bg);
+        color: var(--paper-ink);
+        overflow-x: hidden;
+      }
+
+      .track {
+        position: relative;
+        height: 450vh;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        background: var(--bg);
+      }
+
+      #backdrop {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+
+      .sheet-scene {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        padding: 4vh 5.5vw 4vh 36vw;
+        perspective: 1450px;
+        pointer-events: none;
+      }
+
+      .sheet-shadow {
+        position: absolute;
+        width: min(51vw, 660px);
+        aspect-ratio: 1.48 / 1;
+        border-radius: 6px;
+        background: radial-gradient(
+          ellipse at center,
+          rgba(0, 0, 0, 0.72) 0%,
+          rgba(0, 0, 0, 0.36) 58%,
+          rgba(0, 0, 0, 0) 82%
+        );
+        transform-origin: center center;
+        will-change: transform, opacity;
+      }
+
+      .sheet-aura {
+        position: absolute;
+        width: min(58vw, 760px);
+        aspect-ratio: 1.38 / 1;
+        border-radius: 50%;
+        background: radial-gradient(
+          ellipse at center,
+          rgba(255, 224, 152, 0.56) 0%,
+          rgba(240, 178, 86, 0.28) 44%,
+          rgba(240, 178, 86, 0) 74%
+        );
+        filter: blur(22px);
+        opacity: 0;
+        transform-origin: center center;
+        will-change: transform, opacity;
+      }
+
+      .sheet-wrap {
+        position: relative;
+        width: min(51vw, 660px);
+        aspect-ratio: 1.48 / 1;
+        transform-style: preserve-3d;
+        transform-origin: center center;
+        will-change: transform;
+      }
+
+      #sheet-canvas {
+        width: 100%;
+        height: 100%;
+        display: block;
+        border-radius: 2px;
+      }
+
+      .paperweight {
+        position: absolute;
+        right: 36px;
+        bottom: 32px;
+        width: 68px;
+        height: 68px;
+        border-radius: 50%;
+        background:
+          radial-gradient(circle at 32% 28%, #f8e5b4 0%, #c6974b 38%, #6d4c1c 80%, #3d280c 100%);
+        box-shadow:
+          0 16px 28px rgba(0, 0, 0, 0.65),
+          0 3px 6px rgba(0, 0, 0, 0.45),
+          inset 0 2px 4px rgba(255, 244, 212, 0.65),
+          inset 0 -4px 8px rgba(42, 26, 8, 0.55);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        opacity: 0;
+        transform-origin: center center;
+        will-change: transform, opacity;
+      }
+
+      .paperweight::after {
+        content: '';
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        border: 1px solid rgba(255, 240, 200, 0.36);
+        box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.3);
+      }
+
+      .folio-clip {
+        position: absolute;
+        top: 10px;
+        left: 50%;
+        width: 74px;
+        height: 22px;
+        margin-left: -37px;
+        border-radius: 3px;
+        background: linear-gradient(180deg, #b8bcc0 0%, #7d8287 52%, #4a4d52 100%);
+        box-shadow:
+          0 6px 12px rgba(0, 0, 0, 0.5),
+          inset 0 1px 0 rgba(255, 255, 255, 0.6);
+        transform-origin: center center;
+        will-change: transform, opacity;
+      }
+
+      .folio-clip::before {
+        content: '';
+        position: absolute;
+        inset: 4px 12px;
+        border-radius: 1px;
+        border: 1px solid rgba(255, 255, 255, 0.28);
+      }
+
+      .copy {
+        position: absolute;
+        left: clamp(32px, 4.4vw, 64px);
+        top: 50%;
+        transform: translateY(-50%);
+        width: min(32vw, 370px);
+        z-index: 4;
+        pointer-events: none;
+      }
+
+      .kicker {
+        font-family: var(--sans);
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--gold);
+        margin: 0 0 16px;
+      }
+
+      .headline {
+        font-family: var(--serif);
+        font-weight: 500;
+        font-size: clamp(36px, 4.1vw, 58px);
+        line-height: 1.04;
+        letter-spacing: -0.02em;
+        color: var(--paper-ink);
+        margin: 0 0 18px;
+      }
+
+      .lead {
+        font-family: var(--sans);
+        font-size: 15px;
+        line-height: 1.62;
+        color: var(--muted);
+        margin: 0 0 28px;
+        max-width: 34ch;
+      }
+
+      .readout {
+        display: inline-flex;
+        flex-direction: column;
+        gap: 10px;
+        padding: 14px 18px;
+        border-radius: 6px;
+        background: var(--chip-bg);
+        border: 1px solid var(--chip-border);
+        backdrop-filter: blur(8px);
+        min-width: 248px;
+      }
+
+      .readout-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        font-family: var(--sans);
+        font-size: 11px;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--gold);
+      }
+
+      .readout-metrics {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 14px;
+        padding-top: 8px;
+        border-top: 1px solid rgba(244, 238, 226, 0.1);
+      }
+
+      .metric-label {
+        font-size: 10px;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: #918575;
+        margin-bottom: 3px;
+      }
+
+      .metric-value {
+        font-family: var(--sans);
+        font-variant-numeric: tabular-nums;
+        font-size: 18px;
+        font-weight: 500;
+        color: var(--paper-ink);
+      }
+
+      .progress-rail {
+        position: absolute;
+        left: clamp(32px, 4.4vw, 64px);
+        bottom: 34px;
+        width: min(26vw, 280px);
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        z-index: 4;
+        pointer-events: none;
+      }
+
+      .rail-track {
+        flex: 1;
+        height: 2px;
+        background: rgba(244, 238, 226, 0.16);
+        position: relative;
+        overflow: hidden;
+      }
+
+      .rail-fill {
+        position: absolute;
+        inset: 0;
+        background: var(--gold);
+        transform-origin: left center;
+        transform: scaleX(0);
+      }
+
+      .rail-label {
+        font-size: 10px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #9a8d7c;
+        white-space: nowrap;
+      }
+
+      @media (max-width: 900px) {
+        .copy {
+          top: 28px;
+          transform: none;
+          width: calc(100vw - 48px);
+          left: 24px;
+        }
+        .lead {
+          margin-bottom: 14px;
+          font-size: 13px;
+        }
+        .sheet-scene {
+          padding: 36vh 6vw 6vh 6vw;
+          justify-content: center;
+        }
+        .sheet-wrap,
+        .sheet-shadow {
+          width: 86vw;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="track" id="track">
+      <section class="stage" aria-label="Backlit cotton paper watermark study">
+        <canvas id="backdrop"></canvas>
+
+        <div class="sheet-scene">
+          <div class="sheet-aura" id="sheet-aura"></div>
+          <div class="sheet-shadow" id="sheet-shadow"></div>
+          <div class="sheet-wrap" id="sheet-wrap">
+            <canvas id="sheet-canvas"></canvas>
+            <div class="folio-clip" id="folio-clip"></div>
+            <div class="paperweight" id="paperweight"></div>
+          </div>
+        </div>
+
+        <header class="copy">
+          <p class="kicker">Archival Paper · 240 gsm Laid Rag</p>
+          <h1 class="headline">Held to the Light</h1>
+          <p class="lead">
+            Lift the cotton sheet toward the studio window and a ghosted landscape blooms inside its thinned fibers. Lay it flat and the watermark vanishes.
+          </p>
+          <div class="readout" aria-live="polite">
+            <div class="readout-top">
+              <span id="phase-label">Inspection · Opaque</span>
+              <span id="sheet-code">Folio 047</span>
+            </div>
+            <div class="readout-metrics">
+              <div>
+                <div class="metric-label">Transmission</div>
+                <div class="metric-value" id="metric-trans">06%</div>
+              </div>
+              <div>
+                <div class="metric-label">Lift Angle</div>
+                <div class="metric-value" id="metric-angle">18°</div>
+              </div>
+            </div>
+          </div>
+        </header>
+
+        <div class="progress-rail">
+          <span class="rail-label">Scroll to lift</span>
+          <div class="rail-track"><div class="rail-fill" id="rail-fill"></div></div>
+        </div>
+      </section>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Porcelain Decal Kiln Vitrify</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --ink: #f5f1ea;
+        --muted: rgba(245, 241, 234, 0.62);
+        --kiln: #ff6b21;
+        --cobalt: #3c6ef0;
+        --rule: rgba(245, 241, 234, 0.14);
+      }
+      body {
+        background: #0a1020;
+        color: var(--ink);
+        overflow-x: hidden;
+      }
+      #track {
+        height: 450vh;
+        position: relative;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        background: #0a1020;
+      }
+      #kiln-canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+      .rail {
+        position: relative;
+        z-index: 2;
+        width: 344px;
+        height: 100%;
+        padding: 40px 32px 36px 40px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        pointer-events: none;
+        background: linear-gradient(
+          90deg,
+          rgba(8, 12, 24, 0.84) 0%,
+          rgba(8, 12, 24, 0.56) 72%,
+          rgba(8, 12, 24, 0) 100%
+        );
+      }
+      .kicker {
+        font-family: var(--sans);
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--kiln);
+        margin: 0 0 14px;
+      }
+      h1 {
+        font-family: var(--wide);
+        font-size: clamp(34px, 3.6vw, 48px);
+        font-weight: 700;
+        font-stretch: 92%;
+        line-height: 0.96;
+        letter-spacing: -0.03em;
+        margin: 0 0 18px;
+        color: var(--ink);
+      }
+      .lead {
+        font-family: var(--serif);
+        font-size: 14.5px;
+        line-height: 1.56;
+        color: var(--muted);
+        margin: 0;
+        max-width: 26ch;
+      }
+      .readout-card {
+        border-top: 1px solid var(--rule);
+        border-bottom: 1px solid var(--rule);
+        padding: 16px 0;
+        margin: 22px 0;
+      }
+      .readout-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 12px;
+      }
+      .state-pill {
+        font-family: var(--sans);
+        font-size: 10.5px;
+        font-weight: 600;
+        letter-spacing: 0.11em;
+        text-transform: uppercase;
+        padding: 4px 10px;
+        border-radius: 999px;
+        background: rgba(60, 110, 240, 0.2);
+        border: 1px solid rgba(114, 152, 255, 0.4);
+        color: #d7e3ff;
+        transition: background-color 0.2s, border-color 0.2s, color 0.2s;
+      }
+      .state-pill.firing {
+        background: rgba(255, 107, 33, 0.24);
+        border-color: rgba(255, 146, 72, 0.65);
+        color: #ffe3c8;
+      }
+      .state-pill.vitrified {
+        background: rgba(98, 128, 255, 0.22);
+        border-color: rgba(162, 184, 255, 0.55);
+        color: #eef2ff;
+      }
+      .temp-val {
+        font-family: var(--wide);
+        font-size: 28px;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        letter-spacing: -0.02em;
+        color: var(--ink);
+        line-height: 1;
+      }
+      .temp-sub {
+        font-size: 10.5px;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--muted);
+        margin-top: 4px;
+      }
+      .meter-track {
+        width: 100%;
+        height: 4px;
+        border-radius: 999px;
+        background: rgba(245, 241, 234, 0.12);
+        overflow: hidden;
+        margin-top: 12px;
+      }
+      .meter-fill {
+        height: 100%;
+        width: 8%;
+        border-radius: 999px;
+        background: linear-gradient(90deg, var(--cobalt) 0%, #ff9d42 58%, var(--kiln) 100%);
+      }
+      .metrics {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+        margin-top: 12px;
+      }
+      .metric-label {
+        font-size: 10px;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--muted);
+        margin-bottom: 3px;
+      }
+      .metric-value {
+        font-size: 13px;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        color: var(--ink);
+      }
+      .steps {
+        display: flex;
+        flex-direction: column;
+        gap: 9px;
+      }
+      .step {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 11.5px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: rgba(245, 241, 234, 0.36);
+        transition: color 0.2s;
+      }
+      .step-num {
+        font-variant-numeric: tabular-nums;
+        font-weight: 700;
+        width: 20px;
+      }
+      .step-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 999px;
+        background: currentColor;
+        opacity: 0.6;
+      }
+      .step.active {
+        color: var(--ink);
+      }
+      .step.active .step-dot {
+        background: var(--kiln);
+        opacity: 1;
+        box-shadow: 0 0 10px rgba(255, 107, 33, 0.75);
+      }
+      .foot {
+        font-size: 11px;
+        letter-spacing: 0.09em;
+        text-transform: uppercase;
+        color: rgba(245, 241, 234, 0.45);
+        margin-top: 18px;
+      }
+      @media (max-width: 820px) {
+        .rail {
+          width: 100%;
+          height: auto;
+          padding: 20px 20px 28px;
+          background: linear-gradient(180deg, rgba(8, 12, 24, 0.9) 0%, rgba(8, 12, 24, 0) 100%);
+        }
+        .lead,
+        .readout-card,
+        .steps,
+        .foot {
+          display: none;
+        }
+        h1 {
+          font-size: 28px;
+          margin-bottom: 0;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="track">
+      <section class="stage" aria-label="Porcelain decal transfer and kiln vitrification">
+        <canvas id="kiln-canvas"></canvas>
+        <aside class="rail">
+          <div>
+            <p class="kicker">Overglaze Transfer · Cone 014</p>
+            <h1>Vitrified<br />in Fire</h1>
+            <p class="lead">
+              A wet pigment decal slides from its carrier tissue onto glazed porcelain, fuses in
+              incandescent kiln heat, and cools beneath glass on midnight velvet.
+            </p>
+          </div>
+          <div>
+            <div class="readout-card">
+              <div class="readout-head">
+                <div>
+                  <div id="temp-val" class="temp-val">22°C</div>
+                  <div class="temp-sub">Chamber Temp</div>
+                </div>
+                <span id="state-pill" class="state-pill">Wet Decal</span>
+              </div>
+              <div class="meter-track"><div id="temp-fill" class="meter-fill"></div></div>
+              <div class="metrics">
+                <div>
+                  <div class="metric-label">Glaze Bond</div>
+                  <div id="bond-val" class="metric-value">08%</div>
+                </div>
+                <div>
+                  <div class="metric-label">Specular Sheen</div>
+                  <div id="sheen-val" class="metric-value">18%</div>
+                </div>
+              </div>
+            </div>
+            <div class="steps">
+              <div class="step active"><span class="step-num">01</span><span class="step-dot"></span><span>Wet Decal Slide</span></div>
+              <div class="step"><span class="step-num">02</span><span class="step-dot"></span><span>Kiln Firing Glow</span></div>
+              <div class="step"><span class="step-num">03</span><span class="step-dot"></span><span>Gloss on Velvet</span></div>
+            </div>
+            <div id="foot-label" class="foot">Carrier tissue lifting · Cool water film</div>
+          </div>
+        </aside>
+      </section>
+    </div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>
